@@ -2,6 +2,10 @@
 {
     public interface IProviderPenaltyService
     {
-        Task ApplyPenaltyForCancellationAsync(int ProviderId, int OrderId, int ReasonId);
+        Task ApplyPenaltyForCancellationAsync(
+            int ProviderId,
+            int OrderId,
+            int ReasonId,
+            CancellationToken cts = default);
     }
 }

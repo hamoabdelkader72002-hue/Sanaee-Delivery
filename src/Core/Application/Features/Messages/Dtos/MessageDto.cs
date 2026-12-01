@@ -2,6 +2,7 @@
 
 using Core.Domain.Entities;
 using Core.Domain.Enums;
+using Core.Domain.Events;
 
 namespace Core.Application.Features.Messages.Dtos
 {
@@ -9,6 +10,8 @@ namespace Core.Application.Features.Messages.Dtos
     {
         public MessageDto(Message message)
         {
+            MessageId = message.Id;
+            MessageKey = message.MessageKey;
             Content = message.Content;
             Type = message.Type;
             AttachmentUrl = message.AttachmentUrl;
@@ -20,6 +23,31 @@ namespace Core.Application.Features.Messages.Dtos
             OrderId = message.OrderId;
         }
 
+        /// <summary>
+        /// يستخدمه معالج SignalR بعد قراءة الحدث من Outbox، حيث لا يوجد كيان Message محمّل.
+        /// </summary>
+        public MessageDto(
+            MessageSentDomainEvent message,
+            string? senderFirstName,
+            string? senderLastName,
+            int? messageId,
+            Guid? messageKey = null)
+        {
+            MessageId = messageId;
+            MessageKey = messageKey ?? message.MessageKey;
+            Content = message.Content;
+            Type = message.Type;
+            AttachmentUrl = message.AttachmentUrl;
+            SentAt = message.SentAt;
+            IsSystemMessage = message.IsSystemMessage;
+            SenderId = message.SenderId;
+            FirstName = senderFirstName ?? string.Empty;
+            LastName = senderLastName ?? string.Empty;
+            OrderId = message.OrderId;
+        }
+
+        public int? MessageId { get; private set; }
+        public Guid MessageKey { get; private set; }
         public string? Content { get; private set; }
         public MessageType Type { get; private set; }
         public string? AttachmentUrl { get; private set; }

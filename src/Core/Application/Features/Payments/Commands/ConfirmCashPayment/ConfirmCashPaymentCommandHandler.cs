@@ -1,0 +1,79 @@
+using Core.Domain.Time;
+using Core.Application.Common.Auditing;
+using Core.Application.Common.Contracts;
+using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Exceptions;
+using Core.Application.Common.Services;
+using Core.Domain.Entities;
+using Core.Domain.Enums;
+using Core.Domain.Exceptions;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+
+namespace Core.Application.Features.Payments.Commands.ConfirmCashPayment
+{
+    public sealed class ConfirmCashPaymentCommandHandler(
+        IUnitOfWork unitOfWork,
+        OrderSettlementService settlementService,
+        IAuditContext? auditContext = null) : IRequestHandler<ConfirmCashPaymentCommand>
+    {
+        public async Task Handle(ConfirmCashPaymentCommand request, CancellationToken cts)
+        {
+            var payment =
+                await unitOfWork.Repository<Payment>().GetByIdAsync(request.PaymentId, cts);
+
+            if (payment is null)
+                throw new NotFoundException(nameof(Payment), request.PaymentId);
+
+            if (payment.Method != PaymentMethod.Cash || payment.Type != PaymentType.OrderPayment)
+                throw new BadRequestException("هذه العملية ليست تحصيلاً نقدياً لطلب.");
+
+            try
+            {
+                payment.ConfirmCashPayment(request.Code, SystemClock.UtcNow);
+            }
+            catch (DomainException)
+            {
+                // حفظ عدد المحاولات الفاشلة قبل إعادة الخطأ.
+                await unitOfWork.CompleteAsync(cts);
+                throw;
+            }
+
+            try
+            {
+                await unitOfWork.ExecuteInTransactionAsync(async ct =>
+                {
+                    await settlementService.SettleAsync(payment, ct);
+
+                    var log = new AuditLog
+                    {
+                        EntityName = EntityName.Payment,
+                        EntityId = payment.PaymentId,
+                        Action = ActionType.CashCollected,
+                        Reason = $"تأكيد العميل للتحصيل النقدي للطلب #{payment.OrderId}",
+                        PerformedById = payment.UserId,
+                        IsSelfAction = true,
+                        CreatedDate = SystemClock.UtcNow
+                    }.WithRequestContext(auditContext);
+
+                    await unitOfWork.Repository<AuditLog>().AddAsync(log, ct);
+
+                    await unitOfWork.CompleteAsync(ct);
+                }, cts);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                var current = await unitOfWork.Repository<Payment>()
+                    .GetQueryable()
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.PaymentId == request.PaymentId, cts);
+
+                if (current?.Status == PaymentStatus.Success)
+                    return;
+
+                throw new ConflictException(
+                    "تعارضت عملية تأكيد التحصيل النقدي مع عملية أخرى. أعد تحميل الدفعة ثم حاول مجددًا.");
+            }
+        }
+    }
+}

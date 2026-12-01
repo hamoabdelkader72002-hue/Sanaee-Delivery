@@ -1,16 +1,18 @@
-﻿using Core.Application.Features.Provideres.Queries.GetProviderByIdForAdmin;
+using Asp.Versioning;
+using Core.Application.Features.Providers.Queries.GetProviderByIdForAdmin;
 using Core.Application.Common.Models;
 using Core.Application.Features.ProviderCategories.Dtos;
-using Core.Application.Features.Provideres.Commands.ChangeAvailability;
-using Core.Application.Features.Provideres.Commands.CreateProvider;
-using Core.Application.Features.Provideres.Dtos;
-using Core.Application.Features.Provideres.Queries.GetAllProviders;
-using Core.Application.Features.Provideres.Queries.GetProviderById;
+using Core.Application.Features.Providers.Commands.ChangeAvailability;
+using Core.Application.Features.Providers.Commands.CreateProvider;
+using Core.Application.Features.Providers.Dtos;
+using Core.Application.Features.Providers.Queries.GetAllProviders;
+using Core.Application.Features.Providers.Queries.GetProviderById;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class ProvidersController : ControllerBase
@@ -23,14 +25,14 @@ namespace API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<int>> CreateProvider([FromBody] CreateProviderCommand command)
+        public async Task<ActionResult> CreateProvider([FromBody] CreateProviderCommand command)
         {
             int result = await _mediator.Send(command);
             return CreatedAtAction
                 (
                     nameof(GetProviderById),
-                    new { id = result},
-                    new {id  = result, message = "Provider created successfully."}
+                    new { Id = result},
+                    new {id  = result, message = UserMessages.ProviderCreated}
                 );
         }
 
@@ -45,7 +47,7 @@ namespace API.Controllers
 
 
         [HttpGet]
-        public async Task<ActionResult<PagedResult<ProviderDto>>> GetAllProviders([FromQuery] GetAllProvidersQuery query)
+        public async Task<ActionResult<PagedResult<GetAllProvidersDto>>> GetAllProviders([FromQuery] GetAllProvidersQuery query)
         {
             var result = await _mediator.Send(query);
             return Ok(result);

@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,7 +9,7 @@ namespace Core.Application.Features.OrderStatusHistories.Queries.GetHistoryByIdF
         public GetHistoryByIdForAdminQueryValidator()
         {
             RuleFor(osh => osh.HistoryId)
-                .NotEmpty().WithMessage("History Id is required!");
+                .NotEmpty().WithMessage("معرّف السجل مطلوب.");
         }
     }
 }

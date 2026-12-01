@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,11 +9,11 @@ namespace Core.Application.Features.Categories.Commands.CreateCategory
         public CreateCategoryCommandValidator()
         {
             RuleFor(c => c.Name)
-                .MaximumLength(100).WithMessage("The length exceeds the limit!")
-                .NotEmpty().WithMessage("Name is required!");
+                .MaximumLength(100).WithMessage("الطول تجاوز الحد المسموح.")
+                .NotEmpty().WithMessage("الاسم مطلوب.");
 
             RuleFor(c => c.Description)
-                .MaximumLength(500).WithMessage("The length exceeds the limit!");
+                .MaximumLength(500).WithMessage("الطول تجاوز الحد المسموح.");
         }
     }
 }

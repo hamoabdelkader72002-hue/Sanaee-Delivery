@@ -1,4 +1,5 @@
-﻿
+using Core.Domain.Time;
+
 
 using Core.Application.Common.Contracts.Persistence;
 using Core.Domain.Entities;
@@ -15,7 +16,7 @@ namespace Core.Application.Features.ProviderStatusHistories.Commands.CreateProvi
                 Status = request.dto.Status,
                 Notes = request.dto.Notes,
                 ProviderId = request.dto.ProviderId,
-                ChangedAt = DateTime.UtcNow,
+                ChangedAt = SystemClock.UtcNow,
                 ChangedBy = request.AdminId
             };
 

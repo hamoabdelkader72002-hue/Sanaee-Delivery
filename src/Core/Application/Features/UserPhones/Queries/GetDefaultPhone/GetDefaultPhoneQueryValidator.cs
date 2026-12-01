@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,7 +9,7 @@ namespace Core.Application.Features.UserPhones.Queries.GetDefaultPhone
         public GetDefaultPhoneQueryValidator()
         {
             RuleFor(up => up.UserId)
-                .NotEmpty().WithMessage("User Id required!");
+                .NotEmpty().WithMessage("معرّف المستخدم مطلوب.");
         }
     }
 }

@@ -1,24 +1,18 @@
-﻿using MediatR;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Logging;
-
+﻿using Core.Application.Common.Contracts;
+using MediatR;
 
 namespace Core.Application.Features.UserPhones.Commands.SendPhoneOtp
 {
-    public sealed class SendphoneOtpCommandHandler(IMemoryCache cache, ILogger<SendphoneOtpCommandHandler> logger) : IRequestHandler<SendphoneOtpCommand, string>
+    public sealed class SendphoneOtpCommandHandler(IOtpService otpService)
+        : IRequestHandler<SendphoneOtpCommand, string>
     {
-        public Task<string> Handle(SendphoneOtpCommand request, CancellationToken cts)
+        public async Task<string> Handle(SendphoneOtpCommand request, CancellationToken cts)
         {
-            var otpCode = Random.Shared.Next(100000, 999999).ToString();
+            // الإرسال يتم فعليًا هنا؛ لو فشل مزوّد SMS سيُرمى استثناء
+            // ولن نرجع رسالة نجاح وهمية للمستخدم.
+            await otpService.SendAsync(request.PhoneNumber, request.Purpose, cts);
 
-            var cachKey = $"OTP:{request.PhoneNumber}";
-            cache.Set(cachKey, otpCode, TimeSpan.FromMinutes(10));
-
-            logger.LogInformation("==========================================");
-            logger.LogInformation(">>> OTP for {Phone} is [{Code}] <<<", request.PhoneNumber, otpCode);
-            logger.LogInformation("==========================================");
-
-            return Task.FromResult("Code sent Successfully");
+            return "تم إرسال رمز التحقق بنجاح.";
         }
     }
 }

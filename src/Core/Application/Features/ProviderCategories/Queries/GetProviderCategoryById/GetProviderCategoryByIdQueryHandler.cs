@@ -1,4 +1,4 @@
-﻿
+
 
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
@@ -17,8 +17,7 @@ namespace Core.Application.Features.ProviderCategories.Queries.GetProviderCatego
         public async Task<GetProviderCategoryDto> Handle(GetProviderCategoryByIdQuery request, CancellationToken cts)
         {
             var providerCategory = await unitOfWork.Repository<ProviderCategory>()
-                                                   .GetQueryable()
-                                                   .AsNoTracking()
+                                                   .GetQueryableAsNoTracking()
                                                    .Where(pc => pc.ProviderCategoryId == request.ProviderCategoryId)
                                                    .ProjectTo<GetProviderCategoryDto>(mapper.ConfigurationProvider)
                                                    .FirstOrDefaultAsync(cts);

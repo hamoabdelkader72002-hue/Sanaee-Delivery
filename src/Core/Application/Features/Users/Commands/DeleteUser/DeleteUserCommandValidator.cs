@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Core.Application.Features.Users.Commands.DeleteUser
 {
@@ -7,13 +7,13 @@ namespace Core.Application.Features.Users.Commands.DeleteUser
         public DeleteUserCommandValidator()
         {
             RuleFor(c => c.UserId)
-                .NotEmpty().WithMessage("User Id is required!");
+                .NotEmpty().WithMessage("معرّف المستخدم مطلوب.");
 
             RuleFor(w => w.IpAddress)
-               .NotEmpty().WithMessage("Ip Address required!");
+               .NotEmpty().WithMessage("عنوان IP مطلوب.");
 
             RuleFor(w => w.UserAgent)
-               .NotEmpty().WithMessage("User Agent is required!");
+               .NotEmpty().WithMessage("وكيل المستخدم مطلوب.");
         }
     }
 }

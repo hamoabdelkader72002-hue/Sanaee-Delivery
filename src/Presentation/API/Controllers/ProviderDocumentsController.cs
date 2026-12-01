@@ -1,13 +1,17 @@
-﻿using Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentStatus;
-using Core.Application.Features.ProviderDocuments.Queries.GetDocumentById;
+using Asp.Versioning;
+using Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentStatus;
 using Core.Application.Features.ProviderDocuments.Commands.CreateDocument;
+using Core.Application.Features.ProviderDocuments.Commands.ReUploadDocument;
 using Core.Application.Features.ProviderDocuments.Dtos;
-using Microsoft.AspNetCore.Mvc;
-using MediatR;
 using Core.Application.Features.ProviderDocuments.Queries.GetAllProviderDocuments;
+using Core.Application.Features.ProviderDocuments.Queries.GetDocumentById;
+using Core.Application.Features.ProviderDocuments.Queries.GetNotApprovedDocuments;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class ProviderDocumentsController : ControllerBase
@@ -21,7 +25,7 @@ namespace API.Controllers
 
 
         [HttpPost("{id}")]
-        public async Task<ActionResult<int>> CreateDocument([FromBody] ProviderDocumentDto dto, int id)
+        public async Task<ActionResult> CreateDocument([FromBody] ProviderDocumentDto dto, int id)
         {
             var command = new CreateDocumentCommand(dto, id);
 
@@ -29,9 +33,29 @@ namespace API.Controllers
             return CreatedAtAction(
                 nameof(GetDocumentById),
                 new { id = result },
-                new { id = result, message = "Document Sent successfully" });
+                new { id = result, message = UserMessages.ProviderDocumentSent });
         }
 
+
+
+        /// <summary>
+        /// إعادة رفع مستند مرفوض/مطلوب إعادة رفعه/منتهي، أو تحديث رابط مستند
+        /// قيد المراجعة. الحالة تعود إلى Pending وتُشتق حالة الطلب تلقائيًا.
+        /// </summary>
+        [HttpPut("{providerId:int}/reupload/{documentId:int}")]
+        public async Task<ActionResult> ReUploadDocument(
+            int providerId,
+            int documentId,
+            [FromBody] ReUploadDocumentDto dto)
+        {
+            var command = new ReUploadDocumentCommand(
+                DocumentId: documentId,
+                ProviderId: providerId,
+                DocumentUrl: dto.DocumentUrl);
+
+            var result = await _mediator.Send(command);
+            return Ok(new { id = result, message = "Document re-uploaded successfully" });
+        }
 
 
         [HttpPatch]
@@ -53,10 +77,22 @@ namespace API.Controllers
         }
 
 
-        [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<GetDocumentDto>>> GetAllProviderDocuments(int id)
+        // المسار الصحيح approved، مع إبقاء appoved القديم لأن واجهة الإدارة تستخدمه.
+        [HttpGet("approved/{ProviderId}")]
+        [HttpGet("appoved/{ProviderId}")]
+        public async Task<ActionResult<IReadOnlyList<GetDocumentDto>>> GetAllProviderDocuments(int ProviderId)
         {
-            var query = new GetAllProviderDocumentsQuery(id);
+            var query = new GetAllProviderDocumentsQuery(ProviderId);
+
+            var result = await _mediator.Send(query);
+            return Ok(result);
+        }
+
+
+        [HttpGet("notapproved/{ProviderId}")]
+        public async Task<ActionResult<IReadOnlyList<GetDocumentDto>>> GetNotApprovedDocuments(int ProviderId)
+        {
+            var query = new GetNotApprovedDocumentsQuery(ProviderId);
 
             var result = await _mediator.Send(query);
             return Ok(result);

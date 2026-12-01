@@ -1,7 +1,7 @@
-﻿
+
 using AutoMapper;
 using Core.Application.Features.ProviderCategories.Dtos;
-using Core.Application.Features.Provideres.Dtos;
+using Core.Application.Features.Providers.Dtos;
 using Core.Domain.Entities;
 
 namespace Core.Application.Features.ProviderCategories.Profiles
@@ -41,6 +41,10 @@ namespace Core.Application.Features.ProviderCategories.Profiles
                 .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Category.Name))
                 .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Category.Description))
                 .ForMember(dest => dest.IconUrl, opt => opt.MapFrom(src => src.Category.IconUrl));
+
+
+            CreateMap<ProviderCategory, GetAllProviderDtoHelper>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Category.Name));
         }
 
     }

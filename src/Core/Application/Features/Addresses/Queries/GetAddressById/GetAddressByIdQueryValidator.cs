@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Core.Application.Features.Addresses.Queries.GetAddressById
 {
@@ -7,7 +7,7 @@ namespace Core.Application.Features.Addresses.Queries.GetAddressById
         public GetAddressByIdQueryValidator()
         {
             RuleFor(p => p.AddressId)
-                .GreaterThan(0).WithMessage("Address Id must be greater than 0.");
+                .GreaterThan(0).WithMessage("معرّف العنوان يجب أن يكون أكبر من صفر.");
         }
     }
 }

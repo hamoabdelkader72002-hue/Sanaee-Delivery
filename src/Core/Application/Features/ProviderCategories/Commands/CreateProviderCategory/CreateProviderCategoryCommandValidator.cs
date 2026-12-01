@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,13 +9,13 @@ namespace Core.Application.Features.ProviderCategories.Commands.CreateProviderCa
         public CreateProviderCategoryCommandValidator()
         {
             RuleFor(pc => pc.YearsOfExperience)
-                .NotEmpty().WithMessage("Years Of Experience is required!");
+                .NotEmpty().WithMessage("سنوات الخبرة مطلوبة.");
 
             RuleFor(pc => pc.ProviderId)
-                .NotEmpty().WithMessage("Provider Id is required!");
+                .NotEmpty().WithMessage("معرّف المزوّد مطلوب.");
 
             RuleFor(pc => pc.CategoryId)
-                .NotEmpty().WithMessage("Category Id is required!");
+                .NotEmpty().WithMessage("معرّف التصنيف مطلوب.");
         }
     }
 }

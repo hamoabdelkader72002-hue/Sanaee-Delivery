@@ -1,4 +1,7 @@
-﻿using Core.Application.Common.Contracts.Persistence;
+using Core.Domain.Time;
+using Core.Application.Common.Auditing;
+using Core.Application.Common.Contracts;
+using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
@@ -7,7 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Users.Commands.RestoreUser
 {
-    public sealed class RestoreUserCommandHnadler(IUnitOfWork unitOfWork) : IRequestHandler<RestoreUserCommand>
+    public sealed class RestoreUserCommandHnadler(
+        IUnitOfWork unitOfWork,
+        IAuditContext? auditContext = null) : IRequestHandler<RestoreUserCommand>
     {
         public async Task Handle(RestoreUserCommand request, CancellationToken cts)
         {
@@ -28,13 +33,13 @@ namespace Core.Application.Features.Users.Commands.RestoreUser
                 EntityName = EntityName.User,
                 EntityId = user.UserId,
                 Action = ActionType.Restore,
-                Reason = "Restore Account by the user",
-                CreatedDate = DateTime.UtcNow,
+                Reason = "استعادة الحساب بواسطة المستخدم",
+                CreatedDate = SystemClock.UtcNow,
                 PerformedById = request.UserId,
                 IsSelfAction = true,
                 IpAddress = request.IpAddress,
                 UserAgent = request.UserAgent
-            };
+            }.WithRequestContext(auditContext);
 
             await unitOfWork.Repository<AuditLog>().AddAsync(log, cts);
 

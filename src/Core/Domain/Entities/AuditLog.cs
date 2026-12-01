@@ -1,4 +1,5 @@
-﻿
+using Core.Domain.Time;
+
 
 using Core.Domain.Enums;
 
@@ -11,7 +12,7 @@ namespace Core.Domain.Entities
         public int EntityId { get; set; }
         public ActionType Action { get; set; }
         public string Reason { get; set; } = string.Empty;
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; } = SystemClock.UtcNow;
 
 
         // الشخص الذي قام بالإجراء (قد يكون الأدمن أو العميل نفسه)

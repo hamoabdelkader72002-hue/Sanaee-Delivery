@@ -12,6 +12,17 @@ namespace Infrastructure.Persistence.Config
 
             builder.Property(p => p.PhoneNumber).HasMaxLength(20).IsRequired();
 
+            // رقم الهاتف هوية اتصال عالمية؛ يمنع تكراره بين المستخدمين.
+            builder.HasIndex(p => p.PhoneNumber)
+                   .IsUnique()
+                   .HasDatabaseName("UX_UserPhones_PhoneNumber");
+
+            // هاتف افتراضي واحد فقط لكل مستخدم.
+            builder.HasIndex(p => p.UserId)
+                   .IsUnique()
+                   .HasFilter("[IsDefault] = 1")
+                   .HasDatabaseName("UX_UserPhones_UserId_Default");
+
             builder.HasOne(p => p.User)
                    .WithMany(u => u.Phones)
                    .HasForeignKey(p => p.UserId)

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using Core.Domain.Time;
+using System.ComponentModel.DataAnnotations.Schema;
 using Core.Domain.Entities.Contract;
 using Core.Domain.Exceptions;
 
@@ -19,7 +20,7 @@ namespace Core.Domain.Entities
 
         // 1. خاصية محسبة (Calculated Property) لا تُخزن في قاعدة البيانات
         [NotMapped]
-        public bool IsEditable => DateTime.UtcNow <= CreatedAt.AddHours(EditingWindowInHours);
+        public bool IsEditable => SystemClock.UtcNow <= CreatedAt.AddHours(EditingWindowInHours);
 
         public int RevieweeId { get; set; }
         public User Reviewee { get; set; } = null!;
@@ -51,7 +52,7 @@ namespace Core.Domain.Entities
             // التعديل
             Rating = newRating;
             Comment = newComment;
-            UpdatedAt = DateTime.UtcNow;
+            UpdatedAt = SystemClock.UtcNow;
             IsEdited = true;
         }
     }

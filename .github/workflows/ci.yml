@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+
+jobs:
+  build-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore "Sanaee Delivery.slnx"
+
+      - name: Build (Release)
+        run: dotnet build "Sanaee Delivery.slnx" --configuration Release --no-restore
+
+      # لا يتم النشر إلا بعد نجاح هذه الخطوة. أي فشل هنا يمنع job النشر.
+      - name: Run all tests
+        run: >
+          dotnet test "Sanaee Delivery.slnx"
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: warn
+
+      - name: Publish API
+        run: >
+          dotnet publish "src/Presentation/API/API.csproj"
+          --configuration Release
+          --no-build
+          --output publish
+
+      - name: Upload publish artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanaee-api
+          path: publish
+
+  deploy:
+    name: Deploy (gate)
+    needs: build-test
+    # النشر معطّل افتراضيًا. فعّله من إعدادات المستودع:
+    #   Variables: DEPLOY_ENABLED = true
+    #   Variables: DEPLOY_COMMAND = أمر النشر الخاص ببيئتك
+    # ولا يعمل إلا من الفرع main وبعد نجاح البناء والاختبارات.
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Download publish artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sanaee-api
+          path: publish
+
+      - name: Deploy
+        env:
+          DEPLOY_COMMAND: ${{ vars.DEPLOY_COMMAND }}
+        run: |
+          if [ -z "$DEPLOY_COMMAND" ]; then
+            echo "DEPLOY_COMMAND is not configured. Set it in repository variables." >&2
+            exit 1
+          fi
+          bash -c "$DEPLOY_COMMAND"

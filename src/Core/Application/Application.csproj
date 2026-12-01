@@ -7,12 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AutoMapper" Version="16.2.0" />
-    <PackageReference Include="FluentValidation" Version="12.1.1" />
-    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
-    <PackageReference Include="MediatR" Version="14.2.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.10" />
-    <PackageReference Include="Microsoft.OpenApi" Version="3.9.0" />
+    <PackageReference Include="AutoMapper" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,11 +19,20 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- اسم ثابت للمورد حتى لا يتغيّر مع RootNamespace أو اسم التجميعة. -->
+    <EmbeddedResource Update="Resources\ErrorMessages.resx">
+      <LogicalName>Core.Application.Resources.ErrorMessages.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Resources\UserMessages.resx">
+      <LogicalName>Core.Application.Resources.UserMessages.resources</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Features\ApplicationHistories\Queries\GetAllApplicationHistories\" />
     <Folder Include="Features\AuditLogs\Commands\" />
     <Folder Include="Features\AuditLogs\Queries\" />
-    <Folder Include="Features\Categories\Queries\GetCategoryByIdForAdmin\" />
-    <Folder Include="Features\Orderes\Queries\GetAllOrders\" />
+    <Folder Include="Features\Orders\Queries\GetAllOrders\" />
   </ItemGroup>
 
 </Project>

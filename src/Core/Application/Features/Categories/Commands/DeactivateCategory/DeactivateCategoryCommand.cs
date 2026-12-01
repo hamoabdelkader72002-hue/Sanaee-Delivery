@@ -4,5 +4,7 @@ using MediatR;
 
 namespace Core.Application.Features.Categories.Commands.DeactivateCategory
 {
-    public sealed record DeactivateCategoryCommand(int CategoryId) : IRequest;
+    public sealed record DeactivateCategoryCommand(
+        int CategoryId,
+        int? AdminId = null) : IRequest;
 }

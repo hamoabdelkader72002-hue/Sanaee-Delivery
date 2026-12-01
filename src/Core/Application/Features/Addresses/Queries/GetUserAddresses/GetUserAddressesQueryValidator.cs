@@ -1,4 +1,4 @@
-﻿
+
 
 using Core.Application.Features.Addresses.Queries.GetDefaultAddress;
 using FluentValidation;
@@ -10,7 +10,7 @@ namespace Core.Application.Features.Addresses.Queries.GetUserAddresses
         public GetUserAddressesQueryValidator()
         {
             RuleFor(p => p.UserId)
-                .GreaterThan(0).WithMessage("User Id must be greater than 0.");
+                .GreaterThan(0).WithMessage("معرّف المستخدم يجب أن يكون أكبر من صفر.");
         }
     }
 }

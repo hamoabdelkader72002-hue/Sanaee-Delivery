@@ -1,4 +1,4 @@
-﻿
+
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Core.Application.Common.Contracts.Persistence;
@@ -17,8 +17,7 @@ namespace Core.Application.Features.ProviderDocuments.Queries.GetDocumentById
         {
             var document =
                 await unitOfWork.Repository<ProviderDocument>()
-                                .GetQueryable()
-                                .AsNoTracking()
+                                .GetQueryableAsNoTracking()
                                 .ProjectTo<GetDocumentDto>(mapper.ConfigurationProvider)
                                 .FirstOrDefaultAsync(d => d.DocumentId == request.DocumentId, cts);
 

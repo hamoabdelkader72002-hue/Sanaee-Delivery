@@ -4,7 +4,7 @@ using MediatR;
 
 namespace Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentStatus
 {
-    public sealed record ChangeDocumentStatusCommand(int DocumentId, DocumentStatus status, int AdminId) : IRequest;
+    public sealed record ChangeDocumentStatusCommand(int DocumentId, DocumentStatus status, int? AdminId = null) : IRequest;
     
     
 }

@@ -1,4 +1,5 @@
-﻿using Core.Application.Features.ProviderCategories.Commands.ChangeYearsOfExperience;
+using Asp.Versioning;
+using Core.Application.Features.ProviderCategories.Commands.ChangeYearsOfExperience;
 using Core.Application.Features.ProviderCategories.Commands.CreateProviderCategory;
 using Core.Application.Features.ProviderCategories.Dtos;
 using Core.Application.Features.ProviderCategories.Queries.GetProviderCategoryById;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class ProviderCategoriesController : ControllerBase
@@ -35,7 +37,7 @@ namespace API.Controllers
         public async Task<ActionResult> CreateProviderCategory([FromBody] CreateProviderCategoryCommand command)
         {
             var id = await _mediator.Send(command);
-            return Created(string.Empty, new {id = id, message = "Provider Category Created Successfully."});
+            return Created(string.Empty, new {id = id, message = UserMessages.ProviderCategoryCreated});
         }
 
 

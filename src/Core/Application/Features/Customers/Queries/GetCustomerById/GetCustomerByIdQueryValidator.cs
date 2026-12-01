@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,7 +9,7 @@ namespace Core.Application.Features.Customers.Queries.GetCustomerById
         public GetCustomerByIdQueryValidator()
         {
             RuleFor(c => c.UserId)
-                .NotEmpty().WithMessage("Customer Id must be greater than 0 !");
+                .NotEmpty().WithMessage("معرّف العميل يجب أن يكون أكبر من صفر.");
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿
+
 
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
@@ -16,8 +16,7 @@ namespace Core.Application.Features.ApplicationHistories.Queries.GetProviderAppl
         public async Task<IReadOnlyList<GetApplicationHistoriesDto>> Handle(GetProviderApplicationHistoriesQuery request, CancellationToken cts)
         {
             var histories = await unitOfWork.Repository<ApplicationHistory>()
-                                            .GetQueryable()
-                                            .AsNoTracking()
+                                            .GetQueryableAsNoTracking()
                                             .ProjectTo<GetApplicationHistoriesDto>(mapper.ConfigurationProvider)
                                             .Where(h => h.ProviderId == request.ProviderID)
                                             .ToListAsync(cts);

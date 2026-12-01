@@ -1,4 +1,4 @@
-﻿
+
 using FluentValidation;
 
 namespace Core.Application.Features.UserPhones.Commands.SetDefaultPhone
@@ -8,10 +8,10 @@ namespace Core.Application.Features.UserPhones.Commands.SetDefaultPhone
         public SetDefaultPhoneCommandValidator()
         {
             RuleFor(up => up.PhoneId)
-                .NotEmpty().WithMessage("Phone Id is required!");
+                .NotEmpty().WithMessage("معرّف الهاتف مطلوب.");
 
             RuleFor(up => up.UserId)
-                .NotEmpty().WithMessage("User Id is required!");
+                .NotEmpty().WithMessage("معرّف المستخدم مطلوب.");
         }
     }
 }

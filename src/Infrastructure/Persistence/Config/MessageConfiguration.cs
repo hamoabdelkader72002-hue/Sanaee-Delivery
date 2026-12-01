@@ -13,10 +13,14 @@ namespace Infrastructure.Persistence.Configurations
         {
             builder.HasKey(m => m.Id);
 
-            builder.Property(m => m.Content).HasMaxLength(2000).IsRequired();
+            // مفتاح عام ثابت للرسالة يُستخدم في البث اللحظي.
+            builder.Property(m => m.MessageKey).IsRequired();
+            builder.HasIndex(m => m.MessageKey).IsUnique();
+
+            builder.Property(m => m.Content).HasMaxLength(2000);
 
             builder.HasOne(m => m.Order)
-                   .WithMany()
+                   .WithMany(o => o.Messages)
                    .HasForeignKey(m => m.OrderId)
                    .OnDelete(DeleteBehavior.Restrict);
 
@@ -24,6 +28,9 @@ namespace Infrastructure.Persistence.Configurations
                    .WithMany()
                    .HasForeignKey(m => m.SenderId)
                    .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(m => new { m.OrderId, m.SentAt })
+                   .HasDatabaseName("IX_Messages_OrderId_SentAt");
         }
     }
 }

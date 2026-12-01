@@ -1,0 +1,43 @@
+@host = http://localhost:5270
+@userId = 2
+@paymentId = 1011
+
+### ملاحظة:
+### 1) شغّل Stripe CLI:
+###    stripe listen --forward-to http://localhost:5270/api/Payments/webhook/stripe
+### 2) ضع whsec_... في Stripe:WebhookSecret
+### 3) ضع sk_test_... و pk_test_... في Stripe:SecretKey و Stripe:PublishableKey
+### 4) عدّل paymentId بعد إنشاء الدفعة
+
+### إنشاء دفعة شحن محفظة بالبطاقة
+POST {{host}}/api/Payments
+Content-Type: application/json
+Idempotency-Key: stripe-test-wallet-topup-001
+
+{
+  "amount": 10,
+  "method": 2,
+  "type": 2,
+  "userId": {{userId}},
+  "orderId": null
+}
+
+### إنشاء PaymentIntent
+POST {{host}}/api/Payments/{{paymentId}}/stripe/intent?userId={{userId}}
+Accept: application/json
+
+### إعادة طلب الـ PaymentIntent (يجب أن ترجع نفس الـ PaymentIntent)
+POST {{host}}/api/Payments/{{paymentId}}/stripe/intent?userId={{userId}}
+Accept: application/json
+
+### استرداد يدوي (دفعة طلب بطاقة فقط)
+POST {{host}}/api/Payments/refund
+Content-Type: application/json
+
+{
+  "paymentId": {{paymentId}}
+}
+
+### ملاحظة:
+### لا يوجد Request لـ Webhook هنا لأنه يحتاج توقيع Stripe.
+### استخدم Stripe CLI أو Stripe Dashboard لإرسال الأحداث.

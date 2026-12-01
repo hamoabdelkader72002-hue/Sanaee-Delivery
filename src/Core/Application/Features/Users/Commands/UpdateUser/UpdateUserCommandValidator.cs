@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Core.Application.Features.Users.Commands.UpdateUser
 {
@@ -7,13 +7,13 @@ namespace Core.Application.Features.Users.Commands.UpdateUser
         public UpdateUserCommandValidator()
         {
             RuleFor(u => u.User.FirstName)
-                .MaximumLength(50).WithMessage("First Name must not exceed 50 characters.");
+                .MaximumLength(50).WithMessage("الاسم الأول يجب ألا يتجاوز 50 حرفًا.");
 
             RuleFor(u => u.User.LastName)
-                .MaximumLength(50).WithMessage("Last Name must not exceed 50 characters.");
+                .MaximumLength(50).WithMessage("اسم العائلة يجب ألا يتجاوز 50 حرفًا.");
 
             RuleFor(u => u.User.Email)
-                .MaximumLength(150).WithMessage("Email must not exceed 150 characters.");
+                .MaximumLength(150).WithMessage("البريد الإلكتروني يجب ألا يتجاوز 150 حرفًا.");
         }
     }
 }

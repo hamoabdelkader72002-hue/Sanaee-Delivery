@@ -1,4 +1,4 @@
-﻿
+
 using FluentValidation;
 
 namespace Core.Application.Features.ProviderDocuments.Commands.CreateDocument
@@ -8,13 +8,13 @@ namespace Core.Application.Features.ProviderDocuments.Commands.CreateDocument
         public CreateDocumentCommandValidator()
         {
             RuleFor(d => d.dto.Type)
-                .IsInEnum().WithMessage("Invalid Document Type!");
+                .IsInEnum().WithMessage("نوع المستند غير صالح.");
 
             RuleFor(d => d.dto.DocumentUrl)
-                .NotEmpty().WithMessage("Document Url is required!");
+                .NotEmpty().WithMessage("رابط المستند مطلوب.");
 
             RuleFor(d => d.ProviderId)
-                .NotEmpty().WithMessage("Provider Id is required!");
+                .NotEmpty().WithMessage("معرّف المزوّد مطلوب.");
         }
     }
 }

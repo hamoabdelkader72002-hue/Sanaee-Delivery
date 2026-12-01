@@ -14,6 +14,7 @@ namespace Core.Application.Features.OrderStatusHistories.Dtos
         public int UserId { get; set; }
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
+        public UserType? PerformedByType { get; set; }
 
 
         public int OrderId { get; set; }

@@ -18,5 +18,13 @@
         {
             _domainEvents.Clear();
         }
+
+        /// <summary>
+        /// يعيد الأحداث بعد فشل الحفظ حتى لا تُفقد عند إعادة المحاولة.
+        /// </summary>
+        public void RestoreDomainEvents(IEnumerable<IDomainEvent> domainEvents)
+        {
+            _domainEvents.AddRange(domainEvents);
+        }
     }
 }

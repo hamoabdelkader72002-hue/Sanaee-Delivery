@@ -8,6 +8,6 @@ namespace Core.Application.Features.Messages.Commands.CreateLocation
             int SenderId,
             CreateLocationDto dto
 
-        ) : IRequest<int>;
+        ) : IRequest<CreatedMessageDto>;
 
 }

@@ -1,23 +1,25 @@
-﻿using Application.Features.CancelatoinReasones.Commands.CreateCancelationReason;
-using Application.Features.CancelatoinReasones.Dto;
-using Core.Application.Features.CancelatoinReasones.Commands.ActivateCancelationReason;
-using Core.Application.Features.CancelatoinReasones.Commands.DeactivateCacelationReason;
-using Core.Application.Features.CancelatoinReasones.Commands.DeleteCancelationReason;
-using Core.Application.Features.CancelatoinReasones.Commands.UpdateCancelationReason;
-using Core.Application.Features.CancelatoinReasones.Dto;
-using Core.Application.Features.CancelatoinReasones.Queries.GetAdminCancelationReasons;
-using Core.Application.Features.CancelatoinReasones.Queries.GetAllCancelationReasonByAdmin;
-using Core.Application.Features.CancelatoinReasones.Queries.GetCancelationReasonById;
-using Core.Application.Features.CancelatoinReasones.Queries.GetCustomerCancelationReasons;
-using Core.Application.Features.CancelatoinReasones.Queries.GetProviderCancelationReasons;
+using Asp.Versioning;
+using Application.Features.CancellationReasons.Commands.CreateCancelationReason;
+using Application.Features.CancellationReasons.Dto;
+using Core.Application.Features.CancellationReasons.Commands.ActivateCancelationReason;
+using Core.Application.Features.CancellationReasons.Commands.DeactivateCacelationReason;
+using Core.Application.Features.CancellationReasons.Commands.UpdateCancelationReason;
+using Core.Application.Features.CancellationReasons.Dto;
+using Core.Application.Features.CancellationReasons.Queries.GetAdminCancelationReasons;
+using Core.Application.Features.CancellationReasons.Queries.GetAllCancelationReasonByAdmin;
+using Core.Application.Features.CancellationReasons.Queries.GetCancelationReasonById;
+using Core.Application.Features.CancellationReasons.Queries.GetCustomerCancelationReasons;
+using Core.Application.Features.CancellationReasons.Queries.GetProviderCancelationReasons;
 using Core.Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
+    [Route("api/CancellationReasons")]
     public class CancelationReasonController : ControllerBase
     {
         private readonly ISender _mediator;
@@ -85,10 +87,10 @@ namespace API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<int>> CreateCancelationReason([FromBody] CreateCancelationReasonCommand command)
+        public async Task<ActionResult> CreateCancelationReason([FromBody] CreateCancelationReasonCommand command)
         {
             var result = await _mediator.Send(command);
-            return CreatedAtAction(nameof(GetCancelationReasonByIdQuery), new {id = result}, new {id = result, message = "Cancelation Reason Created Successfully."});
+            return CreatedAtAction(nameof(GetCancelationReasonById), new { ReasonId = result }, new { id = result, message = UserMessages.CancelationReasonCreated });
         }
 
 
@@ -96,15 +98,6 @@ namespace API.Controllers
 
         [HttpPut]
         public async Task<ActionResult> UpdateCancelationReason([FromBody] UpdateCancelationReasonCommand command)
-        {
-            await _mediator.Send(command);
-            return NoContent();
-        }
-
-
-
-        [HttpDelete]
-        public async Task<ActionResult> DeleteCancelationReason([FromBody] DeleteCancelationReasonCommand command)
         {
             await _mediator.Send(command);
             return NoContent();

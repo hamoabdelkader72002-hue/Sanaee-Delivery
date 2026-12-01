@@ -1,58 +1,70 @@
-﻿using Core.Application.Common.Contracts.Persistence;
-using Microsoft.Extensions.Caching.Memory;
+﻿using Core.Application.Common.Contracts;
+using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
+using Core.Application.Common.Models;
+using Core.Application.Common.Utilities;
 using Microsoft.EntityFrameworkCore;
 using Core.Domain.Entities;
 using MediatR;
 
 namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
 {
-    public sealed class VerifyPhoneOtpCommandHandler(IMemoryCache cache, IUnitOfWork unitOfWork) : IRequestHandler<VerifyPhoneOtpCommand>
+    public sealed class VerifyPhoneOtpCommandHandler(
+        IOtpService otpService,
+        IUnitOfWork unitOfWork) : IRequestHandler<VerifyPhoneOtpCommand>
     {
         public async Task Handle(VerifyPhoneOtpCommand request, CancellationToken cts)
         {
-            var cacheKey = $"OTP:{request.PhoneNumber}";
+            var normalizedPhone = PhoneNumberNormalizer.NormalizeOrThrow(request.PhoneNumber);
 
-            if (!cache.TryGetValue(cacheKey, out string? cacheOtp) || cacheOtp != request.Code)
-                throw new BadRequestException("Invalid Code");
+            otpService.Verify(
+                normalizedPhone,
+                request.Code,
+                OtpPurpose.PhoneVerification);
 
             var phoneRepo = unitOfWork.Repository<UserPhone>();
 
             var existingPhoneInSystem = await phoneRepo
                 .GetQueryable()
-                .FirstOrDefaultAsync(up => up.PhoneNumber == request.PhoneNumber, cts);
-
-            if (existingPhoneInSystem is not null && existingPhoneInSystem.UserId != request.UserId)
-                phoneRepo.Delete(existingPhoneInSystem);
+                .FirstOrDefaultAsync(up => up.PhoneNumber == normalizedPhone, cts);
 
             var currentPhone = await phoneRepo
                 .GetQueryable()
-                .FirstOrDefaultAsync(up => up.UserId == request.UserId && up.PhoneNumber == request.PhoneNumber, cts);
+                .FirstOrDefaultAsync(up => up.UserId == request.UserId && up.PhoneNumber == normalizedPhone, cts);
 
-            var hasOtpPhones = await phoneRepo
-                .GetQueryable()
-                .FirstOrDefaultAsync(up => up.UserId == request.UserId, cts);
-
-            if(currentPhone is null)
+            try
             {
-                var newPhone = new UserPhone
+                // الحذف ثم الإضافة داخل معاملة واحدة، حتى لا يرفض القيد الفريد
+                // نقل الرقم من مستخدم قديم إلى مالكه الجديد بعد التحقق من OTP.
+                await unitOfWork.ExecuteInTransactionAsync(async ct =>
                 {
-                    UserId = request.UserId,
-                    PhoneNumber = request.PhoneNumber,
-                    //IsVerified = true,
-                    //IsPrimary = !hasOtherPhones
-                };
-                await phoneRepo.AddAsync(newPhone, cts);
-            }
+                    if (existingPhoneInSystem is not null &&
+                        existingPhoneInSystem.UserId != request.UserId)
+                    {
+                        phoneRepo.Delete(existingPhoneInSystem);
+                        await unitOfWork.CompleteAsync(ct);
+                    }
 
-            else
+                    if (currentPhone is null)
+                    {
+                        var newPhone = new UserPhone
+                        {
+                            UserId = request.UserId,
+                            PhoneNumber = normalizedPhone,
+                        };
+
+                        await phoneRepo.AddAsync(newPhone, ct);
+                        await unitOfWork.CompleteAsync(ct);
+                    }
+                }, cts);
+            }
+            catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
             {
-                //currentPhone.IsVerified = true;
-                //phoneRepo.Update(currentPhone);
+                throw new ConflictException("رقم الهاتف مسجل بالفعل لمستخدم آخر.");
             }
 
-            await unitOfWork.CompleteAsync(cts);
-            cache.Remove(cacheKey);
+            // لا نستهلك الرمز إلا بعد نجاح حفظ رقم الهاتف.
+            otpService.Consume(normalizedPhone, OtpPurpose.PhoneVerification);
         }
     }
 }

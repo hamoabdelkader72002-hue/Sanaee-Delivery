@@ -1,11 +1,15 @@
-﻿
+﻿using Core.Application.Common.Errors;
 
 namespace Core.Application.Common.Exceptions
 {
     public class ConflictException : Exception
     {
-        public ConflictException(string message) : base(message)
+        public string Code { get; }
+
+        public ConflictException(string message, string code = ErrorCodes.Conflict)
+            : base(message)
         {
+            Code = code;
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,7 +9,7 @@ namespace Core.Application.Features.Categories.Commands.RestoreCategory
         public RestoreCategoryCommandValidator()
         {
             RuleFor(c => c.CategoryId)
-                .NotEmpty().WithMessage("Category Id is required!");
+                .NotEmpty().WithMessage("معرّف التصنيف مطلوب.");
         }
     }
 }

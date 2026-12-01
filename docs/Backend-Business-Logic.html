@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل منطق العمل والـ Backend — Sanaee Delivery</title>
+<style>
+  :root{
+    --navy:#10263f;
+    --navy-2:#193b5e;
+    --teal:#0d7a78;
+    --teal-soft:#e7f4f3;
+    --gold:#b57b24;
+    --bg:#eef2f7;
+    --paper:#ffffff;
+    --ink:#1c2733;
+    --muted:#5d6b7a;
+    --line:#d8e0e9;
+    --green:#176b45;
+    --green-bg:#e8f5ee;
+    --amber:#8a5a0a;
+    --amber-bg:#fff5df;
+    --red:#9b2c2c;
+    --red-bg:#fdecec;
+    --blue:#205c9a;
+    --blue-bg:#eaf2fb;
+    --purple:#62439a;
+    --purple-bg:#f1edfa;
+    --shadow:0 16px 40px rgba(16,38,63,.10);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 8% 4%, rgba(13,122,120,.10), transparent 26rem),
+      radial-gradient(circle at 92% 0%, rgba(181,123,36,.10), transparent 24rem),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI","Tahoma","Arial",sans-serif;
+    font-size:16px;
+    line-height:1.9;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  a{color:var(--teal);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,kbd,pre{font-family:"Cascadia Code","Consolas","Courier New",monospace;direction:ltr;unicode-bidi:embed}
+  code{background:#f3f6f9;border:1px solid #e0e7ee;border-radius:6px;padding:1px 5px;font-size:.88em;color:#173f5f}
+  pre{background:#0f1e2e;color:#dce8f3;border-radius:12px;padding:16px 18px;overflow:auto;line-height:1.65;font-size:.86rem;border:1px solid #223c56}
+  pre code{background:transparent;border:0;padding:0;color:inherit;font-size:inherit}
+  .page{width:min(1220px,calc(100% - 32px));margin:24px auto 60px}
+  .paper{background:var(--paper);border:1px solid rgba(16,38,63,.08);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+  .hero{
+    position:relative;
+    color:#fff;
+    padding:52px 46px 40px;
+    background:
+      linear-gradient(135deg,rgba(255,255,255,.08) 0 1px,transparent 1px 22px),
+      linear-gradient(120deg,var(--navy) 0%,var(--navy-2) 55%,#145b62 100%);
+    background-size:22px 22px,auto;
+  }
+  .hero::after{
+    content:"";position:absolute;inset:auto -80px -120px auto;width:360px;height:360px;border-radius:50%;
+    background:rgba(255,255,255,.06);filter:blur(1px);pointer-events:none;
+  }
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;letter-spacing:.4px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.08);padding:5px 12px;border-radius:999px;margin-bottom:18px}
+  .hero h1{margin:0;font-size:clamp(1.8rem,4vw,3rem);line-height:1.35;font-weight:800;letter-spacing:-.4px}
+  .hero h1 span{color:#9de3dc}
+  .hero p{max-width:900px;margin:14px 0 0;color:#d5e4ee;font-size:1.02rem}
+  .hero-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px;position:relative;z-index:1}
+  .hero-meta div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px}
+  .hero-meta b{display:block;font-size:.78rem;color:#a9c6d7;font-weight:600}
+  .hero-meta strong{display:block;font-size:.98rem;margin-top:2px;color:#fff}
+  .notice{margin:0 46px;transform:translateY(-18px);background:#fff8e8;border:1px solid #ecd29d;border-radius:12px;padding:12px 16px;color:#65460e;font-size:.92rem;position:relative;z-index:2}
+  .toc{padding:8px 46px 36px;border-bottom:1px solid var(--line)}
+  .toc h2{font-size:1.15rem;margin:0 0 12px;color:var(--navy)}
+  .toc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 18px}
+  .toc a{display:flex;gap:8px;align-items:flex-start;padding:6px 9px;border-radius:8px;color:#33475b;font-size:.9rem;line-height:1.55}
+  .toc a:hover{background:var(--teal-soft);text-decoration:none;color:var(--navy)}
+  .toc a b{color:var(--teal);font-size:.78rem;min-width:24px;text-align:left;font-variant-numeric:tabular-nums}
+  main{padding:38px 46px 20px}
+  section{padding:14px 0 26px;border-bottom:1px dashed #dce4ec;scroll-margin-top:16px}
+  section:last-of-type{border-bottom:0}
+  h2.sec{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:1.55rem;color:var(--navy);line-height:1.5}
+  h2.sec .num{display:inline-grid;place-items:center;min-width:44px;height:34px;padding:0 9px;border-radius:9px;background:var(--navy);color:#fff;font-size:.9rem;font-weight:700}
+  h3{margin:22px 0 8px;color:var(--navy-2);font-size:1.14rem}
+  h4{margin:16px 0 6px;color:#2d4356;font-size:1rem}
+  p{margin:8px 0}
+  .lead{font-size:1.04rem;color:#31475a}
+  .muted{color:var(--muted)}
+  .small{font-size:.86rem}
+  .center{text-align:center}
+  .nowrap{white-space:nowrap}
+  .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .card{background:#fbfcfe;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+  .card h4{margin-top:0}
+  .kpi{background:linear-gradient(180deg,#fff,#f7fafc);border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+  .kpi b{display:block;font-size:1.25rem;color:var(--navy)}
+  .kpi span{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
+  .callout{border-radius:12px;padding:13px 16px;margin:14px 0;border:1px solid;font-size:.94rem}
+  .callout b{display:block;margin-bottom:2px}
+  .info{background:var(--blue-bg);border-color:#bfd5ee;color:#173f63}
+  .success{background:var(--green-bg);border-color:#b9dfcb;color:#15533a}
+  .warning{background:var(--amber-bg);border-color:#eed49a;color:#67480d}
+  .danger{background:var(--red-bg);border-color:#efc1c1;color:#742121}
+  .fix{background:var(--purple-bg);border-color:#d6c9f0;color:#49307d}
+  .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.74rem;font-weight:700;line-height:1.6;white-space:nowrap;border:1px solid transparent}
+  .tag-green{background:var(--green-bg);color:var(--green);border-color:#b9dfcb}
+  .tag-amber{background:var(--amber-bg);color:var(--amber);border-color:#eed49a}
+  .tag-red{background:var(--red-bg);color:var(--red);border-color:#efc1c1}
+  .tag-blue{background:var(--blue-bg);color:var(--blue);border-color:#bfd5ee}
+  .tag-purple{background:var(--purple-bg);color:var(--purple);border-color:#d6c9f0}
+  .tag-gray{background:#eef2f6;color:#4c5d6d;border-color:#d9e2ea}
+  ul,ol{margin:7px 0;padding-right:22px}
+  li{margin:3px 0}
+  .tight li{margin:1px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:12px 0}
+  .flow .node{flex:1 1 145px;min-width:130px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:.84rem;line-height:1.55;position:relative}
+  .flow .node b{display:block;color:var(--navy);font-size:.88rem}
+  .flow .node span{color:var(--muted)}
+  .flow .node::after{content:"←";position:absolute;left:-11px;top:50%;transform:translateY(-50%);color:var(--teal);font-weight:800;font-size:1.05rem}
+  .flow .node:last-child::after{content:""}
+  .steps{counter-reset:step;display:grid;gap:9px;margin:12px 0}
+  .steps .step{position:relative;padding:10px 50px 10px 14px;background:#fbfcfe;border:1px solid var(--line);border-radius:10px}
+  .steps .step::before{counter-increment:step;content:counter(step);position:absolute;right:12px;top:12px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:#fff;font-size:.78rem;font-weight:700}
+  .steps .step b{color:var(--navy)}
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin:12px 0;background:#fff}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:540px}
+  th,td{padding:9px 11px;border-bottom:1px solid #e5ebf1;text-align:right;vertical-align:top}
+  th{background:#f2f6fa;color:var(--navy);font-weight:700;font-size:.84rem;position:sticky;top:0;z-index:1}
+  tbody tr:nth-child(even){background:#fcfdff}
+  tbody tr:hover{background:#f3fbfa}
+  td code{font-size:.82rem;white-space:normal;word-break:break-word}
+  .api-table{min-width:900px;font-size:.85rem}
+  .api-table td.params{max-width:390px;color:#4b5f72;font-size:.8rem}
+  .group-row td{background:#eaf2f5!important;color:var(--navy);font-weight:800;font-size:.88rem;border-top:2px solid #c9dbe2}
+  .verb{display:inline-block;min-width:58px;text-align:center;border-radius:6px;padding:2px 6px;font-size:.68rem;font-weight:800;letter-spacing:.2px}
+  .verb.get{background:#e8f1fb;color:#1d5d9a}
+  .verb.post{background:#e8f5ee;color:#176b45}
+  .verb.put{background:#fff5df;color:#805309}
+  .verb.patch{background:#f1edfa;color:#62439a}
+  .verb.delete{background:#fdecec;color:#9b2c2c}
+  .search-box{display:flex;gap:10px;align-items:center;margin:10px 0}
+  .search-box input{flex:1;min-width:220px;border:1px solid #cbd7e2;border-radius:10px;padding:10px 13px;font:inherit;background:#fff;color:var(--ink)}
+  .search-box input:focus{outline:2px solid rgba(13,122,120,.25);border-color:var(--teal)}
+  .copy-btn{border:1px solid #cbd7e2;background:#fff;color:#38536a;border-radius:6px;padding:2px 8px;font:inherit;font-size:.72rem;cursor:pointer}
+  .copy-btn:hover{background:var(--teal-soft);border-color:var(--teal);color:var(--navy)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin:6px 0 10px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .formula{background:#0f1e2e;color:#dce8f3;border-radius:12px;padding:14px 16px;margin:10px 0;line-height:1.9;font-size:.92rem;border:1px solid #223c56}
+  .formula b{color:#9de3dc}
+  .split-note{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+  .split-note .card{margin:0}
+  .timeline{position:relative;margin:14px 0;padding-right:22px}
+  .timeline::before{content:"";position:absolute;right:6px;top:6px;bottom:6px;width:2px;background:#cfe1e4}
+  .timeline .event{position:relative;margin:0 0 12px;padding:0 15px 0 0}
+  .timeline .event::before{content:"";position:absolute;right:-21px;top:8px;width:11px;height:11px;border-radius:50%;background:var(--teal);border:2px solid #fff;box-shadow:0 0 0 1px #a9cfd0}
+  .timeline .event b{color:var(--navy)}
+  .timeline .event span{color:var(--muted);font-size:.82rem}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#fbfcfe;margin:8px 0}
+  summary{cursor:pointer;font-weight:700;color:var(--navy)}
+  .anchor{font-size:.72rem;color:#9aabba;margin-right:5px;font-weight:400;text-decoration:none}
+  .footer{padding:26px 46px 40px;background:#f7fafc;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem}
+  .footer b{color:var(--navy)}
+  .print-hint{font-size:.82rem;color:#a9c6d7;margin-top:16px}
+  .two-col-list{columns:2;column-gap:32px}
+  .two-col-list li{break-inside:avoid}
+  .status-map{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0}
+  .status-map .arrow{color:var(--teal);font-weight:800}
+  .mono{font-family:"Cascadia Code","Consolas",monospace;direction:ltr;unicode-bidi:embed;font-size:.86em}
+  .break{break-before:page}
+  @media (max-width:900px){
+    .hero{padding:36px 24px 30px}.notice{margin:0 24px}
+    .toc{padding:8px 24px 26px}.toc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    main{padding:28px 24px 12px}.footer{padding:22px 24px 30px}
+    .hero-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-3,.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .split-note{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .page{width:calc(100% - 16px);margin:8px auto 26px}
+    .paper{border-radius:16px}
+    .hero h1{font-size:1.7rem}.hero p{font-size:.94rem}
+    .hero-meta{grid-template-columns:1fr 1fr}
+    .toc-grid{grid-template-columns:1fr}
+    .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+    main{padding:22px 16px 10px}.notice{margin:0 16px}
+    h2.sec{font-size:1.28rem}
+    .two-col-list{columns:1}
+  }
+  @media print{
+    @page{size:A4;margin:14mm 12mm}
+    body{background:#fff;font-size:10.5pt;line-height:1.65}
+    .page{width:100%;margin:0}
+    .paper{box-shadow:none;border:0;border-radius:0}
+    .hero{padding:20mm 10mm 12mm;background:#10263f!important;color:#fff!important}
+    .notice{margin:0;transform:none;border-radius:0;padding:8px 10mm;background:#fff8e8!important;border-width:0 0 1px}
+    .toc{display:none}
+    main{padding:8mm 0 0}
+    section{padding:6mm 0;break-inside:auto}
+    h2.sec{break-after:avoid;font-size:15pt}
+    h3,h4{break-after:avoid}
+    .card,.callout,.kpi,.steps .step,.flow .node,table,tr,pre{break-inside:avoid}
+    .table-wrap{overflow:visible;border:1px solid #ccc}
+    table{font-size:8.5pt;min-width:0}
+    th{position:static}
+    .api-table{font-size:7.8pt;min-width:0}
+    .copy-btn,.search-box,.print-hint{display:none!important}
+    .grid-2,.grid-3,.grid-4,.hero-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+    a{color:inherit;text-decoration:none}
+    .footer{background:#fff;padding:8mm 0 0}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="paper">
+
+<header class="hero">
+  <div class="eyebrow">وثيقة مرجعية داخلية · Backend &amp; Business Logic</div>
+  <h1>Sanaee Delivery<br><span>دليل منطق العمل وكيفية عمل الـ Backend</span></h1>
+  <p>شرح تفصيلي لتدفقات النظام، وقواعد العمل، ودورة الطلب، والمدفوعات والمحافظ والتسوية والاسترداد، والعروض والتعديلات، والتقييمات والرسائل والإشعارات، مع توثيق المسارات والقيود والإعدادات الحالية. هذه النسخة تعكس حالة الكود بعد إصلاحات السلامة المالية الأخيرة، وليست نسخة من المستندات القديمة.</p>
+  <div class="hero-meta">
+    <div><b>نطاق المستند</b><strong>Business Logic + Backend</strong></div>
+    <div><b>التقنية</b><strong>ASP.NET Core · .NET 10</strong></div>
+    <div><b>قاعدة البيانات</b><strong>SQL Server + EF Core</strong></div>
+    <div><b>تاريخ التوثيق</b><strong>12 نوفمبر 2026</strong></div>
+  </div>
+  <div class="print-hint">للحصول على PDF: افتح الملف في المتصفح ثم اختر «طباعة» ← «حفظ كـ PDF» ← حجم A4. التنسيق مضبوط للطباعة.</div>
+</header>
+
+<div class="notice">
+  <b>ملاحظة نطاق:</b> هذه الوثيقة تشرح منطق العمل والسلوك الفعلي للكود. لا تُعد مراجعة أمنية، ولا تغطي Authentication أو Authorization أو إدارة الأسرار أو Rate Limiting أو CORS أو فحص الملكية. كما لا تتضمن أي تعديل على واجهات <span class="mono">SanaeeUI</span> أو <span class="mono">SanaeeAdmin</span>.
+</div>
+
+<nav class="toc" aria-label="فهرس المستند">
+  <h2>فهرس المحتويات</h2>
+  <div class="toc-grid">
+    <a href="#s1"><b>01</b> الملخص التنفيذي</a>
+    <a href="#s2"><b>02</b> كيف يعمل النظام من الطلب إلى الاستجابة</a>
+    <a href="#s3"><b>03</b> المعمارية والطبقات والاعتمادات</a>
+    <a href="#s4"><b>04</b> نموذج البيانات والقواعد المشتركة</a>
+    <a href="#s5"><b>05</b> المستخدمون والتسجيل وOTP</a>
+    <a href="#s6"><b>06</b> العناوين والتصنيفات وأسباب الإلغاء</a>
+    <a href="#s7"><b>07</b> انضمام المزوّد والوثائق</a>
+    <a href="#s8"><b>08</b> دورة حياة الطلب</a>
+    <a href="#s9"><b>09</b> العروض وقبولها</a>
+    <a href="#s10"><b>10</b> تعديلات الطلب</a>
+    <a href="#s11"><b>11</b> المدفوعات: الأنواع والحالات والتدفقات</a>
+    <a href="#s12"><b>12</b> Stripe وWebhook والنجاح المتأخر</a>
+    <a href="#s13"><b>13</b> الدفع النقدي والنزاعات</a>
+    <a href="#s14"><b>14</b> المحافظ ودفتر الحركات</a>
+    <a href="#s15"><b>15</b> التسوية والاسترداد وسلامة المال</a>
+    <a href="#s16"><b>16</b> المطابقة المالية والتقارير</a>
+    <a href="#s17"><b>17</b> التقييمات</a>
+    <a href="#s18"><b>18</b> الرسائل وSignalR</a>
+    <a href="#s19"><b>19</b> الإشعارات وOutbox</a>
+    <a href="#s20"><b>20</b> الخلفيات والمهام الدورية</a>
+    <a href="#s21"><b>21</b> قاعدة البيانات والقيود والـMigrations</a>
+    <a href="#s22"><b>22</b> الإعدادات والبيئات</a>
+    <a href="#s23"><b>23</b> الأخطاء والاتفاقيات العامة</a>
+    <a href="#s24"><b>24</b> كتالوج الـAPI الكامل</a>
+    <a href="#s25"><b>25</b> سيناريوهات شاملة خطوة بخطوة</a>
+    <a href="#s26"><b>26</b> الاختبارات والتحقق</a>
+    <a href="#s27"><b>27</b> القيود والديون التقنية الحالية</a>
+    <a href="#s28"><b>28</b> قائمة تشغيل النشر والتشغيل</a>
+    <a href="#s29"><b>29</b> الملاحق: الأكواد والمسارات القديمة</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="s1">
+  <h2 class="sec"><span class="num">01</span> الملخص التنفيذي</h2>
+  <p class="lead">النظام منصة وساطة لخدمات الصيانة المنزلية: العميل ينشئ طلبًا، والمزوّدون المرخّصون يقدمون عروضًا، ويُقبل عرض واحد، ثم ينتقل الطلب للتنفيذ والإكمال. الحركة المالية مبنية على دفعة مرتبطة بالطلب، وتسوية تُحوّل صافي مستحق المزوّد إلى محفظته، مع الاحتفاظ بلقطة عمولة وقت التسوية لضمان صحة الاسترداد لاحقًا.</p>
+
+  <div class="grid-4">
+    <div class="kpi"><b>4</b><span>طبقات أساسية: API / Application / Domain / Infrastructure</span></div>
+    <div class="kpi"><b>5</b><span>حالات للطلب: Pending → OfferAccepted → InProgress → Completed / Cancelled</span></div>
+    <div class="kpi"><b>11</b><span>نوعًا لحركات المحفظة، تشمل التسوية والعمولة والعكس والاسترداد</span></div>
+    <div class="kpi"><b>122</b><span>إجراء API فعلي موثّق في كتالوج المسارات</span></div>
+  </div>
+
+  <h3>ما الذي يقدمه هذا المستند؟</h3>
+  <ul>
+    <li><b>خريطة كاملة للتدفقات:</b> من التسجيل وOTP، إلى الطلب والعرض والتنفيذ، ثم الدفع والتسوية والاسترداد.</li>
+    <li><b>القواعد الفعلية لا المتوقعة:</b> كل قاعدة موثقة من الكود الحالي، مع توضيح الحالات التي لا يسمح بها النظام.</li>
+    <li><b>السلامة المالية:</b> ترتيب التسوية والعكس، لقطة العمولة، منع ازدواج الدفع، تأكيد الاسترداد اليدوي، ومعالجة نجاح Stripe المتأخر.</li>
+    <li><b>المرجع التشغيلي:</b> الإعدادات، الـBackground Services، الـOutbox، الأخطاء، وHealth Checks، وقائمة تحقق للنشر.</li>
+    <li><b>مرجع تكامل:</b> 122 مسارًا مع الفعل والوسائط والمعاملات، وملاحظة المسارات القديمة المدعومة.</li>
+  </ul>
+
+  <h3>الثوابت المالية الأهم</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>1) العمولة تُحفظ كلقطة وقت التسوية</h4>
+      <p>عند نجاح الدفع وتسويته، تُحفظ <code>CommissionRate</code> و<code>CommissionAmount</code> و<code>ProviderShareAmount</code> داخل الدفعة. عند الاسترداد لاحقًا يُستخدم هذاSnapshot، وليس نسبة العمولة الحالية؛ حتى لا يتغير المبلغ المسترد إذا تغيّرت سياسة المنصة.</p>
+    </div>
+    <div class="card">
+      <h4>2) الاسترداد يعكس التسوية أولًا</h4>
+      <p>مسار الاسترداد يعكس مستحق المزوّد والعمولة ثم ينفذ استرداد Stripe أو يعيد المبلغ لمحفظة العميل. الهدف تقليل نافذة عدم الاتساق بين النظام وبوابة الدفع، مع منع العميل من إعادة دفع طلب تم استرداده.</p>
+    </div>
+    <div class="card">
+      <h4>3) لا دفع مزدوج لطلب مفتوح</h4>
+      <p>يوجد قيد فريد على مستوى قاعدة البيانات يمنع أكثر من دفعة طلب واحدة في حالات <code>Pending</code> أو <code>Success</code> أو <code>Disputed</code>. كما يمنع الـHandler إنشاء دفعة جديدة إذا وُجدت دفعة مفتوحة أو دفعة مستردة لنفس الطلب.</p>
+    </div>
+    <div class="card">
+      <h4>4) الدفع النقدي لا يُسوّى تلقائيًا</h4>
+      <p>الدفع النقدي يبدأ <code>Pending</code> ويصدر كود تأكيد لصالح العميل. لا يصبح <code>Success</code> إلا بعد تأكيد صحيح من العميل؛ وبعدها فقط تُنشأ التسوية. هذا يمنع احتساب مبلغ لم يُحصّل فعليًا.</p>
+    </div>
+  </div>
+
+  <div class="callout success">
+    <b>الحالة المالية الحالية</b>
+    الإصلاحات المالية الأخيرة مطبقة في الكود: Snapshot العمولة، ترتيب العكس قبل Stripe، منع إعادة الدفع بعد الاسترداد، إغلاق الدفعات المعلّقة تلقائيًا، دعم النجاح المتأخر، ومنع <code>SubscriptionFee</code> مؤقتًا بكود <code>SUBSCRIPTION_NOT_AVAILABLE</code>. لكن Migration الجديدة لم تُطبّق على قاعدة البيانات بعد، ويجب تنفيذ <code>database update</code> قبل التشغيل الفعلي.
+  </div>
+</section>
+
+<section id="s2">
+  <h2 class="sec"><span class="num">02</span> كيف يعمل النظام من الطلب إلى الاستجابة</h2>
+  <p class="lead">كل طلب HTTP يمر بمسار واضح: Middleware ← Controller ← MediatR ← Validation ← Handler ← UnitOfWork/DbContext ← Interceptors ← استجابة موحدة. الأحداث لا تُنفّذ داخل نفس طلب HTTP؛ تُكتب إلى Outbox ثم تُعالج في الخلفية.</p>
+
+  <h3>2.1 سلسلة الطلب</h3>
+  <div class="flow">
+    <div class="node"><b>HTTP Request</b><span>المسار + الجسم + الهيدرز</span></div>
+    <div class="node"><b>CorrelationIdMiddleware</b><span>يضيف/يعيد X-Correlation-ID</span></div>
+    <div class="node"><b>Controller</b><span>Model Binding + Validation</span></div>
+    <div class="node"><b>MediatR ISender</b><span>RequestAbortedSender يمرر الإلغاء</span></div>
+    <div class="node"><b>ValidationBehavior</b><span>FluentValidation قبل Handler</span></div>
+    <div class="node"><b>Handler + UoW</b><span>قواعد العمل والمعاملات</span></div>
+    <div class="node"><b>DbContext</b><span>Interceptors + SaveChanges</span></div>
+    <div class="node"><b>Response</b><span>JSON / ProblemDetails</span></div>
+  </div>
+
+  <h3>2.2 ترتيب الـMiddleware في <code>Program.cs</code></h3>
+  <ol>
+    <li><code>CorrelationIdMiddleware</code>: يقرأ <code>X-Correlation-ID</code> أو يستخدم <code>TraceIdentifier</code>، ويضعه في الاستجابة.</li>
+    <li><code>UseExceptionHandler</code>: يحوّل الاستثناءات إلى <code>ProblemDetails</code> مع <code>extensions.code</code>.</li>
+    <li><code>UseStatusCodePages</code>: يغطي 404 و405 و415 التي لا تمر عبر Exception Handler، ويضيف <code>NOT_FOUND</code> / <code>METHOD_NOT_ALLOWED</code> / <code>UNSUPPORTED_MEDIA_TYPE</code>.</li>
+    <li>Swagger في بيئة Development فقط، ثم <code>UseHttpsRedirection</code> و<code>UseAuthorization</code>، ثم <code>MapControllers</code> و<code>MapHub</code> وHealth Checks.</li>
+    <li><code>DbInitializer.InitializeAsync</code> يُنفّذ في نهاية <code>Program.cs</code> حسب إعدادات قاعدة البيانات.</li>
+  </ol>
+
+  <h3>2.3 لماذا يوجد Outbox؟</h3>
+  <p>الأحداث مثل <code>OfferAcceptedEvent</code> و<code>OrderCancelledByProviderEvent</code> و<code>MessageSentDomainEvent</code> تُسجّل داخل الكيان. عند <code>SaveChanges</code> يقرأ <code>OutboxInterceptor</code> الأحداث من الكيانات ويحوّلها إلى صفوف في <code>OutboxMessages</code>، ثم يمسحها من الكيان. بعد نجاح الحفظ، يعالج <code>OutboxProcessor</code> الصفوف عبر MediatR. هذا يضمن:</p>
+  <ul>
+    <li>عدم إرسال إشعار أو تنفيذ حدث قبل نجاح حفظ التغيير الأساسي.</li>
+    <li>إمكانية إعادة المحاولة عند فشل معالج الحدث.</li>
+    <li>عدم فقدان الحدث إذا تعطل التطبيق بعد الحفظ وقبل الإرسال.</li>
+    <li>عدم إبطاء طلب المستخدم بعمليات الإشعارات أو التسجيل.</li>
+  </ul>
+
+  <div class="callout warning">
+    <b>مهم</b>
+    معالجة الـOutbox ليست Exactly-Once بالمعنى المطلق. إذا نُفّذ تأثير جانبي بنجاح ثم فشل حفظ حالة الـOutbox، فقد يُعاد الحدث. لذلك يجب أن تكون معالجات الأحداث idempotent، كما هو الحال في استرداد المدفوعات الذي يتحقق من <code>Status</code> و<code>SettledAt</code>.
+  </div>
+
+  <h3>2.4 اتفاقيات JSON</h3>
+  <ul>
+    <li>الأعداد النصية للـEnums: <code>PaymentStatus</code> تُرسل كـ<code>"Success"</code> وليس <code>2</code>.</li>
+    <li>كل <code>DateTime</code> يُكتب بصيغة ISO 8601 مع <code>Z</code>؛ القيم القادمة بدون Kind تُفسر كـUTC، والقيم المحلية تُحوّل إلى UTC.</li>
+    <li>الفشل في Model Binding لا يُرجع استجابة MVC الافتراضية؛ بل <code>ValidationProblemDetails</code> بالعنوان العربي وكود <code>VALIDATION_FAILED</code>.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2 class="sec"><span class="num">03</span> المعمارية والطبقات والاعتمادات</h2>
+
+  <h3>3.1 الطبقات</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الطبقة</th><th>المسؤولية</th><th>أمثلة من الكود</th><th>لا تفعل</th></tr></thead>
+      <tbody>
+        <tr><td><b>Domain</b></td><td>الكيانات، الـEnums، قواعد العمل الجوهرية، الأحداث، <code>Money</code>، <code>SystemClock</code>.</td><td><code>Order</code>, <code>Offer</code>, <code>Payment</code>, <code>Wallet</code>, <code>OrderAmendment</code>, <code>Review</code>.</td><td>لا تعرف EF Core ولا HTTP ولا Stripe.</td></tr>
+        <tr><td><b>Application</b></td><td>حالات الاستخدام عبر MediatR، Validators، DTOs، خدمات التنسيق، واجهات البنية التحتية.</td><td><code>CreatePaymentCommandHandler</code>, <code>OrderSettlementService</code>, <code>OrderRefundService</code>, <code>OtpService</code>.</td><td>لا تستخدم <code>DbContext</code> مباشرة؛ تتعامل مع <code>IUnitOfWork</code>.</td></tr>
+        <tr><td><b>Infrastructure</b></td><td>EF Core، SQL Server، Repositories، UoW، Stripe، SMS، الإشعارات، Outbox، Seed.</td><td><code>AppDbContext</code>, <code>StripePaymentGateway</code>, <code>NotificationService</code>, <code>ProviderPenaltyService</code>.</td><td>لا تضع قواعد عمل مجال في الـController.</td></tr>
+        <tr><td><b>API</b></td><td>Controllers، Middleware، SignalR Hub، Background Services، إعدادات التشغيل، Health Checks.</td><td><code>PaymentsController</code>, <code>ChatHub</code>, <code>OutboxProcessor</code>, <code>PendingPaymentExpiryService</code>.</td><td>لا تنفذ منطق مالي أو انتقالات حالة بنفسها.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3.2 تسجيل الخدمات ومدة العمر</h3>
+  <ul>
+    <li><b>Scoped:</b> <code>IUnitOfWork</code>, <code>AppDbContext</code>, <code>OrderSettlementService</code>, <code>OrderRefundService</code>, <code>OtpService</code>, <code>NotificationService</code>, <code>IAuditContext</code>, <code>ICurrentUserService</code>, وMediatR handlers.</li>
+    <li><b>Singleton:</b> <code>IExternalPaymentGateway</code> (Stripe)، <code>ISmsSender</code>، <code>TimeProvider.System</code>، وكائن <code>StripeOptions</code>.</li>
+    <li><b>Hosted Services:</b> <code>PendingPaymentExpiryService</code>، <code>NotificationBackgroundService</code>، <code>OutboxProcessor</code>.</li>
+    <li><b>HttpContext:</b> <code>RequestAbortedSender</code> يمرر <code>RequestAborted</code> إلى MediatR عندما لا يمرر المتحكم CancellationToken.</li>
+    <li><b>Options Validation:</b> إعدادات <code>PlatformPolicyOptions</code> تُتحقق عند بدء التشغيل: نسبة العمولة بين 0 و1، ومدة كود النقد أكبر من صفر، وعدد المحاولات أكبر من صفر.</li>
+  </ul>
+
+  <h3>3.3 تدفق التبعيات</h3>
+  <pre><code>API
+ ├─ Application  →  Domain
+ ├─ Infrastructure → Application → Domain
+ └─ Persistence (EF Core / SQL Server / Stripe / SMS / Outbox)
+
+Controller → ISender (MediatR) → ValidationBehavior → Handler
+Handler → IUnitOfWork / Services → AppDbContext → SQL Server
+SaveChanges → SoftDeleteInterceptor + OutboxInterceptor
+</code></pre>
+
+  <h3>3.4 الحلول الدائرية والمشتركة</h3>
+  <p>لا تعتمد Application على Infrastructure. الواجهات المشتركة مثل <code>IExternalPaymentGateway</code> و<code>ISmsSender</code> و<code>INotificationService</code> و<code>IUnitOfWork</code> موجودة في Application، بينما التنفيذ في Infrastructure. هذا يسمح للاختبارات باستخدام <code>FakeExternalPaymentGateway</code> و<code>FakeSmsSender</code> و<code>FakeNotificationService</code> دون اتصال حقيقي.</p>
+</section>
+
+<section id="s4">
+  <h2 class="sec"><span class="num">04</span> نموذج البيانات والقواعد المشتركة</h2>
+
+  <h3>4.1 الكيانات الأساسية</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الكيان</th><th>الدور في منطق العمل</th><th>علاقات/قيود مهمة</th></tr></thead>
+      <tbody>
+        <tr><td><code>User</code></td><td>الحساب الأساسي للعميل أو المزوّد أو المدير، ويحمل التقييم الإجمالي وحالة التفعيل.</td><td>علاقة 1:1 مع <code>Wallet</code> و<code>Provider</code> (للمزوّد فقط)، ورقم الهاتف عبر <code>UserPhone</code>.</td></tr>
+        <tr><td><code>UserPhone</code></td><td>أرقام الهاتف المعيارية للمستخدم، مع رقم افتراضي واحد.</td><td>رقم الهاتف يُخزّن بصيغة E.164 بعد التطبيع.</td></tr>
+        <tr><td><code>Address</code></td><td>عناوين العميل، ويجب أن يملك العميل العنوان المستخدم في الطلب.</td><td>Soft Delete، ويمكن أن يكون عنوانًا افتراضيًا.</td></tr>
+        <tr><td><code>Category</code></td><td>تصنيف الخدمة، ويرتبط بالمزوّدين والطلبات.</td><td>دعم تصنيف أب/فرعي، Soft Delete، وحالة نشاط.</td></tr>
+        <tr><td><code>Provider</code></td><td>ملف المزوّد، رقمه القومي، توفره، وثائقه، وتصنيفاته.</td><td>التحقق = 3 وثائق معتمدة على الأقل، وحالة الطلب مشتقة من الوثائق.</td></tr>
+        <tr><td><code>ProviderDocument</code></td><td>مستند من نوع محدد: بطاقة وطنية، صحيفة حالة جنائية، تصريح عمل.</td><td>نوع واحد لكل مزوّد؛ إعادة الرفع تُعيد الحالة إلى Pending.</td></tr>
+        <tr><td><code>Order</code></td><td>طلب الخدمة، حالته، مبلغه المتفق عليه، والعرض المقبول.</td><td>RowVersion، وعلاقة مع الدفعات والعروض والرسائل وسجل الحالة.</td></tr>
+        <tr><td><code>Offer</code></td><td>عرض مزوّد بسعر العمالة والمواد ووقت الوصول.</td><td>ExpiresAt بعد يومين، Query Filter يخفي غير الصالح، وقيد فريد للعرض النشط.</td></tr>
+        <tr><td><code>OrderStatusHistory</code></td><td>سجل انتقالات الطلب ومن قام بها ونوعه والسبب.</td><td>يُضاف عند القبول والإلغاء وبدء العمل والإكمال.</td></tr>
+        <tr><td><code>OrderAmendment</code></td><td>طلب تعديل سعر بعد قبول العرض.</td><td>قيد فريد لطلب تعديل Pending واحد لكل طلب، وRowVersion.</td></tr>
+        <tr><td><code>Payment</code></td><td>الدفعة المالية وحالتها ومرجعها الخارجي وSnapshot العمولة.</td><td>RowVersion، وقيد فريد للدفعة المفتوحة، وIdempotency اختياري.</td></tr>
+        <tr><td><code>Wallet</code></td><td>رصيد المستخدم، وخاصة المزوّد.</td><td>Query Filter على <code>IsActive</code>، RowVersion، ورصيد قد يكون سالبًا في حالات الاسترداد.</td></tr>
+        <tr><td><code>WalletTransaction</code></td><td>دفتر غير قابل للتعديل يوضح كل زيادة/خصم وسببها.</td><td>مرتبط بالمحفظة والطلب، ويُسجّل حتى لو كان الرصيد النهائي صفرًا أو سالبًا.</td></tr>
+        <tr><td><code>Review</code></td><td>تقييم من 1 إلى 5 بعد إكمال الطلب.</td><td>تقييم واحد لكل مراجع لكل طلب، وتعديل واحد خلال 48 ساعة، Soft Delete.</td></tr>
+        <tr><td><code>Message</code></td><td>رسالة نصية/وسائط/موقع/صوت داخل الطلب.</td><td><code>MessageKey</code> فريد، وحدث SignalR عبر Outbox.</td></tr>
+        <tr><td><code>AuditLog</code></td><td>سجل إجراءات إدارية ومالية وحساسة.</td><td>يحتوي الفاعل، السبب، IP، User-Agent، ونوع الإجراء.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.2 الـEnums وقيمها</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>حالة الطلب <code>OrderStatus</code></h4>
+      <p><span class="tag tag-amber">Pending = 1</span> <span class="tag tag-blue">OfferAccepted = 2</span> <span class="tag tag-purple">InProgress = 3</span> <span class="tag tag-green">Completed = 4</span> <span class="tag tag-red">Cancelled = 5</span></p>
+      <p class="small">الانتقالات المسموحة: Pending → OfferAccepted → InProgress → Completed، مع إلغاء وفق قواعد الطرف والفاعل.</p>
+    </div>
+    <div class="card">
+      <h4>حالة الدفع <code>PaymentStatus</code></h4>
+      <p><span class="tag tag-amber">Pending = 1</span> <span class="tag tag-green">Success = 2</span> <span class="tag tag-red">Failed = 3</span> <span class="tag tag-purple">Refunded = 4</span> <span class="tag tag-blue">Disputed = 5</span></p>
+      <p class="small">Refunded نهائية. Success نهائية إلا في مسار الإنقاذ المتأخر من Failed عبر Webhook. Disputed خاصة بالدفع النقدي.</p>
+    </div>
+    <div class="card">
+      <h4>طريقة الدفع <code>PaymentMethod</code></h4>
+      <p><span class="tag tag-gray">Cash = 1</span> <span class="tag tag-blue">CreditCard = 2</span> <span class="tag tag-green">Wallet = 3</span> <span class="tag tag-amber">Fawry = 4</span> <span class="tag tag-red">VodafoneCash = 5</span></p>
+      <p class="small">Stripe يدعم CreditCard فقط. Wallet للخصم الداخلي الفوري. Cash يحتاج تأكيدًا.</p>
+    </div>
+    <div class="card">
+      <h4>نوع الدفع <code>PaymentType</code></h4>
+      <p><span class="tag tag-blue">OrderPayment = 1</span> <span class="tag tag-green">WalletTopUp = 2</span> <span class="tag tag-red">SubscriptionFee = 3</span></p>
+      <p class="small"><code>SubscriptionFee</code> ممنوع مؤقتًا بكود <code>SUBSCRIPTION_NOT_AVAILABLE</code> حتى تعريف entitlement واضح.</p>
+    </div>
+    <div class="card">
+      <h4>نوع حركة المحفظة <code>TransactionType</code></h4>
+      <p class="small">Deposit, Withdrawal, OrderPayment, OrderEarning, PlatformCommission, Refund, AdminAdjustment, ProviderPenalty, OrderEarningReversal, PlatformCommissionReversal, TopUpReversal.</p>
+    </div>
+    <div class="card">
+      <h4>حالة العرض <code>OfferStatus</code></h4>
+      <p><span class="tag tag-amber">Pending = 1</span> <span class="tag tag-green">Accepted = 2</span> <span class="tag tag-red">Rejected = 3</span> <span class="tag tag-gray">Expired = 4</span> <span class="tag tag-gray">Cancelled = 5</span></p>
+      <p class="small">عرض واحد نشط لكل مزوّد/طلب. العروض المنتهية أو المرفوضة لا تظهر في الاستعلامات العادية.</p>
+    </div>
+  </div>
+
+  <h3>4.3 القواعد المشتركة</h3>
+  <ul>
+    <li><b>المال:</b> كل المبالغ تُقرّب إلى منزلتين عشريتين باستخدام <code>MidpointRounding.AwayFromZero</code>، أي أن 0.005 تصبح 0.01. لا تُستخدم <code>double</code> في الحسابات المالية.</li>
+    <li><b>الوقت:</b> كل الأوقات تُخزّن UTC، و<code>SystemClock.UtcNow</code> هو المصدر الموحد. عند عرض التواريخ للعميل تُحوّل حسب الواجهة.</li>
+    <li><b>Soft Delete:</b> <code>SoftDeleteInterceptor</code> يحوّل الحذف إلى <code>IsDeleted=true</code> و<code>DeletedAt=UtcNow</code> للكيانات التي تنفذ <code>ISoftDeletable</code>.</li>
+    <li><b>Global Query Filters:</b> <code>User</code> يستبعد <code>IsDeleted=true</code>، و<code>Wallet</code> يستبعد غير النشط، و<code>Offer</code> لا يظهر إلا المقبول أو Pending غير المنتهي. شاشات الإدارة تستخدم <code>IgnoreQueryFilters</code> عمدًا.</li>
+    <li><b>Concurrency:</b> <code>Order</code> و<code>Payment</code> و<code>Wallet</code> و<code>OrderAmendment</code> تحمل <code>RowVersion</code>. عند تعارض الحفظ يُرجع <code>CONCURRENCY_CONFLICT</code> أو يعيد الـHandler قراءة الحالة الحالية إذا كان الهدف تحقيقه أصلًا.</li>
+    <li><b>التاريخ الشامل:</b> فلاتر <code>ToDate</code> تستخدم <code>&lt; ToDate.Date.AddDays(1)</code>، أي أن اليوم المحدد كامل شامل حتى منتصف الليل التالي.</li>
+  </ul>
+
+  <div class="callout warning">
+    <b>ملاحظة على الفلاتر العامة</b>
+    الـQuery Filters ليست حماية أمنية. هي قواعد عرض ومنطق عمل. لذلك لا تعتمد عليها وحدها في منع الوصول؛ لكنها مهمة لفهم لماذا لا يظهر عرض منتهٍ أو محفظة مجمّدة في استعلام عادي.
+  </div>
+</section>
+
+<section id="s5">
+  <h2 class="sec"><span class="num">05</span> المستخدمون والتسجيل وOTP</h2>
+  <p class="lead">التسجيل ليس مجرد إنشاء صف في <code>Users</code>. النظام يطبع رقم الهاتف، يتحقق من عدم تكراره، يتحقق من OTP، ثم ينشئ المستخدم والمحفظة والهاتف الافتراضي والعنوان الاختياري. المزوّد يحصل إضافيًا على ملف <code>Provider</code> ووثائقه وسجل تقديمه.</p>
+
+  <h3>5.1 تطبيع رقم الهاتف</h3>
+  <p>يُستخدم <code>PhoneNumberNormalizer</code> قبل أي بحث أو إنشاء. القاعدة الافتراضية هي مصر <code>+20</code>:</p>
+  <ul>
+    <li>إزالة المسافات والرموز غير الرقمية، مع الاحتفاظ بإشارة <code>+</code>.</li>
+    <li><code>01xxxxxxxxx</code> → <code>+201xxxxxxxxx</code>.</li>
+    <li><code>0020...</code> → <code>+20...</code>، و<code>20...</code> تعامل كصيغة دولية.</li>
+    <li>التحقق يرفض الأرقام غير الصالحة قبل إرسال OTP أو إنشاء الحساب.</li>
+  </ul>
+
+  <h3>5.2 إرسال OTP</h3>
+  <div class="steps">
+    <div class="step"><b>تطبيع الرقم والتحقق من الصيغة.</b> إذا كان الرقم غير صالح يُرفض الطلب قبل أي إرسال.</div>
+    <div class="step"><b>توليد كود من 6 أرقام.</b> باستخدام <code>RandomNumberGenerator</code> وليس <code>Random</code>.</div>
+    <div class="step"><b>إرسال SMS أولًا.</b> لا يُخزّن التحدي في الذاكرة إلا إذا أعاد مزوّد SMS نجاحًا. إذا فشل الإرسال يُرجع خطأ خارجي، ولا يمكن التحقق بكود لم يُرسل.</div>
+    <div class="step"><b>تخزين التحدي في IMemoryCache.</b> المفتاح يحتوي الغرض والرقم: <code>OTP:{purpose}:{phone}</code>. الصلاحية 10 دقائق، والحد الأقصى 5 محاولات تحقق.</div>
+    <div class="step"><b>التحقق والاستهلاك.</b> عند النجاح يُستهلك الكود مرة واحدة. عند الخطأ تزيد المحاولات، وعند الوصول إلى 5 يُحذف التحدي ويجب طلب كود جديد.</div>
+  </div>
+
+  <div class="callout warning">
+    <b>الذاكرة وليس قاعدة البيانات</b>
+    تحديات OTP محفوظة في <code>IMemoryCache</code>، لذا تُفقد عند إعادة تشغيل التطبيق أو عند التشغيل على أكثر من نسخة بدون Cache مشترك. هذا سلوك حالي مقصود للتبسيط، وليس تخزينًا دائمًا.
+  </div>
+
+  <h3>5.3 الأغراض</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الغرض</th><th>الاستخدام</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        <tr><td><code>Registration</code></td><td>إنشاء عميل أو مزوّد جديد.</td><td>يُستهلك بعد نجاح إنشاء الحساب، وليس قبل التحقق.</td></tr>
+        <tr><td><code>PhoneVerification</code></td><td>إضافة رقم هاتف لحساب قائم أو تعيينه افتراضيًا.</td><td>يُستهلك بعد نجاح الربط.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>5.4 إنشاء عميل</h3>
+  <ol>
+    <li>تطبيع رقم الهاتف والتأكد أنه غير مستخدم في <code>UserPhones</code>.</li>
+    <li>تطبيع البريد إلى أحرف صغيرة والتأكد من عدم تكراره في <code>Users</code>.</li>
+    <li>التحقق من OTP لغرض <code>Registration</code>.</li>
+    <li>إنشاء <code>User</code> نوعه <code>Customer</code>، نشط، مع <code>Wallet</code> جديدة.</li>
+    <li>إضافة <code>UserPhone</code> افتراضي، وإضافة عنوان افتراضي إذا أُرسل في الطلب.</li>
+    <li>حفظ الكل داخل Transaction، ثم استهلاك OTP.</li>
+  </ol>
+  <p>الاستثناءات المتوقعة: <code>AUTH_PHONE_ALREADY_EXISTS</code>، <code>AUTH_EMAIL_ALREADY_EXISTS</code>، <code>AUTH_PHONE_OR_EMAIL_ALREADY_EXISTS</code> عند تعارض قاعدة البيانات، و<code>VALIDATION_FAILED</code> عند نقص البيانات.</p>
+
+  <h3>5.5 إنشاء مزوّد</h3>
+  <p>يشبه إنشاء العميل، مع إضافة:</p>
+  <ul>
+    <li>منع تكرار نوع الوثيقة داخل نفس طلب التسجيل.</li>
+    <li>إنشاء <code>Provider</code> مع <code>NationalNumber</code> و<code>IsAvailable=false</code>.</li>
+    <li>ربط تصنيفات المزوّد إن أُرسلت، وإنشاء وثائق بحالة <code>Pending</code>.</li>
+    <li>إنشاء <code>ApplicationHistory</code> أولي بالحالة المشتقة من الوثائق.</li>
+    <li>حفظ المعاملة ثم استهلاك OTP.</li>
+  </ul>
+
+  <h3>5.6 إضافة رقم هاتف أو تعيينه افتراضيًا</h3>
+  <ul>
+    <li><code>POST /api/UserPhones/send-otp</code> يرسل كودًا لغرض <code>PhoneVerification</code>.</li>
+    <li><code>POST /api/UserPhones/verify-otp/{id}</code> يتحقق ويضيف الرقم للمستخدم. إذا كان الرقم مسجلًا لمستخدم آخر، يحذف السجل القديم ثم يضيفه للمستخدم الحالي بعد التحقق؛ هذا سلوك نقل ملكية الرقم في الكود الحالي.</li>
+    <li><code>PATCH /api/UserPhones/set-default/{id}</code> يجعل الرقم افتراضيًا ويزيل الافتراضي عن بقية أرقام نفس المستخدم.</li>
+    <li><code>DELETE /api/UserPhones/{id}</code> يحذف الرقم؛ يجب ألا يُترك المستخدم بلا رقم عند الاعتماد عليه في التواصل.</li>
+  </ul>
+
+  <h3>5.7 تفعيل وتعطيل وحذف المستخدم</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الإجراء</th><th>القاعدة الحالية</th><th>الأثر</th></tr></thead>
+      <tbody>
+        <tr><td>تفعيل مستخدم</td><td>المستخدم يجب أن يكون من نوع <code>Provider</code>، ويُطلب <code>AdminId</code> صالح.</td><td><code>User.Unfreeze()</code> + AuditLog.</td></tr>
+        <tr><td>تعطيل مستخدم</td><td>المستخدم يجب أن يكون <code>Provider</code>، ويُطلب <code>AdminId</code>.</td><td><code>User.Freeze()</code> + AuditLog.</td></tr>
+        <tr><td>حذف حساب</td><td>المستخدم يجب أن يكون <code>Customer</code>.</td><td>Soft Delete + AuditLog ذاتي.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">ملاحظة: نقاط تفعيل/تعطيل المستخدم مخصصة حاليًا للمزوّد فقط. العميل يحذف حسابه ذاتيًا، ولا يمر عبر نقاط التفعيل/التعطيل.</p>
+</section>
+
+<section id="s6">
+  <h2 class="sec"><span class="num">06</span> العناوين والتصنيفات وأسباب الإلغاء</h2>
+
+  <h3>6.1 العناوين</h3>
+  <ul>
+    <li>العنوان مرتبط بمستخدم، ويُستخدم في الطلب. إنشاء الطلب يتحقق أن العنوان يخص العميل.</li>
+    <li><code>SetDefault</code> يزيل الافتراضي عن العنوان الحالي ثم يضعه على العنوان المطلوب. إذا كان هو الافتراضي أصلًا فلا تغيير.</li>
+    <li>الحذف Soft Delete، فلا يختفي السجل فعليًا من قاعدة البيانات.</li>
+    <li>الإنشاء لا يفرض تلقائيًا إزالة الافتراضي عن عنوان سابق إذا أُنشئ عنوان جديد بـ<code>IsDefault=true</code>؛ إدارة الافتراضي تتم عبر نقطة <code>set-default</code>.</li>
+    <li>نقاط القراءة: قائمة عناوين المستخدم، العنوان الافتراضي، عنوان محدد بالتفصيل، وقراءة عبر Query String للتوافق مع الواجهات القديمة.</li>
+  </ul>
+
+  <h3>6.2 التصنيفات</h3>
+  <ul>
+    <li>الاسم مطلوب وفريد بغض النظر عن حالة الأحرف بعد Trim وLowerInvariant.</li>
+    <li>يوجد دعم لتصنيف أب/فرعي عبر <code>ParentCategoryId</code>.</li>
+    <li>التصنيف له حالتان: نشط/غير نشط، وحذف ناعم مستقل. عند الحذف تُفصل التصنيفات الفرعية عن الأب (<code>ParentCategoryId=null</code>) ولا تُحذف معه.</li>
+    <li>إنشاء الطلب يرفض تصنيفًا غير موجود أو غير نشط.</li>
+    <li>نقاط الإدارة تستخدم <code>IgnoreQueryFilters</code> لعرض المحذوف وغير النشط، مع AuditLog لكل تغيير.</li>
+    <li>الاستعادة تعيد <code>IsDeleted=false</code> و<code>DeletedAt=null</code>، ولا تعيد ربط التصنيفات الفرعية تلقائيًا.</li>
+  </ul>
+
+  <h3>6.3 أسباب الإلغاء</h3>
+  <ul>
+    <li>كل سبب له نص و<code>ApplicableTo</code> (Customer/Provider/Admin) وحالة نشاط.</li>
+    <li>العميل يرى أسباب العميل فقط، والمزوّد أسباب المزوّد، والإدارة ترى الكل.</li>
+    <li>الإلغاء يمرر <code>ReasonId</code> إلى الطلب وإلى سجل الحالة، لكنه لا يتحقق دائمًا أن السبب يطابق نوع الفاعل؛ التحقق الأساسي من نوع الفاعل يحدث في الـHandler.</li>
+    <li>تعطيل السبب لا يحذفه، ويظل السجل التاريخي للطلبات القديمة قادرًا على الإشارة إليه.</li>
+    <li>المسار القديم <code>api/CancelationReason</code> مدعوم بجانب <code>api/CancellationReasons</code>.</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2 class="sec"><span class="num">07</span> انضمام المزوّد والوثائق</h2>
+  <p class="lead">حالة طلب انضمام المزوّد ليست حقلًا يُكتب يدويًا؛ بل تُشتق من حالة الوثائق الثلاث. هذا يمنع حالة «معتمد» مع وثيقة مرفوضة أو ناقصة.</p>
+
+  <h3>7.1 أنواع الوثائق</h3>
+  <div class="grid-3">
+    <div class="card"><h4>NationalId</h4><p>بطاقة الرقم القومي.</p></div>
+    <div class="card"><h4>CriminalRecord</h4><p>صحيفة الحالة الجنائية.</p></div>
+    <div class="card"><h4>WorkPermit</h4><p>تصريح العمل.</p></div>
+  </div>
+
+  <h3>7.2 حالات الوثيقة</h3>
+  <p><span class="tag tag-amber">Pending</span> بانتظار المراجعة، <span class="tag tag-green">Approved</span> معتمدة، <span class="tag tag-red">Rejected</span> مرفوضة نهائيًا في حالتها الحالية، <span class="tag tag-gray">Expired</span> منتهية، <span class="tag tag-purple">ReUploadRequired</span> تحتاج إعادة رفع.</p>
+
+  <h3>7.3 اشتقاق حالة الانضمام</h3>
+  <div class="formula">
+    <b>القاعدة:</b> إذا وُجدت أي وثيقة <code>Rejected</code> → <code>Rejected</code>.<br>
+    وإلا إذا وُجدت أي وثيقة <code>ReUploadRequired</code> أو <code>Expired</code> → <code>ActionRequired</code>.<br>
+    وإلا إذا كانت الوثائق 3 على الأقل وكلها <code>Approved</code> → <code>Approved</code>.<br>
+    وإلا إذا كانت أقل من 3 → <code>ActionRequired</code>.<br>
+    وإلا → <code>Pending</code>.
+  </div>
+  <p>ما يعنيه ذلك عمليًا:</p>
+  <ul>
+    <li>لا يمكن أن يكون المزوّد معتمدًا وله وثيقة مرفوضة؛ الرفض له أولوية.</li>
+    <li>نقص أي وثيقة يجعل الحالة <code>ActionRequired</code> وليس <code>Pending</code>.</li>
+    <li>إعادة رفع وثيقة معتمدة ممنوعة؛ يجب أن تكون الوثيقة غير معتمدة أصلًا. إعادة الرفع تعيد الحالة إلى <code>Pending</code>.</li>
+    <li>الوثيقة المعتمدة لا يمكن تحويلها إلى <code>Expired</code> إلا عبر مسار مخصص لذلك، ولا يمكن اعتماد وثيقة مرفوضة أو منتهية أو تحتاج إعادة رفع.</li>
+  </ul>
+
+  <h3>7.4 إنشاء/إعادة رفع/مراجعة الوثائق</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الإجراء</th><th>القاعدة</th><th>الأثر على حالة الانضمام</th></tr></thead>
+      <tbody>
+        <tr><td>إضافة وثيقة</td><td>نوع واحد لكل مزوّد؛ الوثيقة الجديدة تبدأ <code>Pending</code>.</td><td>تُعاد المزامنة عبر <code>ProviderApplicationWorkflowService.SyncStatusAsync</code>.</td></tr>
+        <tr><td>إعادة رفع</td><td>لا تُسمح إذا كانت الوثيقة معتمدة؛ الرابط مطلوب وبحد أقصى 500 حرف.</td><td>تعود <code>Pending</code>، ثم تُشتق الحالة من جديد.</td></tr>
+        <tr><td>تغيير حالة بواسطة الإدارة</td><td>يُسجّل <code>ChangedBy</code> وسبب التغيير، ويُطلب AdminId.</td><td>تُشتق حالة الانضمام بعد التغيير، ويُكتب <code>ApplicationHistory</code> عند تغير الحالة.</td></tr>
+        <tr><td>اعتماد المزوّد</td><td>ليس حقلًا مباشرًا؛ يحدث عندما تصبح الوثائق الثلاث معتمدة.</td><td>يصبح <code>Provider.Verified=true</code> ويمكنه تقديم العروض إذا كان متاحًا ونشطًا.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>7.5 التصنيفات والتوفر</h3>
+  <ul>
+    <li>المزوّد لا يستطيع تقديم عرض على طلب لا يطابق تصنيفاته.</li>
+    <li>يجب أن يكون <code>Provider.IsAvailable=true</code> و<code>Verified=true</code> و<code>User.IsActive=true</code>.</li>
+    <li>تغيير التوفر هو Toggle بسيط: <code>PATCH /api/Providers/{Id}</code> يقلب <code>IsAvailable</code>.</li>
+    <li>إضافة تصنيف للمزوّد تنشئ <code>ProviderCategory</code> مع سنوات الخبرة، ويمكن تعديل سنوات الخبرة لاحقًا.</li>
+  </ul>
+
+  <h3>7.6 سجلات المزوّد</h3>
+  <ul>
+    <li><code>ApplicationHistory</code>: حالة الانضمام، الملاحظات، وقت التغيير، ومن غيّرها. يُنشأ أول سجل عند التسجيل، ويُضاف سجل جديد فقط عند تغير الحالة.</li>
+    <li><code>ProviderStatusHistory</code>: سجل إداري منفصل لتغييرات حالة المزوّد، يُنشأ يدويًا بواسطة الإدارة مع AdminId.</li>
+  </ul>
+</section>
+
+<section id="s8">
+  <h2 class="sec"><span class="num">08</span> دورة حياة الطلب</h2>
+  <p class="lead">الطلب هو محور النظام: كل عرض ورسالة ودفعة وتعديل وتقييم مرتبط به. لذلك تُفرض قواعد الانتقال على مستوى الكيان <code>Order</code>، وتُضاف سجلات <code>OrderStatusHistory</code> عند كل تغيير جوهري.</p>
+
+  <h3>8.1 الحالات والانتقالات</h3>
+  <div class="status-map">
+    <span class="tag tag-amber">Pending</span><span class="arrow">←</span>
+    <span class="tag tag-blue">OfferAccepted</span><span class="arrow">←</span>
+    <span class="tag tag-purple">InProgress</span><span class="arrow">←</span>
+    <span class="tag tag-green">Completed</span>
+    <span class="muted">أو</span>
+    <span class="tag tag-red">Cancelled</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الانتقال</th><th>الشرط</th><th>من ينفذه</th><th>الأثر</th></tr></thead>
+      <tbody>
+        <tr><td>إنشاء → <code>Pending</code></td><td>العميل موجود ونوعه Customer، التصنيف نشط، العنوان يخص العميل، وقت الزيارة مستقبلي.</td><td>العميل</td><td>سجل حالة «تم إنشاء الطلب».</td></tr>
+        <tr><td><code>Pending</code> → <code>OfferAccepted</code></td><td>العرض Pending وغير منتهٍ، وقت وصوله مستقبلي، والطلب ما زال Pending.</td><td>العميل عبر قبول عرض</td><td>تثبيت <code>AcceptedOfferId</code> و<code>AgreedAmount</code>، رفض بقية العروض المعلقة، سجل حالة، حدث <code>OfferAcceptedEvent</code>.</td></tr>
+        <tr><td><code>OfferAccepted</code> → <code>InProgress</code></td><td>يوجد عرض مقبول، ويُحدد المزوّد تلقائيًا من العرض المقبول.</td><td>المزوّد</td><td>سجل حالة، بدء التنفيذ.</td></tr>
+        <tr><td><code>InProgress</code> → <code>Completed</code></td><td>لا يوجد <code>OrderAmendment</code> بحالة Pending.</td><td>المزوّد</td><td>سجل حالة، فتح باب التقييم للطرفين.</td></tr>
+        <tr><td>أي حالة غير ملغاة → <code>Cancelled</code></td><td>حسب قواعد العميل/المزوّد/الإدارة أدناه.</td><td>الطرف المصرح له</td><td>سجل حالة، حدث إلغاء، محاولة استرداد المدفوعات، إشعارات لاحقة عبر Outbox.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <b>متى يتم الدفع؟</b>
+    لا يوجد شرط في دورة الطلب يمنع بدء العمل أو الإكمال قبل نجاح الدفع. الدفع قد يحدث بعد قبول العرض، ويمكن أن يكون نقديًا معلّقًا حتى بعد الإكمال. هذا يفسر لماذا تُفصل التسوية عن حالة الطلب نفسها، ولماذا يمكن أن يوجد طلب <code>Completed</code> ودفعته <code>Pending</code> أو <code>Failed</code>.
+  </div>
+
+  <h3>8.2 إنشاء الطلب</h3>
+  <div class="steps">
+    <div class="step"><b>التحقق من المستخدم.</b> يجب أن يوجد المستخدم وأن يكون نوعه <code>Customer</code>. لا يتم حاليًا فحص <code>IsActive</code> في هذا الـHandler.</div>
+    <div class="step"><b>التحقق من التصنيف.</b> يجب أن يوجد التصنيف وأن يكون <code>IsActive=true</code>، وإلا يُرجع كود <code>ORDER_CATEGORY_NOT_FOUND</code> أو <code>ORDER_CATEGORY_INACTIVE</code>.</div>
+    <div class="step"><b>التحقق من العنوان.</b> يجب أن يوجد العنوان وأن يكون <code>Address.UserId == UserId</code>، وإلا يُرجع <code>ORDER_ADDRESS_NOT_FOUND</code> أو <code>ORDER_ADDRESS_NOT_OWNED</code>.</div>
+    <div class="step"><b>وقت الزيارة.</b> إذا أُرسل، يجب أن يكون في المستقبل. الـValidator يفرض أيضًا ألا يتجاوز سنة من الآن.</div>
+    <div class="step"><b>الوصف.</b> مطلوب، غير فارغ، وبحد أقصى 1000 حرف. الصورة اختيارية.</div>
+    <div class="step"><b>الحفظ.</b> يُنشأ الطلب بحالة Pending، ويُضاف سجل حالة من نوع Customer، ثم يُحفظ الكل.</div>
+  </div>
+
+  <h3>8.3 قواعد الإلغاء حسب الفاعل</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الفاعل</th><th>الحالات التي يسمح بها الكيان</th><th>ما يفعله الـHandler</th><th>الاسترداد</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>العميل</b></td>
+          <td>يمنع الإلغاء إذا كانت <code>Cancelled</code> أو <code>Completed</code> أو <code>InProgress</code>. أي يسمح فعليًا بـ<code>Pending</code> و<code>OfferAccepted</code>.</td>
+          <td>يتحقق من أن الدور <code>Customer</code>، يحمّل العرض المقبول، ينفذ <code>CancelByCustomer</code>، ثم يستدعي استرداد كل مدفوعات الطلب.</td>
+          <td>Success → استرداد، Pending → إلغاء PaymentIntent ثم Failed، Disputed → Failed.</td>
+        </tr>
+        <tr>
+          <td><b>المزوّد</b></td>
+          <td>يسمح فقط إذا كانت <code>OfferAccepted</code> أو <code>InProgress</code>.</td>
+          <td>يحل المزوّد من العرض المقبول تلقائيًا، ينفذ <code>CancelByProvider</code>، ثم يسترد للعميل.</td>
+          <td>مثل العميل، مع تطبيق غرامة الإلغاء لاحقًا عبر Outbox.</td>
+        </tr>
+        <tr>
+          <td><b>الإدارة</b></td>
+          <td>تمنع فقط إذا كانت <code>Cancelled</code>. إذا كانت <code>Completed</code> فلا بد من <code>IssueRefund=true</code>.</td>
+          <td>يتطلب <code>AdminId</code> صالحًا ودور <code>Admin</code>، ثم <code>CancelByAdmin</code> مع سبب وبيانات الطلب.</td>
+          <td>ينفذ استرداد المدفوعات الناجحة فقط عند <code>IssueRefund=true</code>، لكنه يغلق Pending وDisputed دائمًا.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>8.4 تفاصيل الاسترداد عند الإلغاء</h3>
+  <ul>
+    <li>يُستدعى <code>OrderRefundService.RefundOrderPaymentsAsync</code> مباشرة داخل Handler الإلغاء، وليس فقط عبر حدث لاحق.</li>
+    <li>الأحداث <code>OrderCancelledByCustomerEvent</code> و<code>OrderCancelledByAdminEvent</code> لها معالجات قديمة تستدعي <code>PaymentService</code> مرة أخرى. هذه المعالجات idempotent لأن الدفعة بعد الاسترداد تصبح <code>Refunded</code>، فلا تُسترد مرتين.</li>
+    <li>الدفعة <code>Pending</code> لبطاقة ائتمان: تُلغى محاولة Stripe أولًا عبر <code>CancelPaymentIntentAsync</code>، ثم تصبح Failed. إذا فشل إلغاء Stripe يُرفض الطلب ولا تُحفظ الحالة، لتجنب ترك PaymentIntent قابلًا للدفع.</li>
+    <li>الدفعة <code>Disputed</code> تُحل بالرفض (<code>approve=false</code>) وتصبح Failed.</li>
+    <li>الاسترداد الناجح يضيف AuditLog منفصلًا لكل دفعة، ويحمل سبب الإلغاء.</li>
+  </ul>
+
+  <div class="callout warning">
+    <b>الدفع النقدي والاسترداد</b>
+    إذا كانت دفعة نقدية قد أصبحت <code>Success</code>، فإن مسار الاسترداد يتطلب تأكيدًا يدويًا ومرجعًا خارجيًا. مسار الإلغاء العادي لا يمرر هذين الحقلين، لذلك قد يفشل إلغاء طلب مدفوع نقدًا حتى تُعالج إعادة المبلغ يدويًا أو عبر مسار الاسترداد المخصص مع <code>externalRefundAlreadyCompleted=true</code> و<code>externalRefundId</code>.
+  </div>
+
+  <h3>8.5 سجل حالة الطلب</h3>
+  <ul>
+    <li>يُسجّل عند الإنشاء والقبول وبدء العمل والإكمال والإلغاء.</li>
+    <li>يحتوي الحالة، الملاحظات، <code>UserId</code>، <code>PerformedByType</code>، و<code>ReasonId</code> عند الإلغاء.</li>
+    <li>القبول يضيف السجل داخل نفس عملية الحفظ، مع رفض بقية العروض.</li>
+    <li>السجل للقراءة والعرض الإداري؛ لا يُستخدم كآلة حالة بديلة عن <code>Order.Status</code>.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2 class="sec"><span class="num">09</span> العروض وقبولها</h2>
+
+  <h3>9.1 من يستطيع تقديم عرض؟</h3>
+  <ul>
+    <li>المزوّد موجود، و<code>IsAvailable=true</code>، و<code>Verified=true</code>، وحسابه <code>IsActive=true</code>.</li>
+    <li>الطلب موجود وحالته <code>Pending</code>.</li>
+    <li>المزوّد يملك تصنيف الطلب نفسه في <code>ProviderCategories</code>.</li>
+    <li>لا يوجد عرض Pending سابق لنفس المزوّد والطلب. إذا وُجد عرض منتهٍ، يُحوّل أولًا إلى <code>Expired</code> عبر <code>ExecuteUpdate</code>.</li>
+    <li>القيد الفريد في قاعدة البيانات يمنع عرضين غير ملغى/مرفوض/منتهٍ لنفس (OrderId, ProviderId).</li>
+  </ul>
+
+  <h3>9.2 قواعد العرض</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>المبالغ</h4>
+      <p><code>LaborCost</code> يجب أن يكون أكبر من صفر، و<code>MaterialCost</code> اختياري ولا يكون سالبًا. كل مبلغ يُقرّب لمنزلتين. <b>المبلغ المتفق عليه = LaborCost + MaterialCost.</b></p>
+    </div>
+    <div class="card">
+      <h4>الصلاحية</h4>
+      <p>ينتهي العرض بعد <b>يومين</b> من إنشائه (<code>ExpiresAt = CreatedAt + 2 days</code>). العرض المنتهي لا يُقبل، ويُستبعد من الاستعلامات العادية.</p>
+    </div>
+    <div class="card">
+      <h4>وقت الوصول</h4>
+      <p>يجب أن يكون في المستقبل عند الإنشاء وعند القبول. لا توجد مقارنة صريحة مع <code>Order.VisitingTime</code> في الكيان.</p>
+    </div>
+    <div class="card">
+      <h4>الملاحظات</h4>
+      <p>اختيارية، وتُخزّن كما أُرسلت بعد Trim. لا تُستخدم في حساب السعر.</p>
+    </div>
+  </div>
+
+  <h3>9.3 قبول العرض</h3>
+  <div class="steps">
+    <div class="step"><b>تحميل العرض متجاوزًا الفلاتر.</b> يتم البحث عن العرض بالمعرف مع <code>IgnoreQueryFilters</code>، حتى يمكن إرجاع خطأ واضح بدل «غير موجود» عند عرض منتهٍ أو مرفوض.</div>
+    <div class="step"><b>تحميل الطلب والتحقق من حالته.</b> يجب أن يكون <code>Pending</code>. أي عرض آخر يعني أن القبول غير مسموح.</div>
+    <div class="step"><b>حساب المبلغ.</b> <code>AgreedAmount = LaborCost + (MaterialCost ?? 0)</code> مع تقريب مالي.</div>
+    <div class="step"><b>تثبيت القبول.</b> يُستدعى <code>Order.AcceptOffer</code> ثم <code>Offer.Accept</code>. العرض المقبول يمسح <code>ExpiresAt</code> ويصبح <code>Accepted</code>.</div>
+    <div class="step"><b>رفض بقية العروض المعلقة.</b> كل عرض آخر لنفس الطلب بحالة Pending يصبح Rejected. لا تُلمس العروض المرفوضة أو المنتهية أصلًا.</div>
+    <div class="step"><b>سجل الحالة والحفظ.</b> يُضاف <code>OrderStatusHistory</code> بنص يحتوي رقم العرض والمبلغ، ويُحفظ الكل. تعارض التزامن يُحوّل إلى <code>CONFLICT</code> برسالة «تم تغيير الطلب».</div>
+  </div>
+
+  <div class="callout success">
+    <b>ماذا يحدث للعروض الأخرى؟</b>
+    تُرفض كل العروض المعلقة الأخرى تلقائيًا عند القبول. لا يوجد خيار «إعادة فتح العروض» في تدفق القبول نفسه. إذا أُلغي الطلب لاحقًا، فإن حدث الإلغاء يحمل بيانات العرض وقد تُستخدم في الإشعارات، لكنه لا يعيد العروض إلى Pending تلقائيًا.
+  </div>
+
+  <h3>9.4 رفض وإلغاء العرض</h3>
+  <ul>
+    <li><b>الرفض:</b> مسموح فقط لعرض <code>Pending</code>، ويصبح <code>Rejected</code>.</li>
+    <li><b>الإلغاء:</b> مسموح لعرض غير مقبول. إذا كان <code>Accepted</code> يُرفض ويُطلب إلغاء الطلب بدلًا من إلغاء العرض.</li>
+    <li>قبول عرض لا ينشئ دفعة ولا يخصم من المحفظة. الدفع خطوة منفصلة تمامًا.</li>
+    <li>إشعارات إنشاء/قبول العرض لا تُرسل داخل طلب HTTP؛ تُكتب إلى Outbox ثم تُعالج في الخلفية.</li>
+  </ul>
+
+  <h3>9.5 قراءة العروض</h3>
+  <ul>
+    <li><code>GET /api/Offers/{id}</code> لقراءة عرض محدد.</li>
+    <li><code>GET /api/Offers/order/{orderId}</code> لكل عروض الطلب؛ وقد تُستخدم <code>IgnoreQueryFilters</code> في مسار الإدارة.</li>
+    <li><code>GET /api/Offers/accepted?OrderId=...</code> للعرض المقبول. الاستعلام يعيد العرض المقبول فقط، ولا يعيد <code>null</code> بصمت إذا لم يوجد.</li>
+    <li>الاستعلامات العادية لا تعرض العروض المنتهية أو المرفوضة أو الملغاة بفضل الـQuery Filter.</li>
+  </ul>
+</section>
+
+<section id="s10">
+  <h2 class="sec"><span class="num">10</span> تعديلات الطلب</h2>
+  <p class="lead">تعديل الطلب هو تغيير سعر بعد قبول العرض، ويحتاج موافقة الطرف الآخر. التعديل لا يعدّل الدفعة تلقائيًا، ولا يعيد التسوية؛ هو يغيّر <code>Order.AgreedAmount</code> فقط بعد الموافقة.</p>
+
+  <h3>10.1 شروط إنشاء طلب تعديل</h3>
+  <ul>
+    <li>حالة الطلب يجب أن تكون <code>OfferAccepted</code> أو <code>InProgress</code>.</li>
+    <li>يجب أن يوجد عرض مقبول و<code>AcceptedOfferId</code>، وإلا لا يمكن تحديد المزوّد.</li>
+    <li>لا يوجد تعديل Pending آخر لنفس الطلب؛ القيد الفريد يمنع ذلك.</li>
+    <li>المبلغ الجديد = <code>LaborCost + (MaterialCost ?? 0)</code>، ويجب أن يكون أكبر من صفر.</li>
+    <li>المبلغ الجديد يجب أن يختلف عن <code>Order.AgreedAmount</code>؛ لا يُنشأ تعديل بقيمة مطابقة.</li>
+    <li>السبب مطلوب، والصور اختيارية.</li>
+  </ul>
+
+  <h3>10.2 من يطلب ومن يوافق؟</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الطالب</th><th>التحقق</th><th>الطرف الذي يجب أن يوافق</th></tr></thead>
+      <tbody>
+        <tr><td><code>Customer</code></td><td><code>RequestedByUserId == Order.UserId</code>.</td><td>مستخدم المزوّد المقبول.</td></tr>
+        <tr><td><code>Provider</code></td><td><code>RequestedByUserId == Provider.UserId</code> للمزوّد المقبول.</td><td>العميل صاحب الطلب.</td></tr>
+        <tr><td><code>Admin</code></td><td>المستخدم المطلوب يجب أن يكون موجودًا ونوعه <code>Admin</code>.</td><td>المزوّد المقبول (حسب منطق الـHandler الحالي).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>10.3 الاستجابة</h3>
+  <ul>
+    <li>يجب أن يكون <code>ResponderUserId</code> هو الطرف المقابل المتوقع، وإلا يُرفض.</li>
+    <li>التعديل يجب أن يكون Pending، وإلا يُرفض «تمت معالجة التعديل مسبقًا».</li>
+    <li>الموافقة: <code>OrderAmendment.Approve</code> ثم <code>Order.ApplyAmendment(NewAmount)</code>، ويُحدّث <code>AgreedAmount</code>.</li>
+    <li>الرفض: يصبح التعديل Rejected، ولا يتغير مبلغ الطلب.</li>
+    <li>في الحالتين يُكتب AuditLog ويُرسل إشعار للطالب، مع حماية <code>RowVersion</code> ضد تعديلين متزامنين.</li>
+  </ul>
+
+  <div class="callout danger">
+    <b>فجوة مالية معروفة</b>
+    إذا كانت الدفعة قد نجحت وتسوّت قبل الموافقة على التعديل، فإن تغيير <code>AgreedAmount</code> لا يعدّل مبلغ الدفعة ولا ينشئ دفعة فرق ولا يعيد التسوية. كما أن <code>CreatePayment</code> يستخدم المبلغ المتفق عليه وقت إنشاء الدفعة. لذلك يجب اعتبار التعديلات بعد الدفع مسألة تتطلب معالجة مالية منفصلة، وليست تسوية تلقائية.
+  </div>
+</section>
+
+<section id="s11">
+  <h2 class="sec"><span class="num">11</span> المدفوعات: الأنواع والحالات والتدفقات</h2>
+  <p class="lead">الدفعة هي سجل مالي مستقل عن الطلب. نجاحها يعني أن المال تم تحصيله، لكنها لا تعني تلقائيًا أن المزوّد استلم مستحقه؛ التسوية خطوة لاحقة. فشلها يعني عدم التحصيل، والاسترداد يعني إعادة المال مع عكس التسوية إن كانت قد حدثت.</p>
+
+  <h3>11.1 مصفوفة النوع × الطريقة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>النوع</th><th>Cash</th><th>CreditCard</th><th>Wallet</th><th>Fawry / VodafoneCash</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>OrderPayment</b></td>
+          <td>مسموح: Pending + كود تأكيد.</td>
+          <td>مسموح: Pending ثم PaymentIntent ثم Webhook.</td>
+          <td>مسموح: خصم فوري ثم نجاح وتسوية فورية.</td>
+          <td>مسموح إنشائيًا: Pending بانتظار تأكيد/Webhook خارجي. لا يوجد تكامل بوابة مخصص داخل الكود لهذين النوعين.</td>
+        </tr>
+        <tr>
+          <td><b>WalletTopUp</b></td>
+          <td>مرفوض.</td>
+          <td>مسموح: Pending ثم Stripe ثم إيداع المحفظة عند النجاح.</td>
+          <td>مرفوض.</td>
+          <td>مسموح: Pending بانتظار تأكيد خارجي، ثم إيداع المحفظة عبر مسار النجاح.</td>
+        </tr>
+        <tr>
+          <td><b>SubscriptionFee</b></td>
+          <td colspan="4">مرفوض بالكامل حاليًا بكود <code>SUBSCRIPTION_NOT_AVAILABLE</code> ورسالة «سيتم تفعيل الاشتراكات بعد تعريف آلية الاستحقاق».</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <b>لماذا Fawry/VodafoneCash؟</b>
+    الكيان والـValidator يسمحان بإنشاء دفعة بهما، لكن لا يوجد في الكود الحالي تكامل بوابة خاص بهما. لذلك تبقى الدفعة <code>Pending</code> حتى يصل تأكيد خارجي أو يتم تأكيدها إداريًا. لا تعتبر هذه الطرق مدعومة تشغيليًا بنفس عمق Stripe.
+  </div>
+
+  <h3>11.2 حالات الدفع والانتقالات</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>من</th><th>إلى</th><th>الطريقة/الشرط</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        <tr><td><code>Pending</code></td><td><code>Success</code></td><td>تأكيد الدفع، Webhook ناجح، أو دفع محفظة.</td><td>يُملأ <code>TransactionReference</code> و<code>PaidAt</code>.</td></tr>
+        <tr><td><code>Pending</code></td><td><code>Failed</code></td><td>فشل، إلغاء، أو انتهاء صلاحية محاولة بطاقة.</td><td>لا يمكن تحويل Success أو Refunded إلى Failed.</td></tr>
+        <tr><td><code>Pending</code></td><td><code>Disputed</code></td><td>نزاع على دفعة نقدية فقط.</td><td>يُخزّن السبب ويُمسح كود النقد.</td></tr>
+        <tr><td><code>Disputed</code></td><td><code>Success</code></td><td>حل النزاع بالموافقة.</td><td>يُسوّى الطلب ويُملأ مرجع الحركة.</td></tr>
+        <tr><td><code>Disputed</code></td><td><code>Failed</code></td><td>حل النزاع بالرفض أو إلغاء الطلب.</td><td>لا تسوية.</td></tr>
+        <tr><td><code>Success</code></td><td><code>Refunded</code></td><td>استرداد كامل ناجح.</td><td>يُسجّل <code>RefundedAt</code> و<code>ExternalRefundId</code> إن وجد.</td></tr>
+        <tr><td><code>Failed</code></td><td><code>Success</code></td><td>فقط عبر Webhook مع <code>AllowFailedRecovery=true</code>.</td><td>نجاح متأخر بعد فشل؛ إذا كان الطلب ملغى يُسترد تلقائيًا.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>11.3 إنشاء دفعة</h3>
+  <ol>
+    <li><b>Idempotency:</b> مطلوب لدفعات <code>WalletTopUp</code>، واختياري لدفع الطلب. يمكن إرساله في الجسم أو رأس <code>Idempotency-Key</code> (الرأس يغلب). إذا وُجد مفتاح سابق لنفس المستخدم تُعاد معرفة الدفعة فورًا؛ وللمفتاح فهرس فريد.</li>
+    <li><b>وجود المستخدم:</b> يُتحقق من <code>UserId</code> قبل الإنشاء.</li>
+    <li><b>مصفوفة النوع/الطريقة:</b> رفض TopUp نقدًا أو محفظة، ورفض كل SubscriptionFee.</li>
+    <li><b>تحديد المبلغ:</b> لدفعة الطلب يُقرأ <code>Order.AgreedAmount</code>، وليس المبلغ المرسل. لدفعة الشحن يُستخدم المبلغ المرسل.</li>
+    <li><b>فحوص دفعة الطلب:</b> الطلب يخص المستخدم، غير ملغى، <code>AgreedAmount &gt; 0</code>، لا توجد دفعة Refunded سابقة، ولا توجد دفعة Pending/Success/Disputed مفتوحة.</li>
+    <li><b>الإنشاء والحفظ داخل Transaction:</b> تُضاف الدفعة، ثم تُنفّذ آثار الطريقة، ثم يُحفظ.</li>
+    <li><b>AuditLog:</b> يُضاف سجل <code>PaymentCreated</code> بعد الحفظ الأول، ثم يُحفظ مرة ثانية.</li>
+  </ol>
+
+  <h3>11.4 آثار الطريقة عند الإنشاء</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Wallet — دفع طلب</h4>
+      <p>خصم فوري من المحفظة بـ<code>Withdraw</code> (يتطلب محفظة نشطة ورصيدًا كافيًا)، إضافة حركة <code>OrderPayment</code>، ثم <code>MarkAsSuccess</code> وتسوية فورية. لا يحتاج Webhook.</p>
+    </div>
+    <div class="card">
+      <h4>Cash — دفع طلب</h4>
+      <p>إصدار كود تأكيد صالح حسب <code>PlatformPolicy.CashOtpLifetimeHours</code> (24 ساعة افتراضيًا)، وإرسال إشعار للعميل. تبقى الدفعة Pending حتى التأكيد.</p>
+    </div>
+    <div class="card">
+      <h4>CreditCard — دفع طلب أو شحن</h4>
+      <p>تبقى Pending. تُنشأ PaymentIntent لاحقًا عبر نقطة منفصلة. لا تُسوّى ولا تُودع إلا عند وصول Webhook ناجح.</p>
+    </div>
+    <div class="card">
+      <h4>Fawry / VodafoneCash</h4>
+      <p>تبقى Pending. لا يوجد تكامل مباشر؛ يلزم تأكيد خارجي أو معالجة إدارية. لا تُسوّى تلقائيًا.</p>
+    </div>
+  </div>
+
+  <h3>11.5 نجاح الدفعة وآثاره</h3>
+  <ul>
+    <li><b>OrderPayment:</b> يُستدعى <code>OrderSettlementService.SettleAsync</code> مباشرة بعد <code>MarkAsSuccess</code> داخل نفس معاملة الحفظ.</li>
+    <li><b>WalletTopUp:</b> تُضاف قيمة الشحن إلى محفظة المستخدم بحركة <code>Deposit</code>، ويصبح المبلغ متاحًا للاستخدام.</li>
+    <li><b>Cash:</b> التأكيد الصحيح يحوّل الدفعة إلى Success ويستدعي التسوية، وينشئ مرجعًا داخليًا بالشكل <code>CASH-ORDER-{orderId}-P{paymentId}</code>.</li>
+    <li><b>Disputed:</b> الموافقة على النزاع تُعيدها Success ثم تُسوّى.</li>
+    <li><b>Audit:</b> يُكتب <code>PaymentConfirmed</code> مع المبلغ والمرجع.</li>
+  </ul>
+
+  <h3>11.6 لماذا يمنع الدفع المزدوج؟</h3>
+  <p>ثلاث طبقات تمنع الازدواج:</p>
+  <ol>
+    <li>فحص في الـHandler لأي دفعة OrderPayment بحالة Pending أو Success أو Disputed.</li>
+    <li>فهرس فريد في قاعدة البيانات <code>UX_Payments_OrderId_OpenOrderPayment</code> على نفس الشروط.</li>
+    <li>معالجة <code>DbUpdateException</code> و<code>DbUpdateConcurrencyException</code> وتحويلها إلى تعارض واضح بدل إنشاء سجل ثانٍ.</li>
+  </ol>
+  <p>كما يمنع الـHandler إنشاء دفعة جديدة إذا وُجدت أي دفعة OrderPayment سابقة بحالة Refunded، ويعيد كود <code>ORDER_PAYMENT_REFUNDED</code>.</p>
+</section>
+
+<section id="s12">
+  <h2 class="sec"><span class="num">12</span> Stripe وWebhook والنجاح المتأخر</h2>
+
+  <h3>12.1 إنشاء PaymentIntent</h3>
+  <ol>
+    <li>يُحمّل الدفع بالمعرف.</li>
+    <li>يجب أن يكون <code>UserId</code> مطابقًا لصاحب الدفعة (ملكية؛ خارج نطاق المراجعة الأمنية لكنها جزء من المسار).</li>
+    <li>يجب أن تكون الطريقة <code>CreditCard</code>.</li>
+    <li>يجب أن تكون الحالة <code>Pending</code> وأن يوجد مبلغ صالح.</li>
+    <li>تُستدعى البوابة لإنشاء PaymentIntent بالمبلغ والعمولة حسب إعدادات Stripe.</li>
+    <li>يُحفظ <code>ExternalPaymentId</code> على الدفعة. لا يمكن إرفاق معرف مختلف إذا كان هناك معرف سابق.</li>
+  </ol>
+  <p>الـStripe Gateway يستخدم <code>Stripe:Currency</code> (افتراضيًا <code>egp</code>) و<code>Stripe:AmountMultiplier</code> (افتراضيًا 100)، أي أن 100.00 جنيه تُرسل كـ10000 وحدة دنيا. المفاتيح الحالية فارغة في <code>appsettings.json</code> ولا تُستخدم مفاتيح حقيقية في هذه البيئة.</p>
+
+  <h3>12.2 استقبال Webhook</h3>
+  <ul>
+    <li>المتحكم يتحقق من توقيع Stripe باستخدام <code>WebhookSecret</code>، ثم يمرر حدثًا موحدًا إلى الـHandler.</li>
+    <li>أنواع الأحداث المدعومة: نجاح الدفع، فشل الدفع، استرداد خارجي. غيرها يُتجاهل.</li>
+    <li>تُطابق الدفعة أولًا بـ<code>PaymentIntentId</code>، ثم بـ<code>PaymentId</code> إن أُرسل. إذا كانت الدفعة بلا معرف خارجي، يُرفق المعرف ثم تُعالج.</li>
+    <li>إذا كانت الدفعة موجودة لكن طريقة دفعها ليست CreditCard، يُتجاهل الحدث.</li>
+    <li>إذا كان مبلغ الحدث مختلفًا عن مبلغ الدفعة، يُتجاهل الحدث لعدم تطابق المبلغ.</li>
+    <li>الحدث idempotent: النجاح المتكرر أو الاسترداد المتكرر لا يغير شيئًا بعد وصول الحالة النهائية.</li>
+  </ul>
+
+  <h3>12.3 النجاح المتأخر بعد Failed</h3>
+  <div class="steps">
+    <div class="step"><b>استلام PaymentSucceeded.</b> إذا كانت الدفعة Success أو Refunded، يتجاهل الحدث.</div>
+    <div class="step"><b>السماح بالإنقاذ فقط من Failed.</b> إذا كانت Pending أو Failed، يمرر <code>AllowFailedRecovery = wasFailed</code> إلى أمر النجاح.</div>
+    <div class="step"><b>التحقق من المبلغ.</b> يجب أن يطابق مبلغ الدفعة، ويجب أن يوجد PaymentIntent.</div>
+    <div class="step"><b>إرفاق المعرف إن لزم.</b> إذا كانت الدفعة Failed بلا معرف خارجي، لا تُرفق، لأن محاولة متأخرة بلا معرف موثوق قد تنتمي لدفعة أخرى. أما Pending فيمكن إرفاق المعرف.</div>
+    <div class="step"><b>تحويلها إلى Success وتسويتها.</b> <code>MarkPaymentAsSuccess</code> يسمح بالإنقاذ فقط في هذه الحالة ويستدعي التسوية.</div>
+    <div class="step"><b>فحص الطلب الملغى.</b> إذا كانت الدفعة OrderPayment والطلب Cancelled، يُسترد المبلغ تلقائيًا عبر <code>RefundSuccessfulPaymentAsync</code> مع <code>externalRefundAlreadyCompleted=true</code>، لأن Stripe حصّل المبلغ بالفعل.</div>
+  </div>
+
+  <div class="callout warning">
+    <b>حدود Stripe الحالية</b>
+    Webhook هو مصدر الحقيقة للدفع بالبطاقة. إذا لم تصل الأحداث، ستبقى الدفعة Pending حتى يغلقها <code>PendingPaymentExpiryService</code> بعد المدة المحددة. لا تعتمد على استجابة الواجهة وحدها لتأكيد الدفع.
+  </div>
+
+  <h3>12.4 فشل الدفع واسترداد Stripe</h3>
+  <ul>
+    <li><code>PaymentFailed</code> يحوّل Pending إلى Failed فقط. لا يغيّر Success أو Refunded.</li>
+    <li><code>PaymentRefunded</code> يتطلب دفعة <code>Success</code> ومبلغًا مطابقًا.</li>
+    <li>استرداد دفعة طلب: يعكس التسوية أولًا، ثم يعلّم الدفعة Refunded مع <code>externalRefundAlreadyCompleted=true</code>، لأن Stripe نفّذ الاسترداد بالفعل.</li>
+    <li>استرداد شحن محفظة: يُخصم المبلغ من محفظة المستخدم بحركة <code>TopUpReversal</code> باستخدام <code>WithdrawForPlatform</code>، ما قد يجعل الرصيد سالبًا إذا كان المستخدم قد أنفق المبلغ. هذا مقصود لتمثيل دين الاسترداد/الـchargeback.</li>
+  </ul>
+</section>
+
+<section id="s13">
+  <h2 class="sec"><span class="num">13</span> الدفع النقدي والنزاعات</h2>
+
+  <h3>13.1 دورة الدفع النقدي</h3>
+  <div class="flow">
+    <div class="node"><b>إنشاء</b><span>Pending + كود تأكيد</span></div>
+    <div class="node"><b>تسليم الكود</b><span>إشعار للعميل</span></div>
+    <div class="node"><b>تأكيد العميل</b><span>التحقق من الكود والصلاحية</span></div>
+    <div class="node"><b>Success</b><span>تسوية فورية للمزوّد</span></div>
+  </div>
+
+  <h3>13.2 قواعد الكود</h3>
+  <ul>
+    <li>الكود يُصدر فقط لدفعة <code>Cash + OrderPayment + Pending</code>.</li>
+    <li>الصلاحية الافتراضية 24 ساعة، والحد الأقصى للمحاولات 5. كلاهما من <code>PlatformPolicy</code>.</li>
+    <li>الكود الخطأ يزيد عدد المحاولات ويُرجع عدد المحاولات المتبقية. عند استنفاد المحاولات يجب إعادة إصدار كود جديد.</li>
+    <li>الكود المنتهي يُرفض، ويجب إعادة إصداره أو معالجة الدفعة.</li>
+    <li>إعادة الإصدار تمسح المحاولات وتضبط صلاحية جديدة؛ لا تُسمح إلا لدفعة نقدية معلقة.</li>
+    <li>التأكيد الصحيح يمسح كود النقد ويحوّل الدفعة إلى Success ويستدعي التسوية داخل نفس المعاملة.</li>
+    <li>المرجع الداخلي للنجاح: <code>CASH-ORDER-{OrderId}-P{PaymentId}</code>.</li>
+  </ul>
+
+  <h3>13.3 النزاع</h3>
+  <ul>
+    <li>النزاع مسموح فقط لدفعة <code>Cash + OrderPayment</code> بحالة <code>Pending</code>.</li>
+    <li>السبب مطلوب بطول حتى 500 حرف، ويُخزّن مع وقت النزاع.</li>
+    <li>عند النزاع تُمسح صلاحية الكود وتصبح الحالة <code>Disputed</code>، فلا يمكن تأكيدها بالكود.</li>
+    <li>حل النزاع بالموافقة يحوّل الدفعة Success ويستدعي التسوية مع مرجع الحركة.</li>
+    <li>حل النزاع بالرفض يحوّلها Failed ولا يسوّي.</li>
+    <li>إذا أُلغي الطلب أثناء وجود نزاع، يُحل النزاع بالرفض ضمن مسار الاسترداد.</li>
+  </ul>
+
+  <h3>13.4 القراءة والإدارة</h3>
+  <ul>
+    <li>قراءة كود الدفع النقدي متاحة من نقطة مخصصة، مع قيود الملكية في الـController/Handler.</li>
+    <li>إعادة الإصدار تُرجع الكود الجديد وتُرسل إشعارًا.</li>
+    <li>شاشات الإدارة تستطيع قراءة كل الدفعات مع فلاتر النوع والحالة والتاريخ، لكنها لا تستطيع تحويل دفعة نقدية إلى Success دون المرور بمسار التأكيد أو الحل.</li>
+  </ul>
+</section>
+
+<section id="s14">
+  <h2 class="sec"><span class="num">14</span> المحافظ ودفتر الحركات</h2>
+  <p class="lead">المحفظة تمثل رصيد المستخدم، وخاصة المزوّد. كل تغيير في الرصيد يجب أن يقابله <code>WalletTransaction</code>؛ الدفتر هو التفسير المالي لرصيد المحفظة.</p>
+
+  <h3>14.1 عمليات الرصيد</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>العملية</th><th>تتطلب محفظة نشطة؟</th><th>تتطلب رصيدًا كافيًا؟</th><th>الاستخدام</th></tr></thead>
+      <tbody>
+        <tr><td><code>Deposit</code></td><td>نعم</td><td>لا</td><td>إيداع عادي.</td></tr>
+        <tr><td><code>Withdraw</code></td><td>نعم</td><td>نعم</td><td>دفع طلب من المحفظة أو سحب عادي.</td></tr>
+        <tr><td><code>AdjustForAdmin</code></td><td>لا</td><td>نعم، بمعنى ألا يصبح الرصيد سالبًا</td><td>تعديل إداري موجب أو سالب.</td></tr>
+        <tr><td><code>WithdrawForPlatform</code></td><td>لا</td><td>لا</td><td>عمولة المنصة، غرامة، عكس أرباح، عكس شحن. قد يجعل الرصيد سالبًا.</td></tr>
+        <tr><td><code>CreditRefund</code></td><td>لا</td><td>لا</td><td>استرداد للعميل أو قيد يدوي من نوع Refund/Deposit.</td></tr>
+        <tr><td><code>CreditTopUp</code></td><td>لا</td><td>لا</td><td>نجاح شحن محفظة، حتى لو كانت مجمّدة.</td></tr>
+        <tr><td><code>CreditEarning</code></td><td>لا</td><td>لا</td><td>إيداع أرباح المزوّد عند التسوية.</td></tr>
+        <tr><td><code>Freeze</code> / <code>Unfreeze</code></td><td>—</td><td>—</td><td>تعطيل/تفعيل المحفظة دون حذفها.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>14.2 أنواع حركات المحفظة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>النوع</th><th>اتجاه الرصيد</th><th>المصدر النموذجي</th></tr></thead>
+      <tbody>
+        <tr><td><code>Deposit</code></td><td>زيادة</td><td>شحن محفظة ناجح.</td></tr>
+        <tr><td><code>Withdrawal</code></td><td>نقص</td><td>سحب/دفع.</td></tr>
+        <tr><td><code>OrderPayment</code></td><td>نقص</td><td>دفع طلب من المحفظة.</td></tr>
+        <tr><td><code>OrderEarning</code></td><td>زيادة</td><td>تسوية أرباح المزوّد (بالمبلغ الإجمالي قبل العمولة).</td></tr>
+        <tr><td><code>PlatformCommission</code></td><td>نقص</td><td>خصم عمولة المنصة من المزوّد.</td></tr>
+        <tr><td><code>Refund</code></td><td>زيادة</td><td>إعادة مبلغ للعميل عند استرداد دفع محفظة.</td></tr>
+        <tr><td><code>AdminAdjustment</code></td><td>زيادة أو نقص</td><td>تعديل إداري مباشر.</td></tr>
+        <tr><td><code>ProviderPenalty</code></td><td>نقص</td><td>غرامة إلغاء مزوّد عندما تكون القيمة أكبر من صفر.</td></tr>
+        <tr><td><code>OrderEarningReversal</code></td><td>نقص</td><td>عكس مستحق المزوّد عند الاسترداد.</td></tr>
+        <tr><td><code>PlatformCommissionReversal</code></td><td>قيد محاسبي فقط</td><td>عكس عمولة المنصة؛ لا يغيّر رصيد المحفظة.</td></tr>
+        <tr><td><code>TopUpReversal</code></td><td>نقص</td><td>عكس شحن محفظة بسبب refund/chargeback خارجي.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warning">
+    <b>ملاحظة على السجل المالي</b>
+    التسوية تسجّل <code>OrderEarning</code> بكامل مبلغ الدفعة ثم <code>PlatformCommission</code> بالعمولة، لذا مجموع حركات المزوّد يعطي صافي الربح. لا تفترض أن مجموع <code>OrderEarning</code> وحده هو صافي الدخل. وعند البحث عن صافي عمولة المنصة، اطرح <code>PlatformCommissionReversal</code>.
+  </div>
+
+  <h3>14.3 إنشاء حركة يدوية</h3>
+  <p>نقطة <code>POST /api/WalletTransaction</code> ليست أداة تعديل إدارية عامة. هي تقبل أنواعًا محددة فقط وتطبق أثرها على الرصيد:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>النوع المرسل</th><th>الأثر</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        <tr><td><code>Deposit</code> أو <code>Refund</code></td><td><code>CreditRefund</code> (زيادة)</td><td>تعمل حتى لو كانت المحفظة غير نشطة.</td></tr>
+        <tr><td><code>OrderEarning</code></td><td><code>CreditEarning</code> (زيادة)</td><td>تعمل حتى لو كانت المحفظة غير نشطة.</td></tr>
+        <tr><td><code>Withdrawal</code> أو <code>OrderPayment</code></td><td><code>Withdraw</code> (نقص)</td><td>تتطلب محفظة نشطة ورصيدًا كافيًا.</td></tr>
+        <tr><td><code>PlatformCommission</code> أو <code>ProviderPenalty</code></td><td><code>WithdrawForPlatform</code> (نقص)</td><td>لا تتطلب رصيدًا كافيًا، وقد تصبح سالبة.</td></tr>
+        <tr><td><code>AdminAdjustment</code></td><td>مرفوض</td><td>كود <code>USE_ADMIN_WALLET_ADJUSTMENT</code>؛ استخدم مسار الإدارة المخصص.</td></tr>
+        <tr><td>أنواع العكس</td><td>مرفوضة</td><td>كود <code>WALLET_TRANSACTION_TYPE_NOT_ALLOWED</code>؛ تُنشأ داخليًا فقط.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>المبلغ يجب أن يكون أكبر من صفر، والوصف مطلوب، والـ<code>WalletId</code> مطلوب. لا يمكن استخدام هذه النقطة لإنشاء حركة سالبة؛ الاتجاه يحدده النوع.</p>
+
+  <h3>14.4 تعديل الرصيد من الإدارة</h3>
+  <ul>
+    <li>المسار: <code>POST /api/Wallets/{id}/deposit</code> و<code>POST /api/Wallets/{id}/withdraw</code> مع <code>Amount</code> موجب و<code>AdminId</code> و<code>Note</code>.</li>
+    <li>الإيداع يزيد الرصيد، والسحب يخصم. السحب لا يسمح بأن يصبح الرصيد سالبًا.</li>
+    <li>يُسجّل <code>WalletTransaction</code> بنوع <code>AdminAdjustment</code> ووصف يحتوي AdminId والملاحظة.</li>
+    <li>يُسجّل <code>AuditLog</code> بنوع <code>AdminWalletAdjustment</code>.</li>
+    <li>التعديل الإداري لا يتطلب أن تكون المحفظة نشطة، لكنه يمنع الرصيد السالب.</li>
+  </ul>
+
+  <h3>14.5 التجميد والقراءة</h3>
+  <ul>
+    <li>المحفظة المجمّدة تختفي من استعلامات المحفظة العادية بسبب Query Filter على <code>IsActive</code>.</li>
+    <li>الإدارة تستطيع قراءتها باستخدام <code>IgnoreQueryFilters</code>.</li>
+    <li>التجميد يمنع <code>Deposit</code> و<code>Withdraw</code> العاديين، لكنه لا يمنع <code>CreditRefund</code> أو <code>CreditTopUp</code> أو <code>CreditEarning</code> أو <code>WithdrawForPlatform</code>.</li>
+    <li>قراءة محفظة مستخدم تتطلب أن تكون المحفظة نشطة وأن يطابق <code>UserId</code> صاحب الطلب.</li>
+  </ul>
+</section>
+
+<section id="s15">
+  <h2 class="sec"><span class="num">15</span> التسوية والاسترداد وسلامة المال</h2>
+  <p class="lead">هذا هو الجزء الأكثر حساسية. التسوية تحوّل دفعة ناجحة إلى رصيد للمزوّد وعمولة للمنصة. الاسترداد يعكس ذلك. نجاح العملية يعتمد على استخدام الـSnapshot وترتيب العمليات ومنع الازدواج.</p>
+
+  <h3>15.1 شروط التسوية</h3>
+  <ul>
+    <li>نوع الدفعة <code>OrderPayment</code> ويوجد <code>OrderId</code>.</li>
+    <li>الحالة <code>Success</code>.</li>
+    <li><code>SettledAt</code> فارغ؛ التسوية idempotent ولا تُكرر.</li>
+    <li>يوجد عرض مقبول، ومنه يُحدد المزوّد.</li>
+  </ul>
+
+  <h3>15.2 خطوات التسوية</h3>
+  <div class="steps">
+    <div class="step"><b>قراءة الطلب والمزوّد.</b> إذا لم يوجد <code>AcceptedOfferId</code> يفشل التسوية.</div>
+    <div class="step"><b>جلب محفظة المزوّد أو إنشاؤها.</b> إذا لم توجد محفظة تُنشأ وتُحفظ قبل إضافة الحركات، لضمان وجود <code>WalletId</code>.</div>
+    <div class="step"><b>حساب العمولة.</b> <code>Commission = round(Amount × CommissionRate)</code>، و<code>ProviderShare = round(Amount − Commission)</code>.</div>
+    <div class="step"><b>إيداع كامل المبلغ.</b> <code>CreditEarning(Amount)</code> + حركة <code>OrderEarning</code>.</div>
+    <div class="step"><b>خصم العمولة.</b> <code>WithdrawForPlatform(Commission)</code> + حركة <code>PlatformCommission</code>، إن كانت العمولة أكبر من صفر.</div>
+    <div class="step"><b>تثبيت اللقطة.</b> <code>Payment.MarkSettled(rate, commission, providerShare)</code> يملأ <code>SettledAt</code> والقيم الثلاث.</div>
+  </div>
+
+  <div class="formula">
+    <b>المعادلة:</b><br>
+    Commission = Round(Amount × 0.10, 2)<br>
+    ProviderShare = Round(Amount − Commission, 2)<br>
+    Net provider balance = +OrderEarning − PlatformCommission<br>
+    Platform net = +PlatformCommission − PlatformCommissionReversal
+  </div>
+
+  <h3>15.3 لقطة العمولة Snapshot</h3>
+  <p>تُحفظ ثلاثة حقول على <code>Payment</code> لحظة التسوية:</p>
+  <ul>
+    <li><code>CommissionRate</code>: النسبة المستخدمة، بدقة 6 منازل عشرية.</li>
+    <li><code>CommissionAmount</code>: مبلغ العمولة بالجنيه.</li>
+    <li><code>ProviderShareAmount</code>: صافي مستحق المزوّد.</li>
+  </ul>
+  <p>عند الاسترداد تُستخدم هذه القيم أولًا. إذا كانت الدفعة قديمة ولم تُسوَّ بعد إضافة الحقول، fallback يستخدم سياسة العمولة الحالية. هذا يعني أن الدفعات القديمة قد تختلف عن الدفعات الجديدة في حالة تغيّر النسبة.</p>
+
+  <h3>15.4 عكس التسوية</h3>
+  <ul>
+    <li>لا يحدث إذا لم تكن الدفعة مسوّاة (<code>SettledAt is null</code>) أو ليست OrderPayment.</li>
+    <li>يُستخدم <code>ProviderShareAmount</code> و<code>CommissionAmount</code> من الـSnapshot مع fallback للسياسة الحالية.</li>
+    <li>إذا كان <code>AllowNegativeProviderBalanceOnRefund=true</code> (الافتراضي)، يُخصم مستحق المزوّد بـ<code>WithdrawForPlatform</code> حتى لو أصبح الرصيد سالبًا.</li>
+    <li>إذا كانت السياسة false وكان الرصيد أقل من المطلوب، تُرفض العملية.</li>
+    <li>تُضاف حركة <code>OrderEarningReversal</code> بمبلغ مستحق المزوّد.</li>
+    <li>تُضاف حركة <code>PlatformCommissionReversal</code> بقيمة العمولة، لكنها <b>لا تعيد أي مال إلى محفظة المزوّد</b>؛ هي قيد محاسبي يوضح أن المنصة لم تعد تحتفظ بالعمولة. الرصيد النقدي للمزوّد لم يتغير بهذا القيد.</li>
+    <li>لا يتم تعديل <code>Payment.SettledAt</code> أو قيم الـSnapshot عند العكس؛ الدفعة بعدها تصبح Refunded، وهذا يكفي لمنع التسوية المكررة.</li>
+  </ul>
+
+  <div class="callout info">
+    <b>لماذا لا تُعاد العمولة إلى المزوّد؟</b>
+    عند التسوية: أُضيف كامل المبلغ ثم خُصمت العمولة، فبقي صافي مستحق المزوّد. عند الاسترداد: يُخصم من المزوّد صافي مستحقه فقط، وتُلغى العمولة محاسبيًا. إعادة العمولة إلى رصيد المزوّد كانت ستعني أنه حصل على مبلغ لم يكن له أصلًا.
+  </div>
+
+  <h3>15.5 مسار الاسترداد خطوة بخطوة</h3>
+  <div class="timeline">
+    <div class="event"><b>1. التحقق من النوع والحالة.</b> <span>OrderPayment فقط، والحالة Success. الدفعة Refunded تُعيد العملية بصمت في مسار الأمر.</span></div>
+    <div class="event"><b>2. التحقق من الحاجة للتأكيد اليدوي.</b> <span>الدفع غير CreditCard/ Wallet يحتاج <code>externalRefundAlreadyCompleted=true</code> و<code>externalRefundId</code>.</span></div>
+    <div class="event"><b>3. عكس التسوية.</b> <span>خصم مستحق المزوّد، وتسجيل OrderEarningReversal وPlatformCommissionReversal.</span></div>
+    <div class="event"><b>4. تنفيذ Stripe للبطاقة.</b> <span>إذا كان CreditCard ولم يُنفّذ خارجيًا، يُستدعى RefundAsync، ويُحفظ RefundId.</span></div>
+    <div class="event"><b>5. إعادة المبلغ لمحفظة العميل.</b> <span>إذا كانت الدفعة Wallet، يُضاف المبلغ بـCreditRefund وحركة Refund.</span></div>
+    <div class="event"><b>6. وسم الدفعة Refunded.</b> <span>Payment.Refund(externalRefundId) يسجل RefundedAt و ExternalRefundId.</span></div>
+    <div class="event"><b>7. Audit والحفظ.</b> <span>سجل PaymentRefunded، ثم SaveChanges داخل Transaction في مسار الأمر.</span></div>
+  </div>
+
+  <h3>15.6 استرداد كل مدفوعات الطلب</h3>
+  <ul>
+    <li>يجلب كل دفعات <code>OrderPayment</code> للطلب، بغض النظر عن الحالة.</li>
+    <li><b>Success:</b> يُسترد إذا كان <code>refundSuccessfulPayments=true</code>، مع تسجيل Audit لكل دفعة.</li>
+    <li><b>Pending:</b> يُلغى PaymentIntent إن كانت بطاقة، ثم تصبح Failed، ويُسجل Audit.</li>
+    <li><b>Disputed:</b> يُحل بالرفض ويصبح Failed، ويُسجل Audit.</li>
+    <li><b>Failed/Refunded:</b> لا إجراء.</li>
+    <li>قيمة الإرجاع هي عدد الدفعات الناجحة التي استُردت، وليست عدد كل الدفعات.</li>
+  </ul>
+
+  <h3>15.7 Idempotency ومنع الاسترداد المزدوج</h3>
+  <ul>
+    <li>أمر الاسترداد يعيد فورًا إذا كانت الحالة Refunded.</li>
+    <li>خدمة الاسترداد ترفض أي دفعة ليست Success.</li>
+    <li>عكس التسوية لا يُنفذ إذا لم توجد تسوية.</li>
+    <li>المعالجات القديمة التي تستدعي الاسترداد بعد الإلغاء لا تجد دفعة Success بعد الاسترداد الأول.</li>
+    <li>تعارض التزامن يُفحص بإعادة قراءة الدفعة؛ إذا أصبحت Refunded يُعتبر النجاح محققًا.</li>
+  </ul>
+
+  <h3>15.8 استرداد شحن المحفظة</h3>
+  <ul>
+    <li>يحدث عبر Webhook <code>PaymentRefunded</code> لدفعة <code>WalletTopUp</code>.</li>
+    <li>يُخصم مبلغ الشحن من محفظة المستخدم بحركة <code>TopUpReversal</code>.</li>
+    <li>إذا كان المستخدم قد أنفق المبلغ، يصبح الرصيد سالبًا. هذا يعكس دينًا/chargeback ولا يمنع العملية.</li>
+    <li>لا يُستخدم في هذا المسار <code>ReverseSettlement</code> لأن الدفعة ليست OrderPayment.</li>
+    <li>لا يمكن استرداد شحن المحفظة عبر نقطة استرداد الطلب العامة، لأنها ترفض أي نوع غير OrderPayment.</li>
+  </ul>
+
+  <div class="callout danger">
+    <b>نافذة عدم الاتساق المتبقية</b>
+    في استرداد البطاقة، عكس التسوية يحدث داخل نفس وحدة العمل قبل استدعاء Stripe. إذا نجح Stripe ثم فشل حفظ قاعدة البيانات، فقد يكون المال قد أُعيد للعميل بينما النظام ما زال يرى الدفعة Success. هذه نافذة صغيرة لكنها تحتاج مراجعة يدوية في المطابقة. الـWebhook الخارجي يقلل احتمال حدوثها لأنه يعالج الاسترداد الذي بدأ من Stripe.
+  </div>
+</section>
+
+<section id="s16">
+  <h2 class="sec"><span class="num">16</span> المطابقة المالية والتقارير</h2>
+
+  <h3>16.1 تقرير المطابقة</h3>
+  <p>المسار <code>GET /api/Payments/admin/reconciliation?fromDate=...&amp;toDate=...</code> يعطي صورة مالية مجمعة. يعتمد على قراءة الدفعات والحركات، ويستخدم <code>IgnoreQueryFilters</code> ليشمل المحافظ المجمّدة والسجلات التي قد لا تظهر في الاستعلامات العادية.</p>
+  <div class="grid-2">
+    <div class="card">
+      <h4>مدخلات التقرير</h4>
+      <ul class="tight">
+        <li><code>FromDate</code> و<code>ToDate</code> اختياريان.</li>
+        <li><code>ToDate</code> شامل لليوم كاملًا.</li>
+        <li>بدون تاريخ: كل السجلات المتاحة.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>مخرجات رئيسية</h4>
+      <ul class="tight">
+        <li>إجمالي الدفعات والمبالغ.</li>
+        <li>عدد ومبالغ Pending / Success / Failed / Refunded / Disputed.</li>
+        <li>حركات المحافظ وإجمالياتها.</li>
+        <li>صافي العمولة بعد خصم عكس العمولة.</li>
+        <li>وقت التوليد ونطاق التاريخ.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>16.2 كيف تقرأ التقرير؟</h3>
+  <ul>
+    <li><b>TotalPaymentAmount</b> يشمل كل الدفعات في النطاق، وليس المتحصل فقط. لا تستخدمه كإيراد.</li>
+    <li><b>SuccessfulPaymentAmount</b> هو إجمالي الدفعات الناجحة قبل الاسترداد. إذا وُجدت دفعات مستردة، فقد لا يمثل الإيراد الصافي.</li>
+    <li><b>RefundedPaymentAmount</b> يمثل الدفعات التي حالتها Refunded، وليس بالضرورة مجموع كل عمليات الاسترداد الجزئي؛ النظام لا يدعم استردادًا جزئيًا حاليًا.</li>
+    <li><b>PlatformCommission</b> إجمالي العمولة المحصلة. <b>PlatformCommissionReversal</b> يُطرح للحصول على صافي العمولة.</li>
+    <li><b>OrderEarningReversal</b> يوضح الأرباح التي سُحبت من المزوّدين، و<b>TopUpReversal</b> يوضح عكس الشحن.</li>
+  </ul>
+
+  <h3>16.3 فلاتر الإدارة</h3>
+  <ul>
+    <li>الدفعات: نوع الدفع، الحالة، من/إلى تاريخ، صفحة وحجم صفحة (افتراضي 10).</li>
+    <li>المحافظ: بحث، حالة النشاط، نوع المستخدم، من/إلى تاريخ، صفحة وحجم صفحة (افتراضي 10).</li>
+    <li>حركات المحفظة: نوع الحركة، من/إلى تاريخ.</li>
+    <li>الطلبات: حالة الطلب، العميل/المزوّد، التصنيف، من/إلى تاريخ، صفحة وحجم صفحة.</li>
+    <li>التواريخ تُفسّر كيوم كامل عند <code>ToDate</code>؛ لا تحتاج إضافة 23:59:59.</li>
+  </ul>
+
+  <div class="callout warning">
+    <b>لا يوجد ترحيل تلقائي للدفتر</b>
+    التقرير يقرأ الحالة الحالية، ولا يعيد بناء تاريخ الرصيد. إذا عُدّل رصيد محفظة يدويًا خارج الحركات المسجلة، فلن يظهر التعديل في التقرير. القاعدة التشغيلية: كل تعديل رصيد يجب أن يمر بمسار ينشئ <code>WalletTransaction</code>.
+  </div>
+</section>
+
+<section id="s17">
+  <h2 class="sec"><span class="num">17</span> التقييمات</h2>
+
+  <h3>17.1 شروط التقييم</h3>
+  <ul>
+    <li>الطلب بحالة <code>Completed</code> فقط.</li>
+    <li>يوجد عرض مقبول ومزوّد محدد؛ وإلا لا يمكن معرفة الطرف الآخر.</li>
+    <li>المراجع إما العميل صاحب الطلب أو مستخدم المزوّد المقبول.</li>
+    <li><code>RevieweeId</code> يجب أن يكون الطرف الآخر بالضبط، وليس أي مستخدم آخر.</li>
+    <li>تقييم واحد لكل مراجع لكل طلب. القيد الفريد <code>(OrderId, ReviewerId)</code> يمنع الازدواج حتى مع التزامن.</li>
+    <li>التقييم من 1 إلى 5، والتعليق حتى 1000 حرف.</li>
+  </ul>
+
+  <h3>17.2 التقييم والعدادات</h3>
+  <ul>
+    <li>عند تقييم العميل للمزوّد، يُضبط <code>Order.IsClientReviewed=true</code>.</li>
+    <li>عند تقييم المزوّد للعميل، يُضبط <code>Order.IsProviderReviewed=true</code>.</li>
+    <li>يُعاد حساب متوسط تقييم المستلم وعدد التقييمات، مع إضافة التقييم الجديد.</li>
+    <li>المتوسط يُقرّب إلى منزلتين عشريتين.</li>
+  </ul>
+
+  <h3>17.3 نافذة التعديل</h3>
+  <ul>
+    <li>التقييم قابل للتعديل خلال <b>48 ساعة</b> من إنشائه.</li>
+    <li>يُسمح بتعديل واحد فقط. بعد التعديل يصبح <code>IsEdited=true</code> ويُرفض أي تعديل آخر حتى داخل النافذة.</li>
+    <li>بعد انتهاء النافذة يُرفض التعديل برسالة «انتهت مدة تعديل التقييم».</li>
+    <li>عند التعديل يُعاد حساب المتوسط باستبعاد التقييم القديم ثم إضافة القيمة الجديدة، لتجنب احتسابه مرتين.</li>
+    <li>لا يمكن تغيير صاحب التقييم أو الطلب بعد الإنشاء.</li>
+  </ul>
+
+  <h3>17.4 الحذف الإداري</h3>
+  <ul>
+    <li>التقييم يدعم Soft Delete، ويختفي من استعلامات التقييم العادية.</li>
+    <li>الحذف الإداري يُسجّل في AuditLog، ويُعاد حساب متوسط المستلم بعد الحذف.</li>
+    <li>الاستعادة تعيد السجل، ويُعاد حساب المتوسط مرة أخرى.</li>
+    <li>قيد <code>(OrderId, ReviewerId)</code> فريد فقط عندما <code>IsDeleted=0</code>، لذلك يمكن وجود سجل محذوف وسجل جديد، لكن منطق التقييم العادي يمنع التقييم إذا وُجد تقييم غير محذوف.</li>
+  </ul>
+
+  <div class="callout info">
+    <b>التقييم ليس شرطًا للإكمال</b>
+    إكمال الطلب يفتح التقييم، لكنه لا يفرضه. يمكن أن يبقى <code>IsClientReviewed</code> أو <code>IsProviderReviewed</code> false إلى الأبد، ولا يؤثر ذلك على حالة الطلب أو المدفوعات.
+  </div>
+</section>
+
+<section id="s18">
+  <h2 class="sec"><span class="num">18</span> الرسائل وSignalR</h2>
+  <p class="lead">المحادثة مرتبطة بالطلب، وليست محادثة حرة بين أي مستخدمين. الأطراف هما العميل صاحب الطلب ومستخدم المزوّد المقبول، ويُتحقق من ذلك عند إرسال كل رسالة.</p>
+
+  <h3>18.1 أنواع الرسائل</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>النوع</th><th>الحقول المطلوبة</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        <tr><td><code>Text</code></td><td><code>Content</code> غير فارغ.</td><td>يُخزّن بعد Trim، وبحد أقصى 2000 حرف.</td></tr>
+        <tr><td><code>Image</code> / <code>Document</code></td><td><code>AttachmentUrl</code> مطلوب، و<code>Content</code> اختياري كـCaption.</td><td>مسار الوسائط يرفض Text أو Location أو VoiceNote؛ لكل منها نقطة مخصصة.</td></tr>
+        <tr><td><code>Location</code></td><td><code>Latitude</code>, <code>Longitude</code>.</td><td>يُخزّن النص بالشكل <code>lat,long</code>.</td></tr>
+        <tr><td><code>VoiceNote</code></td><td><code>AttachmentUrl</code> و<code>DurationInSeconds &gt; 0</code>.</td><td>المدة مطلوبة وإيجابية.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>18.2 التحقق من الأطراف</h3>
+  <ul>
+    <li>الطلب موجود، وله عرض مقبول ومزوّد.</li>
+    <li>المرسل والمستقبل يجب أن يكونا (العميل → المزوّد) أو (المزوّد → العميل).</li>
+    <li>أي طرف آخر، أو إرسال من المستخدم إلى نفسه، يُرفض.</li>
+    <li>قراءة رسائل الطلب متاحة بالطلب، وليست فلترة لكل مستخدم في الـHandler.</li>
+  </ul>
+
+  <h3>18.3 دورة الرسالة</h3>
+  <div class="flow">
+    <div class="node"><b>إنشاء</b><span>MessageKey + Domain Event</span></div>
+    <div class="node"><b>حفظ</b><span>OutboxInterceptor يكتب الحدث</span></div>
+    <div class="node"><b>Outbox</b><span>يُنشر بعد الحفظ</span></div>
+    <div class="node"><b>SignalR</b><span>ReceiveMessage للمجموعة</span></div>
+    <div class="node"><b>عميل آخر</b><span>يعرض الرسالة فورًا</span></div>
+  </div>
+  <ul>
+    <li><code>MessageKey</code> هو Guid من الإصدار 7، يعمل كمفتاح idempotency/تتبع للرسالة قبل الحصول على <code>Id</code>.</li>
+    <li>الحدث <code>MessageSentDomainEvent</code> يحمل المفتاح والمرسل والمستقبل ومحتوى الرسالة.</li>
+    <li>معالج SignalR يحاول العثور على الرسالة بـ<code>MessageKey</code>؛ إن لم يجدها يستخدم الحقول الأخرى كـfallback، ثم يجد المرسل.</li>
+    <li>البث يتم إلى مجموعة <code>Order_{orderId}</code> باسم حدث <code>ReceiveMessage</code>.</li>
+    <li>إذا لم تصل الرسالة عبر SignalR، تبقى محفوظة ويمكن قراءتها عبر API.</li>
+  </ul>
+
+  <h3>18.4 قراءة الرسائل وترقيمها</h3>
+  <ul>
+    <li><code>GET /api/Messages?OrderId=...&amp;PageNumber=...&amp;PageSize=...</code>.</li>
+    <li>الترتيب تصاعدي حسب <code>SentAt</code> ثم <code>Id</code>.</li>
+    <li>حجم الصفحة الافتراضي <b>50</b>، والحد الأقصى <b>100</b>. أي قيمة خارج النطاق تعود إلى 50.</li>
+    <li>النتيجة <code>PagedResult</code> مع العدد الكلي والصفحات.</li>
+  </ul>
+
+  <h3>18.5 تعليم الرسائل كمقروءة</h3>
+  <ul>
+    <li><code>PATCH /api/Messages</code> يمرر <code>OrderId</code> و<code>SenderId</code>.</li>
+    <li>يُحدّد كل الرسائل غير المقروءة في الطلب المرسلة من ذلك المرسل، ويُضبط <code>ReadAt</code> موحد.</li>
+    <li>إذا لم توجد رسائل غير مقروءة يُرجع <code>NOT_FOUND</code>.</li>
+    <li>بعد الحفظ يبث <code>MessagesRead</code> إلى مجموعة الطلب مع معرفات الرسائل والمفاتيح ووقت القراءة.</li>
+    <li>فشل البث لا يفشل طلب HTTP؛ يُسجّل تحذير فقط، لأن الحالة محفوظة بالفعل.</li>
+  </ul>
+
+  <h3>18.6 SignalR Hub</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>العنصر</th><th>السلوك</th></tr></thead>
+      <tbody>
+        <tr><td><code>JoinOrderGroup(orderId, userId)</code></td><td>يتحقق أن المستخدم عميل الطلب أو مزوّده، ثم يضيف الاتصال للمجموعة.</td></tr>
+        <tr><td><code>JoinOrder</code></td><td>اسم قديم/مرادف لـ<code>JoinOrderGroup</code>.</td></tr>
+        <tr><td><code>LeaveOrderGroup(orderId)</code></td><td>يزيل الاتصال من المجموعة.</td></tr>
+        <tr><td><code>LeaveOrder</code></td><td>مرادف لـ<code>LeaveOrderGroup</code>.</td></tr>
+        <tr><td><code>ReceiveMessage</code></td><td>حدث يُبث للعميل عند وصول رسالة.</td></tr>
+        <tr><td><code>MessagesRead</code></td><td>حدث يُبث عند تعليم رسائل كمقروءة.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">اسم المجموعة الفعلي: <code>Order_{orderId}</code>. الاتصال لا يُضاف تلقائيًا؛ يجب على العميل استدعاء Join بعد الاتصال.</p>
+</section>
+
+<section id="s19">
+  <h2 class="sec"><span class="num">19</span> الإشعارات وOutbox</h2>
+  <p class="lead">هناك مساران مختلفان للإشعارات: أحداث النطاق تُكتب إلى <code>OutboxMessages</code> وتُنشر عبر MediatR، بينما الإشعارات المباشرة تُكتب إلى <code>NotificationOutboxMessages</code> ثم يسلّمها <code>NotificationBackgroundService</code>. لا يُرسل أي إشعار SMS أو بريد داخل طلب HTTP مباشرة.</p>
+
+  <h3>19.1 مسار الإشعار المباشر</h3>
+  <div class="flow">
+    <div class="node"><b>Handler</b><span>يستدعي INotificationService</span></div>
+    <div class="node"><b>NotificationOutbox</b><span>صف بانتظار التسليم</span></div>
+    <div class="node"><b>Background Service</b><span>دفعات 20</span></div>
+    <div class="node"><b>Delivery</b><span>Log / Twilio / SMTP / Webhook</span></div>
+  </div>
+  <ul>
+    <li><code>SendPushAsync</code> و<code>SendPushNotificationAsync</code> ينفذان نفس السلوك: إدراج رسالة في Outbox.</li>
+    <li>الرسالة تحتوي <code>UserId</code>، <code>Title</code>، <code>Message</code>، <code>CreatedAtUtc</code>، وحقول المحاولات.</li>
+    <li>الإدراج يستخدم <code>CompleteAsync(CancellationToken.None)</code>، أي أن حفظ الإشعار مستقل عن إلغاء طلب HTTP وقد ينجح حتى لو أُلغي الطلب.</li>
+    <li>إذا كان نص الرسالة فارغًا، لا يُدرج شيء بصمت.</li>
+    <li>فشل إدراج الإشعار يُسجّل ويعاد رميه. لذلك يمكن أن يفشل الـHandler إذا كان إدراج الإشعار جزءًا من مساره قبل الحفظ النهائي.</li>
+  </ul>
+
+  <h3>19.2 التسليم والمزوّدون</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الإعداد</th><th>السلوك</th></tr></thead>
+      <tbody>
+        <tr><td><code>Notifications:Provider = Log</code></td><td>يسجّل الإشعار في اللوج. مسموح في Development. في Production يُرفض افتراضيًا إلا إذا فُعّل <code>AllowLogProviderInProduction</code>.</td></tr>
+        <tr><td><code>Twilio</code></td><td>يرسل SMS إلى أول رقم هاتف للمستخدم (الافتراضي أولًا). إذا فشل، يحاول SMTP كـfallback.</td></tr>
+        <tr><td><code>SMTP</code></td><td>يرسل بريدًا إلى <code>User.Email</code>. إذا لم يوجد بريد أو إعدادات، يعيد false.</td></tr>
+        <tr><td><code>Webhook</code></td><td>يرسل JSON إلى URL، ويستخدم SMS إن وُجد رقم أو البريد إن لم يوجد. عند الفشل يحاول SMTP.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>19.3 إعادة المحاولة</h3>
+  <ul>
+    <li>الدفعة 20 رسالة، بترتيب <code>Id</code> تصاعدي.</li>
+    <li>الحد الأقصى 10 محاولات، ثم Dead Letter.</li>
+    <li>التأخير التصاعدي: 10s، 20s، 40s، ... بحد أقصى 600 ثانية.</li>
+    <li>يُسجّل <code>AttemptCount</code> و<code>LastError</code>، ويُمسح الخطأ عند النجاح.</li>
+    <li>إذا كانت القائمة فارغة ينام المعالج 3 ثوانٍ.</li>
+    <li>فشل الدورة نفسها يُسجّل، ثم ينام 10 ثوانٍ ويعيد المحاولة.</li>
+  </ul>
+
+  <div class="callout warning">
+    <b>لا توجد نقطة إعادة إرسال إدارية</b>
+    لا يوجد حاليًا API لإعادة رسالة من Dead Letter أو إعادة معالجة Outbox. إعادة المعالجة تحتاج تدخلًا مباشرًا على قاعدة البيانات أو أداة تشغيلية خارجية.
+  </div>
+
+  <h3>19.4 ما الذي يُرسل فعليًا؟</h3>
+  <ul>
+    <li>إشعار العميل عند إنشاء عرض أو قبوله أو رفضه.</li>
+    <li>إشعار المزوّد عند إنشاء الطلب أو إلغائه أو طلب تعديل.</li>
+    <li>إشعار الطرف الآخر عند الموافقة/الرفض على تعديل.</li>
+    <li>إشعار العميل بكود الدفع النقدي وإعادة إصداره.</li>
+    <li>إشعارات الإلغاء الإداري والمزوّد.</li>
+  </ul>
+  <p class="muted small">النصوص الفعلية عربية ومخزنة في الـHandlers/الخدمات؛ لا تُبنى من قوالب قابلة للترجمة حاليًا.</p>
+</section>
+
+<section id="s20">
+  <h2 class="sec"><span class="num">20</span> الخلفيات والمهام الدورية</h2>
+
+  <h3>20.1 جدول الخدمات</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الخدمة</th><th>الدورة</th><th>الحدود</th><th>ماذا تفعل؟</th></tr></thead>
+      <tbody>
+        <tr><td><code>OutboxProcessor</code></td><td>مستمرة؛ 3s عند عدم وجود عمل.</td><td>دفعة 20، 10 محاولات، backoff حتى 600s.</td><td>تقرأ أحداث النطاق من <code>OutboxMessages</code>، تعيد بناء النوع، وتنشره عبر MediatR.</td></tr>
+        <tr><td><code>NotificationBackgroundService</code></td><td>مستمرة؛ 3s عند عدم وجود عمل.</td><td>دفعة 20، 10 محاولات، backoff حتى 600s.</td><td>تسلّم إشعارات <code>NotificationOutboxMessages</code> عبر المزوّد المهيأ.</td></tr>
+        <tr><td><code>PendingPaymentExpiryService</code></td><td>تنتظر دقيقة ثم كل 5 دقائق.</td><td>دفعة 50، عمر 30 دقيقة افتراضيًا.</td><td>تغلق دفعات البطاقة المعلقة التي أنشئت PaymentIntent ولم تُحسم، وتحاول إلغاء PaymentIntent في Stripe.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>20.2 إعدادات إغلاق الدفعات المعلقة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>المفتاح</th><th>الافتراضي</th><th>المعنى</th></tr></thead>
+      <tbody>
+        <tr><td><code>Payments:ExpirePendingPayments</code></td><td><code>true</code> إذا لم يُحدد</td><td>تعطيل/تفعيل الخدمة.</td></tr>
+        <tr><td><code>Payments:PendingLifetimeMinutes</code></td><td><code>30</code></td><td>أقدم من هذه المدة يُعد منتهيًا.</td></tr>
+        <tr><td><code>Payments:PendingExpirySweepMinutes</code></td><td><code>5</code></td><td>الفاصل بين الدورات.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>تستهدف فقط <code>Pending + CreditCard + ExternalPaymentId != null</code>.</li>
+    <li>ترسل <code>MarkPaymentAsFailedCommand</code> لكل دفعة، وهو يحاول إلغاء PaymentIntent أولًا. إذا فشل إلغاء Stripe، لا تُعلَّم الدفعة فاشلة؛ تُسجّل المحاولة وتُعاد في الدورة التالية.</li>
+    <li>لا تغلق دفعات Cash أو Wallet أو Fawry/VodafoneCash.</li>
+    <li>لا تغلق دفعة بطاقة لم تُنشأ لها PaymentIntent بعد، لأنها ليست ضمن شرط <code>ExternalPaymentId</code>.</li>
+    <li>بعد إغلاق الدفعة، يمكن للعميل بدء محاولة دفع جديدة لأن الدفعة القديمة أصبحت Failed ولم تعد «مفتوحة».</li>
+  </ul>
+
+  <div class="callout info">
+    <b>ماذا يحدث إذا وصل Webhook بعد الإغلاق؟</b>
+    إذا كانت الدفعة Failed ووصل <code>PaymentSucceeded</code> متأخرًا، يسمح المعالج بالإنقاذ ويعيدها Success. إذا كان الطلب قد أُلغي في هذه الأثناء، يُسترد المبلغ تلقائيًا. هذا هو سبب وجود مسار <code>AllowFailedRecovery</code>.
+  </div>
+
+  <h3>20.3 بدء التشغيل والتهيئة</h3>
+  <ul>
+    <li><code>DbInitializer.InitializeAsync</code> يعمل بعد بناء التطبيق وقبل <code>app.Run</code>.</li>
+    <li>في Development: <code>Database:ApplyMigrationsOnStartup=true</code> و<code>RunSeedersOnStartup=true</code>، لذا تُطبق الـMigrations وتعمل الـSeeders تلقائيًا.</li>
+    <li>في بيئة بلا هذين المفتاحين: لا تُطبق Migrations ولا Seeders. هذا هو الافتراضي الآمن.</li>
+    <li>تسلسل التشغيل: Migration ← Seeders ← استقبال الطلبات. إذا فشل أي منهما، لا يبدأ التطبيق بصورة سليمة.</li>
+  </ul>
+</section>
+
+<section id="s21">
+  <h2 class="sec"><span class="num">21</span> قاعدة البيانات والقيود والـMigrations</h2>
+
+  <h3>21.1 نظرة عامة</h3>
+  <ul>
+    <li>SQL Server، قاعدة البيانات الافتراضية <code>Sanaee_Delivery</code>.</li>
+    <li>EF Core Migrations، مع Interceptors: Soft Delete وOutbox.</li>
+    <li>المبالغ <code>decimal(18,2)</code>، ونسبة العمولة <code>decimal(9,6)</code>.</li>
+    <li>الأوقات UTC، و<code>RowVersion</code> على الكيانات الحساسة للتزامن.</li>
+    <li>حذف ناعم للكيانات التي تنفذ <code>ISoftDeletable</code>، مع فلاتر استعلام.</li>
+  </ul>
+
+  <h3>21.2 القيود والفهارس المهمة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>القيود/الفهرس</th><th>الغرض</th></tr></thead>
+      <tbody>
+        <tr><td><code>UX_UserPhones_PhoneNumber</code></td><td>رقم هاتف واحد لكل مستخدم على مستوى النظام، بعد التطبيع.</td></tr>
+        <tr><td><code>UX_UserPhones_UserId_Default</code></td><td>رقم افتراضي واحد فقط لكل مستخدم (<code>IsDefault=1</code>).</td></tr>
+        <tr><td><code>UX_Payments_OrderId_OpenOrderPayment</code></td><td>دفعة OrderPayment مفتوحة واحدة فقط لكل طلب (Pending/Success/Disputed).</td></tr>
+        <tr><td><code>UX_Payments_UserId_IdempotencyKey</code></td><td>مفتاح Idempotency فريد لكل مستخدم عند وجوده.</td></tr>
+        <tr><td><code>UX_Payments_ExternalPaymentId</code></td><td>PaymentIntent واحد لا يرتبط بأكثر من دفعة.</td></tr>
+        <tr><td><code>UX_Offers_OrderId_ProviderId_NonCancelledRejected</code></td><td>عرض واحد غير ملغى/مرفوض/منتهٍ لكل مزوّد وطلب. أُعيد إنشاؤه في Migration المالية ليشمل Expired.</td></tr>
+        <tr><td><code>UX_OrderAmendments_OrderId_Pending</code></td><td>تعديل Pending واحد لكل طلب.</td></tr>
+        <tr><td><code>UX_Reviews_OrderId_ReviewerId</code></td><td>تقييم واحد لكل مراجع لكل طلب، مع تجاهل المحذوف.</td></tr>
+        <tr><td><code>UX_Messages_MessageKey</code></td><td>مفتاح رسالة فريد لمنع ازدواج البث/المعالجة.</td></tr>
+        <tr><td><code>IX_Payments_Status_CreatedAt</code></td><td>تسريع تقارير الحالة وإغلاق الدفعات المعلقة.</td></tr>
+        <tr><td><code>IX_Orders_Status_CreatedAt</code></td><td>تسريع قوائم الطلبات وتقارير الحالة.</td></tr>
+        <tr><td><code>IX_WalletTransactions_WalletId_CreatedAt</code></td><td>تسريع كشف حساب المحفظة.</td></tr>
+        <tr><td><code>IX_Messages_OrderId_SentAt</code></td><td>تسريع تحميل المحادثة تصاعديًا.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>21.3 الفلاتر العامة</h3>
+  <ul>
+    <li><code>User</code>: استبعاد <code>IsDeleted=true</code>.</li>
+    <li><code>Wallet</code>: استبعاد <code>IsActive=false</code>.</li>
+    <li><code>Offer</code>: عرض <code>Accepted</code> أو <code>Pending</code> غير منتهٍ فقط. العروض المنتهية/المرفوضة/الملغاة لا تظهر عادة.</li>
+    <li><code>Review</code>: استبعاد المحذوف (حسب إعداد الـQuery Filter).</li>
+    <li>شاشات الإدارة تستخدم <code>IgnoreQueryFilters</code> للوصول إلى السجلات المجمّدة/المحذوفة/المنتهية.</li>
+  </ul>
+
+  <h3>21.4 Migration السلامة المالية</h3>
+  <p>اسمها <code>20261112170625_FinancialIntegrityFixes</code>. تفعل التالي:</p>
+  <ol>
+    <li>تحذف الفهرس القديم <code>UX_Offers_OrderId_ProviderId_NonCancelledRejected</code>.</li>
+    <li>تضيف <code>CommissionAmount</code> و<code>CommissionRate</code> و<code>ProviderShareAmount</code> إلى <code>Payments</code> كأعمدة قابلة للـNULL.</li>
+    <li>تعيد إنشاء فهرس العروض مع استبعاد <code>Expired</code> أيضًا.</li>
+  </ol>
+  <p>الأعمدة الجديدة nullable لدعم الدفعات القديمة. بعد التطبيق يمكن تسوية الدفعات القديمة تدريجيًا؛ الاسترداد يستخدم fallback للنسبة الحالية إذا كان الـSnapshot فارغًا.</p>
+
+  <div class="callout danger">
+    <b>Migration غير مطبقة بعد</b>
+    لم تُطبق <code>20261112170625_FinancialIntegrityFixes</code> على قاعدة البيانات في هذه البيئة. يجب تنفيذها قبل الاعتماد على Snapshot العمولة أو فهرس العروض الجديد. تطبيقها على قاعدة الإنتاج يحتاج نسخة احتياطية وخطة تراجع.
+  </div>
+
+  <h3>21.5 أوامر قاعدة البيانات</h3>
+  <pre><code>dotnet ef database update `
+  --project src/Infrastructure/Persistence/Persistence.csproj `
+  --startup-project src/Presentation/API/API.csproj</code></pre>
+  <p>لعرض الـMigrations المعلقة:</p>
+  <pre><code>dotnet ef migrations list `
+  --project src/Infrastructure/Persistence/Persistence.csproj `
+  --startup-project src/Presentation/API/API.csproj</code></pre>
+  <p class="muted small">لا تستخدم <code>database drop</code> أو إعادة إنشاء القاعدة على بيئة فيها بيانات. استخدم Migration ونسخة احتياطية.</p>
+</section>
+
+<section id="s22">
+  <h2 class="sec"><span class="num">22</span> الإعدادات والبيئات</h2>
+
+  <h3>22.1 الإعدادات الحالية</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>المفتاح</th><th>القيمة الحالية</th><th>الأثر</th></tr></thead>
+      <tbody>
+        <tr><td><code>ConnectionStrings:DefaultConnection</code></td><td>SQL Server محلي، <code>Sanaee_Delivery</code>، Trusted Connection.</td><td>مصدر البيانات. لا تضع كلمة مرور في المستند أو المستودع.</td></tr>
+        <tr><td><code>Stripe:SecretKey</code></td><td>فارغ</td><td>لا يمكن إنشاء/استرداد PaymentIntent حقيقي.</td></tr>
+        <tr><td><code>Stripe:PublishableKey</code></td><td>فارغ</td><td>الواجهة تحتاج مفتاحًا من بيئة آمنة.</td></tr>
+        <tr><td><code>Stripe:WebhookSecret</code></td><td>فارغ</td><td>التحقق من توقيع Webhook يحتاج قيمة حقيقية.</td></tr>
+        <tr><td><code>Stripe:Currency</code></td><td><code>egp</code></td><td>عملة الدفع.</td></tr>
+        <tr><td><code>Stripe:AmountMultiplier</code></td><td><code>100</code></td><td>تحويل الجنيه إلى وحدة Stripe الدنيا.</td></tr>
+        <tr><td><code>PlatformPolicy:CommissionRate</code></td><td><code>0.10</code></td><td>10% عمولة المنصة.</td></tr>
+        <tr><td><code>PlatformPolicy:CashOtpLifetimeHours</code></td><td><code>24</code></td><td>صلاحية كود الدفع النقدي.</td></tr>
+        <tr><td><code>PlatformPolicy:CashOtpMaxAttempts</code></td><td><code>5</code></td><td>محاولات تأكيد الكود.</td></tr>
+        <tr><td><code>PlatformPolicy:AllowNegativeProviderBalanceOnRefund</code></td><td><code>true</code></td><td>يسمح بعكس التسوية حتى لو أصبح رصيد المزوّد سالبًا.</td></tr>
+        <tr><td><code>ProviderPenalties:CancellationFee</code></td><td><code>0</code></td><td>لا خصم مالي حاليًا؛ يُسجّل Audit فقط عند إلغاء المزوّد.</td></tr>
+        <tr><td><code>Notifications:Provider</code></td><td><code>Log</code></td><td>تسجيل الإشعارات في اللوج بدل إرسال حقيقي.</td></tr>
+        <tr><td><code>Notifications:LogMessageBody</code></td><td><code>true</code></td><td>يطبع نص الإشعار كاملًا في اللوج.</td></tr>
+        <tr><td><code>Notifications:Otp:AllowLoggingFallback</code></td><td><code>false</code> في الأساس، <code>true</code> في Development</td><td>السماح بتسجيل OTP بدل SMS عند غياب مزوّد.</td></tr>
+        <tr><td><code>Notifications:Twilio:*</code></td><td>فارغ</td><td>لا SMS حقيقي.</td></tr>
+        <tr><td><code>Notifications:Smtp:*</code></td><td>فارغ</td><td>لا بريد حقيقي.</td></tr>
+        <tr><td><code>Notifications:Webhook:Url</code></td><td>فارغ</td><td>لا Webhook حقيقي.</td></tr>
+        <tr><td><code>Payments:*</code></td><td>غير موجودة في appsettings</td><td>تستخدم القيم الافتراضية: مفعّل، 30 دقيقة، كل 5 دقائق.</td></tr>
+        <tr><td><code>Database:ApplyMigrationsOnStartup</code></td><td>true في Development</td><td>تطبيق تلقائي للـMigrations عند التشغيل.</td></tr>
+        <tr><td><code>Database:RunSeedersOnStartup</code></td><td>true في Development</td><td>تشغيل الـSeeders.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>22.2 بيئة التطوير</h3>
+  <ul>
+    <li>Swagger متاح على <code>/swagger</code> في Development فقط.</li>
+    <li><code>AllowLoggingFallback=true</code> يسمح باستخدام OTP في اللوج عند غياب مزوّد SMS.</li>
+    <li>تطبيق Migrations وSeeders تلقائيًا عند بدء التشغيل.</li>
+    <li>Health Checks: <code>/health</code>، <code>/health/live</code>، <code>/health/ready</code>.</li>
+  </ul>
+
+  <h3>22.3 بيئة الإنتاج</h3>
+  <ul>
+    <li>يجب توفير Stripe keys وWebhook secret من متغيرات بيئة أو Secret Store، وليس من الملف الملتزم.</li>
+    <li>يجب ضبط مزوّد إشعارات حقيقي. <code>Log</code> مرفوض افتراضيًا في Production إلا بموافقة صريحة.</li>
+    <li>لا تفعّل <code>ApplyMigrationsOnStartup</code> إلا ضمن عملية نشر مضبوطة ونسخة احتياطية.</li>
+    <li>استخدم قاعدة بيانات SQL Server موثوقة، ونسخًا احتياطية دورية، ومراقبة للـDead Letters.</li>
+    <li>OTP في الذاكرة يعني أن التوسع الأفقي بدون Cache مشترك سيكسر التحقق إذا ذهب الطلب لنسخة أخرى.</li>
+  </ul>
+
+  <div class="callout warning">
+    <b>المفاتيح ليست جزءًا من التوثيق</b>
+    كل المفاتيح الحساسة في المستند موصوفة كأسماء إعدادات فقط. لا تحتوي هذه الوثيقة أي Secret أو Publishable Key أو Webhook Secret فعلي.
+  </div>
+</section>
+
+<section id="s23">
+  <h2 class="sec"><span class="num">23</span> الأخطاء والاتفاقيات العامة</h2>
+
+  <h3>23.1 شكل الخطأ</h3>
+  <p>كل الأخطاء المتوقعة تُرجع <code>ProblemDetails</code> أو <code>ValidationProblemDetails</code>، مع <code>extensions.code</code> و<code>extensions.correlationId</code>. هذا يسمح للواجهة بالاعتماد على كود ثابت بدل نص عربي متغير.</p>
+  <pre><code>{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+  "title": "طلب غير صالح",
+  "status": 400,
+  "detail": "لا يمكن دفع طلب تم استرداده.",
+  "instance": "/api/Payments",
+  "code": "ORDER_PAYMENT_REFUNDED",
+  "correlationId": "0HN...:00000001"
+}</code></pre>
+  <p class="muted small">قد يظهر <code>code</code> مباشرة ضمن <code>extensions</code> حسب مُسلسِل ProblemDetails؛ الواجهة يجب أن تقرأ <code>extensions.code</code>.</p>
+
+  <h3>23.2 خريطة الاستثناءات</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الاستثناء</th><th>HTTP</th><th>الكود</th><th>مثال</th></tr></thead>
+      <tbody>
+        <tr><td><code>ValidationException</code></td><td>400</td><td><code>VALIDATION_FAILED</code></td><td>حقل مطلوب أو مبلغ غير صالح.</td></tr>
+        <tr><td><code>NotFoundException</code></td><td>404</td><td><code>NOT_FOUND</code></td><td>طلب/دفعة/مستخدم غير موجود.</td></tr>
+        <tr><td><code>BadRequestException</code></td><td>400</td><td><code>BAD_REQUEST</code> أو كود مخصص</td><td>طلب مدفوع/مسترد، نوع دفع غير مسموح.</td></tr>
+        <tr><td><code>ConflictException</code></td><td>409</td><td><code>CONFLICT</code> أو كود مخصص</td><td>دفعة مفتوحة أو تعديل Pending مسبق.</td></tr>
+        <tr><td><code>ForbiddenAccessException</code></td><td>403</td><td><code>FORBIDDEN</code></td><td>الطرف ليس صاحب الطلب أو الطرف الآخر.</td></tr>
+        <tr><td><code>DomainException</code></td><td>400</td><td><code>DOMAIN_ERROR</code></td><td>انتقال حالة غير مسموح.</td></tr>
+        <tr><td><code>DbUpdateConcurrencyException</code></td><td>409</td><td><code>CONCURRENCY_CONFLICT</code></td><td>تعديل متزامن على نفس السجل.</td></tr>
+        <tr><td><code>DbUpdateException</code> قيد فريد</td><td>409</td><td><code>UNIQUE_CONSTRAINT</code></td><td>ازدواج مفتاح أو رقم هاتف.</td></tr>
+        <tr><td><code>DbUpdateException</code> أخرى</td><td>500</td><td><code>DATABASE_ERROR</code></td><td>فشل قاعدة بيانات غير مصنف.</td></tr>
+        <tr><td><code>ExternalServiceException</code></td><td>503</td><td><code>EXTERNAL_SERVICE_UNAVAILABLE</code></td><td>فشل Stripe أو مزوّد خارجي.</td></tr>
+        <tr><td><code>InvalidOperationException</code></td><td>500</td><td><code>INVALID_OPERATION</code></td><td>خطأ برمجي غير متوقع.</td></tr>
+        <tr><td>استثناء غير معروف</td><td>500</td><td><code>UNHANDLED_ERROR</code></td><td>لا يُكشف التفاصيل الحساسة.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>23.3 أكواد مالية مهمة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الكود</th><th>المعنى</th><th>الإجراء المطلوب</th></tr></thead>
+      <tbody>
+        <tr><td><code>ORDER_PAYMENT_REFUNDED</code></td><td>الطلب له دفعة مستردة سابقة، ولا يُسمح بدفعة جديدة.</td><td>لا تعاود الدفع؛ راجع الإدارة أو أنشئ طلبًا جديدًا وفق السياسة.</td></tr>
+        <tr><td><code>REFUND_REQUIRES_MANUAL_CONFIRMATION</code></td><td>الدفع النقدي/الخارجي يحتاج تأكيد إعادة المبلغ ومرجعًا.</td><td>نفّذ الاسترداد خارج النظام أولًا، ثم مرر الحقول المطلوبة.</td></tr>
+        <tr><td><code>REFUND_REFERENCE_REQUIRED</code></td><td>تم تأكيد الاسترداد اليدوي دون <code>externalRefundId</code>.</td><td>أرسل مرجعًا موثقًا.</td></tr>
+        <tr><td><code>USE_ADMIN_WALLET_ADJUSTMENT</code></td><td>محاولة إنشاء <code>AdminAdjustment</code> من نقطة الحركات اليدوية.</td><td>استخدم مسار تعديل المحفظة الإداري.</td></tr>
+        <tr><td><code>WALLET_TRANSACTION_TYPE_NOT_ALLOWED</code></td><td>نوع حركة غير مسموح يدويًا.</td><td>استخدم النوع الصحيح أو المسار الداخلي.</td></tr>
+        <tr><td><code>SUBSCRIPTION_NOT_AVAILABLE</code></td><td>الاشتراكات غير مفعّلة بعد.</td><td>لا تحاول دفع SubscriptionFee حتى يتم الإعلان عن تفعيلها.</td></tr>
+        <tr><td><code>ORDER_CATEGORY_INACTIVE</code></td><td>التصنيف غير نشط.</td><td>اختر تصنيفًا نشطًا.</td></tr>
+        <tr><td><code>ORDER_ADDRESS_NOT_OWNED</code></td><td>العنوان لا يخص العميل.</td><td>أضف عنوانًا للمستخدم أو استخدم عنوانه الصحيح.</td></tr>
+        <tr><td><code>ORDER_VISITING_TIME_INVALID</code></td><td>وقت الزيارة غير صالح/ماضٍ.</td><td>اختر وقتًا مستقبلًا ضمن سنة.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>23.4 أكواد 404/405/415</h3>
+  <ul>
+    <li><code>NOT_FOUND</code>: مسار غير موجود، ويُضاف عبر StatusCodePages.</li>
+    <li><code>METHOD_NOT_ALLOWED</code>: فعل HTTP غير مدعوم للمسار.</li>
+    <li><code>UNSUPPORTED_MEDIA_TYPE</code>: Content-Type غير صحيح، مثل إرسال JSON كـtext/plain.</li>
+    <li>هذه الأخطاء لا تمر عبر Exception Handler، لكنها تحمل نفس الشكل مع رمز الارتباط.</li>
+  </ul>
+
+  <h3>23.5 Correlation ID</h3>
+  <ul>
+    <li>إذا أرسلت الواجهة <code>X-Correlation-ID</code> بطول حتى 100 حرف، يُستخدم.</li>
+    <li>وإلا يُستخدم <code>HttpContext.TraceIdentifier</code>.</li>
+    <li>يُعاد الرأس في الاستجابة ويُضاف إلى ProblemDetails.</li>
+    <li>استخدم القيمة عند فتح بلاغ أو تتبع سجل مالي.</li>
+  </ul>
+</section>
+
+<section id="s24">
+  <h2 class="sec"><span class="num">24</span> كتالوج الـAPI الكامل</h2>
+  <p class="lead">هذا الكتالوج مستخرج من ملفات الـControllers الفعلية. إجمالي الإجراءات: <b>122</b> إجراءً موزعة على 18 مجموعة. بعض الـControllers تدعم أكثر من مسار للتوافق مع الواجهات القديمة، وقد يظهر المسار الأساسي فقط في الجدول مع ملاحظة المسار القديم في الأسفل.</p>
+
+  <h3>24.1 اصطلاحات عامة</h3>
+  <ul>
+    <li>جميع المسارات تحت <code>/api</code>، والإصدار 1.0 عبر Asp.Versioning. المسارات في الجدول لا تتضمن <code>v1</code> لأن الـController لا يضيفه إلى الـRoute.</li>
+    <li>الأجسام JSON، والاستجابات JSON. الأخطاء <code>application/problem+json</code>.</li>
+    <li>الـEnums تُرسل كأسماء نصية، والتواريخ ISO 8601 UTC.</li>
+    <li>الحذف الناعم لا يحذف فعليًا، وقد تحتاج شاشات الإدارة <code>IgnoreQueryFilters</code> لعرض المحذوف.</li>
+    <li>نقاط الإدارة لا تعني وجود مصادقة موثقة هنا؛ الأمان خارج نطاق هذا المستند.</li>
+    <li>مصطلح «المعاملات» في الجدول يصف Binding وليس كل حقول الـBody؛ راجع الـSwagger أو DTO للمزيد.</li>
+  </ul>
+
+  <h3>24.2 مجموعة المسارات</h3>
+  <div class="grid-3">
+    <div class="card"><h4>العميل والوصول</h4><p class="small">Addresses · UserPhones · Customers · Users · Providers · ProviderDocuments · ProviderCategories · ProviderStatusHistories · ApplicationHistories</p></div>
+    <div class="card"><h4>الطلب والتشغيل</h4><p class="small">Orders · Offers · OrderAmendments · Reviews · Messages · CancelationReason · Categories</p></div>
+    <div class="card"><h4>المال والإدارة</h4><p class="small">Payments · Wallets · WalletTransaction · AuditLogs</p></div>
+  </div>
+
+  <h3>24.3 جدول الإجراءات</h3>
+  <div class="search-box">
+    <input id="routeSearch" type="search" placeholder="ابحث بالمسار أو الفعل أو اسم الإجراء…" aria-label="بحث في مسارات API">
+    <span class="muted small">تصفية فورية</span>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:#1d5d9a"></i> GET</span>
+    <span><i class="dot" style="background:#176b45"></i> POST</span>
+    <span><i class="dot" style="background:#805309"></i> PUT</span>
+    <span><i class="dot" style="background:#62439a"></i> PATCH</span>
+    <span><i class="dot" style="background:#9b2c2c"></i> DELETE</span>
+  </div>
+  <div class="table-wrap">
+    <table class="api-table" id="routesTable">
+      <thead>
+        <tr><th>الفعل</th><th>المسار</th><th>الإجراء</th><th>المعاملات</th><th>نسخ</th></tr>
+      </thead>
+      <tbody>
+<tr class="group-row"><td colspan="5">Addresses</td></tr>
+<tr data-controller="Addresses"><td><span class="verb post">POST</span></td><td><code>/api/Addresses</code></td><td>CreateAddress</td><td class="params">[FromBody] CreateAddressCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateAddress">نسخ</button></td></tr>
+<tr data-controller="Addresses"><td><span class="verb put">PUT</span></td><td><code>/api/Addresses/{id}</code></td><td>UpdateAddress</td><td class="params">int id, [FromBody] CreateUadateAddressDto dto</td><td><button class="copy-btn" type="button" data-copy="UpdateAddress">نسخ</button></td></tr>
+<tr data-controller="Addresses"><td><span class="verb delete">DELETE</span></td><td><code>/api/Addresses/{id}</code></td><td>DeleteAddress</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="DeleteAddress">نسخ</button></td></tr>
+<tr data-controller="Addresses"><td><span class="verb patch">PATCH</span></td><td><code>/api/Addresses/{id}/set-default</code></td><td>SetDefaultAddress</td><td class="params">int id, [FromQuery] int userId</td><td><button class="copy-btn" type="button" data-copy="SetDefaultAddress">نسخ</button></td></tr>
+<tr data-controller="Addresses"><td><span class="verb get">GET</span></td><td><code>/api/Addresses/{id}</code></td><td>GetUserAddresses</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetUserAddresses">نسخ</button></td></tr>
+<tr data-controller="Addresses"><td><span class="verb get">GET</span></td><td><code>/api/Addresses/default</code></td><td>GetDefaultAddress</td><td class="params">[FromQuery] int userId</td><td><button class="copy-btn" type="button" data-copy="GetDefaultAddress">نسخ</button></td></tr>
+<tr data-controller="Addresses"><td><span class="verb get">GET</span></td><td><code>/api/Addresses/details/{id:int}</code></td><td>GetAddressById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetAddressById">نسخ</button></td></tr>
+<tr data-controller="Addresses"><td><span class="verb get">GET</span></td><td><code>/api/Addresses</code></td><td>GetAddressByIdFromQuery</td><td class="params">[FromQuery] int Id</td><td><button class="copy-btn" type="button" data-copy="GetAddressByIdFromQuery">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">ApplicationHistories</td></tr>
+<tr data-controller="ApplicationHistories"><td><span class="verb get">GET</span></td><td><code>/api/ApplicationHistories/{ProviderId}</code></td><td>GetProviderApplicationHistories</td><td class="params">int ProviderId</td><td><button class="copy-btn" type="button" data-copy="GetProviderApplicationHistories">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">AuditLogs</td></tr>
+<tr data-controller="AuditLogs"><td><span class="verb get">GET</span></td><td><code>/api/AuditLogs</code></td><td>GetAuditLogs</td><td class="params">[FromQuery] GetAuditLogsQuery query, CancellationToken cts</td><td><button class="copy-btn" type="button" data-copy="GetAuditLogs">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">CancelationReason</td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb get">GET</span></td><td><code>/api/CancellationReasons/{ReasonId}</code></td><td>GetCancelationReasonById</td><td class="params">int ReasonId</td><td><button class="copy-btn" type="button" data-copy="GetCancelationReasonById">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb get">GET</span></td><td><code>/api/CancellationReasons</code></td><td>GetAllCancelationReasonByAdmin</td><td class="params">—</td><td><button class="copy-btn" type="button" data-copy="GetAllCancelationReasonByAdmin">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb get">GET</span></td><td><code>/api/CancellationReasons/customer-reasons</code></td><td>GetCustomerCancelationReasons</td><td class="params">—</td><td><button class="copy-btn" type="button" data-copy="GetCustomerCancelationReasons">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb get">GET</span></td><td><code>/api/CancellationReasons/provider-reasons</code></td><td>GetProviderCancelationReasons</td><td class="params">—</td><td><button class="copy-btn" type="button" data-copy="GetProviderCancelationReasons">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb get">GET</span></td><td><code>/api/CancellationReasons/Admin-reasons</code></td><td>GetAdminCancelationReasons</td><td class="params">—</td><td><button class="copy-btn" type="button" data-copy="GetAdminCancelationReasons">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb post">POST</span></td><td><code>/api/CancellationReasons</code></td><td>CreateCancelationReason</td><td class="params">[FromBody] CreateCancelationReasonCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateCancelationReason">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb put">PUT</span></td><td><code>/api/CancellationReasons</code></td><td>UpdateCancelationReason</td><td class="params">[FromBody] UpdateCancelationReasonCommand command</td><td><button class="copy-btn" type="button" data-copy="UpdateCancelationReason">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb patch">PATCH</span></td><td><code>/api/CancellationReasons/Activate/{ReasonId}</code></td><td>ActivateCancelationReason</td><td class="params">int ReasonId</td><td><button class="copy-btn" type="button" data-copy="ActivateCancelationReason">نسخ</button></td></tr>
+<tr data-controller="CancelationReason"><td><span class="verb patch">PATCH</span></td><td><code>/api/CancellationReasons/Deactivate/{ReasonId}</code></td><td>DeactivateCancelationReason</td><td class="params">int ReasonId</td><td><button class="copy-btn" type="button" data-copy="DeactivateCancelationReason">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Categories</td></tr>
+<tr data-controller="Categories"><td><span class="verb post">POST</span></td><td><code>/api/Categories</code></td><td>CreateCategory</td><td class="params">[FromBody] CreateCategoryCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateCategory">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb put">PUT</span></td><td><code>/api/Categories/{id}</code></td><td>UpdateCategory</td><td class="params">int id, [FromBody] CategoryDto dto, [FromQuery] int? adminId = null</td><td><button class="copy-btn" type="button" data-copy="UpdateCategory">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb delete">DELETE</span></td><td><code>/api/Categories/{id}</code></td><td>DeleteCategory</td><td class="params">int id, [FromQuery] int? adminId = null</td><td><button class="copy-btn" type="button" data-copy="DeleteCategory">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb patch">PATCH</span></td><td><code>/api/Categories/{id}</code></td><td>RestoreCategory</td><td class="params">int id, [FromQuery] int? adminId = null</td><td><button class="copy-btn" type="button" data-copy="RestoreCategory">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb patch">PATCH</span></td><td><code>/api/Categories/activate/{id}</code></td><td>ActivateCategory</td><td class="params">int id, [FromQuery] int? adminId = null</td><td><button class="copy-btn" type="button" data-copy="ActivateCategory">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb patch">PATCH</span></td><td><code>/api/Categories/deactivate/{id}</code></td><td>DeactivateCategory</td><td class="params">int id, [FromQuery] int? adminId = null</td><td><button class="copy-btn" type="button" data-copy="DeactivateCategory">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb get">GET</span></td><td><code>/api/Categories/{id}</code></td><td>GetCategoryById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetCategoryById">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb get">GET</span></td><td><code>/api/Categories/admin/{id}</code></td><td>GetCategoryByIdForAdmin</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetCategoryByIdForAdmin">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb get">GET</span></td><td><code>/api/Categories</code></td><td>GetAllCategories</td><td class="params">[FromQuery] GetAllCategoriesQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllCategories">نسخ</button></td></tr>
+<tr data-controller="Categories"><td><span class="verb get">GET</span></td><td><code>/api/Categories/admin</code></td><td>GetAllCategoriesByAdmin</td><td class="params">[FromQuery] GetAllCategoriesByAdminQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllCategoriesByAdmin">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Customers</td></tr>
+<tr data-controller="Customers"><td><span class="verb post">POST</span></td><td><code>/api/Customers</code></td><td>CreateCustomer</td><td class="params">[FromBody] CreateCustomerCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateCustomer">نسخ</button></td></tr>
+<tr data-controller="Customers"><td><span class="verb get">GET</span></td><td><code>/api/Customers/{id}</code></td><td>GetCustomerById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetCustomerById">نسخ</button></td></tr>
+<tr data-controller="Customers"><td><span class="verb get">GET</span></td><td><code>/api/Customers/admin</code></td><td>GetAllCustomers</td><td class="params">[FromQuery] GetAllCustomersForAdminQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllCustomers">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Messages</td></tr>
+<tr data-controller="Messages"><td><span class="verb get">GET</span></td><td><code>/api/Messages/{id}</code></td><td>GetMessageById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetMessageById">نسخ</button></td></tr>
+<tr data-controller="Messages"><td><span class="verb get">GET</span></td><td><code>/api/Messages</code></td><td>GetOrderMessages</td><td class="params">[FromQuery] int OrderId, [FromQuery] int PageNumber = 1, [FromQuery] int PageSize = 50</td><td><button class="copy-btn" type="button" data-copy="GetOrderMessages">نسخ</button></td></tr>
+<tr data-controller="Messages"><td><span class="verb post">POST</span></td><td><code>/api/Messages/location</code></td><td>CreateLocation</td><td class="params">[FromBody] CreateLocationCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateLocation">نسخ</button></td></tr>
+<tr data-controller="Messages"><td><span class="verb post">POST</span></td><td><code>/api/Messages/media</code></td><td>CreateMedia</td><td class="params">[FromBody] CreateMediaCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateMedia">نسخ</button></td></tr>
+<tr data-controller="Messages"><td><span class="verb post">POST</span></td><td><code>/api/Messages/text</code></td><td>CreateText</td><td class="params">[FromBody] CreateTextCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateText">نسخ</button></td></tr>
+<tr data-controller="Messages"><td><span class="verb post">POST</span></td><td><code>/api/Messages/voice</code></td><td>CreateVoiceNote</td><td class="params">[FromBody] CreateVoiceNoteCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateVoiceNote">نسخ</button></td></tr>
+<tr data-controller="Messages"><td><span class="verb patch">PATCH</span></td><td><code>/api/Messages</code></td><td>MarkAsRead</td><td class="params">[FromBody] MarkAsReadCommand command</td><td><button class="copy-btn" type="button" data-copy="MarkAsRead">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Offers</td></tr>
+<tr data-controller="Offers"><td><span class="verb get">GET</span></td><td><code>/api/Offers/accepted</code></td><td>GetAcceptedOffer</td><td class="params">[FromQuery] int OrderId</td><td><button class="copy-btn" type="button" data-copy="GetAcceptedOffer">نسخ</button></td></tr>
+<tr data-controller="Offers"><td><span class="verb get">GET</span></td><td><code>/api/Offers/{OfferId}</code></td><td>GetOfferById</td><td class="params">int OfferId</td><td><button class="copy-btn" type="button" data-copy="GetOfferById">نسخ</button></td></tr>
+<tr data-controller="Offers"><td><span class="verb get">GET</span></td><td><code>/api/Offers</code></td><td>GetAllOffersForOrder</td><td class="params">[FromQuery] int OrderId</td><td><button class="copy-btn" type="button" data-copy="GetAllOffersForOrder">نسخ</button></td></tr>
+<tr data-controller="Offers"><td><span class="verb post">POST</span></td><td><code>/api/Offers</code></td><td>CreateOffer</td><td class="params">[FromBody] CreateOfferCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateOffer">نسخ</button></td></tr>
+<tr data-controller="Offers"><td><span class="verb patch">PATCH</span></td><td><code>/api/Offers/reject/{OfferId}</code></td><td>RejectOffer</td><td class="params">int OfferId</td><td><button class="copy-btn" type="button" data-copy="RejectOffer">نسخ</button></td></tr>
+<tr data-controller="Offers"><td><span class="verb patch">PATCH</span></td><td><code>/api/Offers/cancel/{OfferId}</code></td><td>CancelOffer</td><td class="params">int OfferId</td><td><button class="copy-btn" type="button" data-copy="CancelOffer">نسخ</button></td></tr>
+<tr data-controller="Offers"><td><span class="verb patch">PATCH</span></td><td><code>/api/Offers/accept/{OfferId}</code></td><td>AcceptOffer</td><td class="params">int OfferId</td><td><button class="copy-btn" type="button" data-copy="AcceptOffer">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">OrderStatusHistories</td></tr>
+<tr data-controller="OrderStatusHistories"><td><span class="verb get">GET</span></td><td><code>/api/OrderStatusHistories/admin</code></td><td>GetAllHistories</td><td class="params">[FromQuery] GetAllHistoriesForAdminQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllHistories">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Orders</td></tr>
+<tr data-controller="Orders"><td><span class="verb post">POST</span></td><td><code>/api/Orders/{UserId}</code></td><td>CreateOrder</td><td class="params">[FromBody] CreateOrderDto dto, int UserId</td><td><button class="copy-btn" type="button" data-copy="CreateOrder">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb get">GET</span></td><td><code>/api/Orders/{OrderId}</code></td><td>GetOrderById</td><td class="params">int OrderId</td><td><button class="copy-btn" type="button" data-copy="GetOrderById">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb get">GET</span></td><td><code>/api/Orders/customer/{CustomerId}</code></td><td>GetAllOrdersByCustomer</td><td class="params">int CustomerId, [FromQuery] string? searchTerm = null, [FromQuery] OrderStatus? status = null, [FromQuery] int? categoryId = null, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null</td><td><button class="copy-btn" type="button" data-copy="GetAllOrdersByCustomer">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb patch">PATCH</span></td><td><code>/api/Orders/customer-cancel</code></td><td>CancelOrderByCustomer</td><td class="params">[FromBody] CancelOrderByCustomerCommand command</td><td><button class="copy-btn" type="button" data-copy="CancelOrderByCustomer">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb patch">PATCH</span></td><td><code>/api/Orders/provider-cancel</code></td><td>CancelOrderByProvider</td><td class="params">[FromBody] CancelOrderByProviderCommand command</td><td><button class="copy-btn" type="button" data-copy="CancelOrderByProvider">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb patch">PATCH</span></td><td><code>/api/Orders/admin-cancel</code></td><td>CancelOrderByAdmin</td><td class="params">[FromBody] CancelOrderByAdminCommand command</td><td><button class="copy-btn" type="button" data-copy="CancelOrderByAdmin">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb patch">PATCH</span></td><td><code>/api/Orders/inprogress/{OrderId}</code></td><td>InProgressOrder</td><td class="params">int OrderId</td><td><button class="copy-btn" type="button" data-copy="InProgressOrder">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb patch">PATCH</span></td><td><code>/api/Orders/complete/{OrderId}</code></td><td>CompleteOrder</td><td class="params">int OrderId</td><td><button class="copy-btn" type="button" data-copy="CompleteOrder">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb get">GET</span></td><td><code>/api/Orders/admin</code></td><td>GetAllOrdersForAdminQuery</td><td class="params">[FromQuery] GetAllOrdersForAdminQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllOrdersForAdminQuery">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb get">GET</span></td><td><code>/api/Orders/{orderId}/amendments</code></td><td>GetOrderAmendments</td><td class="params">int orderId</td><td><button class="copy-btn" type="button" data-copy="GetOrderAmendments">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb post">POST</span></td><td><code>/api/Orders/{orderId}/amendments</code></td><td>RequestAmendment</td><td class="params">int orderId, [FromBody] RequestAmendmentRequest request</td><td><button class="copy-btn" type="button" data-copy="RequestAmendment">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb post">POST</span></td><td><code>/api/Orders/amendments/{amendmentId}/approve</code></td><td>ApproveAmendment</td><td class="params">int amendmentId, [FromBody] RespondAmendmentRequest request</td><td><button class="copy-btn" type="button" data-copy="ApproveAmendment">نسخ</button></td></tr>
+<tr data-controller="Orders"><td><span class="verb post">POST</span></td><td><code>/api/Orders/amendments/{amendmentId}/reject</code></td><td>RejectAmendment</td><td class="params">int amendmentId, [FromBody] RespondAmendmentRequest request</td><td><button class="copy-btn" type="button" data-copy="RejectAmendment">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Payments</td></tr>
+<tr data-controller="Payments"><td><span class="verb post">POST</span></td><td><code>/api/Payments</code></td><td>CreatePayment</td><td class="params">[FromBody] CreatePaymentCommand command, [FromHeader(Name = &quot;Idempotency-Key&quot;)] string? idempotencyKey</td><td><button class="copy-btn" type="button" data-copy="CreatePayment">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb post">POST</span></td><td><code>/api/Payments/{paymentId}/stripe/intent</code></td><td>CreateStripeIntent</td><td class="params">int paymentId, [FromQuery] int userId</td><td><button class="copy-btn" type="button" data-copy="CreateStripeIntent">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb post">POST</span></td><td><code>/api/Payments/webhook/stripe</code></td><td>StripeWebhook</td><td class="params">—</td><td><button class="copy-btn" type="button" data-copy="StripeWebhook">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb patch">PATCH</span></td><td><code>/api/Payments/success</code></td><td>MarkPaymentAsSuccess</td><td class="params">[FromBody] MarkPaymentAsSuccessCommand command</td><td><button class="copy-btn" type="button" data-copy="MarkPaymentAsSuccess">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb patch">PATCH</span></td><td><code>/api/Payments/failed</code></td><td>MarkPaymentAsFailed</td><td class="params">[FromBody] MarkPaymentAsFailedCommand command</td><td><button class="copy-btn" type="button" data-copy="MarkPaymentAsFailed">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb patch">PATCH</span></td><td><code>/api/Payments/refund</code></td><td>RefundPayment</td><td class="params">[FromBody] RefundPaymentCommand command</td><td><button class="copy-btn" type="button" data-copy="RefundPayment">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb get">GET</span></td><td><code>/api/Payments/admin</code></td><td>GetAllPaymentsByAdmin</td><td class="params">[FromQuery] GetAllPaymentsByAdminQuery command</td><td><button class="copy-btn" type="button" data-copy="GetAllPaymentsByAdmin">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb get">GET</span></td><td><code>/api/Payments/admin/reconciliation</code></td><td>GetFinancialReconciliation</td><td class="params">[FromQuery] GetFinancialReconciliationQuery query</td><td><button class="copy-btn" type="button" data-copy="GetFinancialReconciliation">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb get">GET</span></td><td><code>/api/Payments/{paymentId}/cash-code</code></td><td>GetCashCode</td><td class="params">int paymentId, [FromQuery] int userId</td><td><button class="copy-btn" type="button" data-copy="GetCashCode">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb post">POST</span></td><td><code>/api/Payments/{paymentId}/cash-code/reissue</code></td><td>ReissueCashCode</td><td class="params">int paymentId, [FromBody] ReissueCashCodeRequest request</td><td><button class="copy-btn" type="button" data-copy="ReissueCashCode">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb post">POST</span></td><td><code>/api/Payments/{paymentId}/confirm-cash</code></td><td>ConfirmCash</td><td class="params">int paymentId, [FromBody] ConfirmCashRequest request</td><td><button class="copy-btn" type="button" data-copy="ConfirmCash">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb post">POST</span></td><td><code>/api/Payments/{paymentId}/dispute</code></td><td>DisputePayment</td><td class="params">int paymentId, [FromBody] DisputePaymentRequest request</td><td><button class="copy-btn" type="button" data-copy="DisputePayment">نسخ</button></td></tr>
+<tr data-controller="Payments"><td><span class="verb post">POST</span></td><td><code>/api/Payments/admin/{paymentId}/resolve-dispute</code></td><td>ResolveDispute</td><td class="params">int paymentId, [FromBody] ResolveDisputeRequest request</td><td><button class="copy-btn" type="button" data-copy="ResolveDispute">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">ProviderCategories</td></tr>
+<tr data-controller="ProviderCategories"><td><span class="verb get">GET</span></td><td><code>/api/ProviderCategories/admin/{id}</code></td><td>GetProviderCategoryById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetProviderCategoryById">نسخ</button></td></tr>
+<tr data-controller="ProviderCategories"><td><span class="verb post">POST</span></td><td><code>/api/ProviderCategories</code></td><td>CreateProviderCategory</td><td class="params">[FromBody] CreateProviderCategoryCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateProviderCategory">نسخ</button></td></tr>
+<tr data-controller="ProviderCategories"><td><span class="verb patch">PATCH</span></td><td><code>/api/ProviderCategories</code></td><td>ChangeYearsOfExperience</td><td class="params">[FromBody] ChangeYearsOfExperienceCommand command</td><td><button class="copy-btn" type="button" data-copy="ChangeYearsOfExperience">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">ProviderDocuments</td></tr>
+<tr data-controller="ProviderDocuments"><td><span class="verb post">POST</span></td><td><code>/api/ProviderDocuments/{id}</code></td><td>CreateDocument</td><td class="params">[FromBody] ProviderDocumentDto dto, int id</td><td><button class="copy-btn" type="button" data-copy="CreateDocument">نسخ</button></td></tr>
+<tr data-controller="ProviderDocuments"><td><span class="verb put">PUT</span></td><td><code>/api/ProviderDocuments/{providerId:int}/reupload/{documentId:int}</code></td><td>ReUploadDocument</td><td class="params">int providerId, int documentId, [FromBody] ReUploadDocumentDto dto</td><td><button class="copy-btn" type="button" data-copy="ReUploadDocument">نسخ</button></td></tr>
+<tr data-controller="ProviderDocuments"><td><span class="verb patch">PATCH</span></td><td><code>/api/ProviderDocuments</code></td><td>ChangeDocumentStatus</td><td class="params">[FromBody] ChangeDocumentStatusCommand command</td><td><button class="copy-btn" type="button" data-copy="ChangeDocumentStatus">نسخ</button></td></tr>
+<tr data-controller="ProviderDocuments"><td><span class="verb get">GET</span></td><td><code>/api/ProviderDocuments/{id}</code></td><td>GetDocumentById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetDocumentById">نسخ</button></td></tr>
+<tr data-controller="ProviderDocuments"><td><span class="verb get">GET</span></td><td><code>/api/ProviderDocuments/approved/{ProviderId}</code></td><td>GetAllProviderDocuments</td><td class="params">int ProviderId</td><td><button class="copy-btn" type="button" data-copy="GetAllProviderDocuments">نسخ</button></td></tr>
+<tr data-controller="ProviderDocuments"><td><span class="verb get">GET</span></td><td><code>/api/ProviderDocuments/notapproved/{ProviderId}</code></td><td>GetNotApprovedDocuments</td><td class="params">int ProviderId</td><td><button class="copy-btn" type="button" data-copy="GetNotApprovedDocuments">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">ProviderStatusHistories</td></tr>
+<tr data-controller="ProviderStatusHistories"><td><span class="verb post">POST</span></td><td><code>/api/ProviderStatusHistories/{AdminId}</code></td><td>CreateProviderStatusHistory</td><td class="params">ProviderStatusHistoryDto dto, int AdminId</td><td><button class="copy-btn" type="button" data-copy="CreateProviderStatusHistory">نسخ</button></td></tr>
+<tr data-controller="ProviderStatusHistories"><td><span class="verb get">GET</span></td><td><code>/api/ProviderStatusHistories/{ProviderId}</code></td><td>GetProviderStatusHistories</td><td class="params">int ProviderId</td><td><button class="copy-btn" type="button" data-copy="GetProviderStatusHistories">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Providers</td></tr>
+<tr data-controller="Providers"><td><span class="verb post">POST</span></td><td><code>/api/Providers</code></td><td>CreateProvider</td><td class="params">[FromBody] CreateProviderCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateProvider">نسخ</button></td></tr>
+<tr data-controller="Providers"><td><span class="verb patch">PATCH</span></td><td><code>/api/Providers/{Id}</code></td><td>ChangeAvailability</td><td class="params">int Id</td><td><button class="copy-btn" type="button" data-copy="ChangeAvailability">نسخ</button></td></tr>
+<tr data-controller="Providers"><td><span class="verb get">GET</span></td><td><code>/api/Providers</code></td><td>GetAllProviders</td><td class="params">[FromQuery] GetAllProvidersQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllProviders">نسخ</button></td></tr>
+<tr data-controller="Providers"><td><span class="verb get">GET</span></td><td><code>/api/Providers/{Id}</code></td><td>GetProviderById</td><td class="params">int Id</td><td><button class="copy-btn" type="button" data-copy="GetProviderById">نسخ</button></td></tr>
+<tr data-controller="Providers"><td><span class="verb get">GET</span></td><td><code>/api/Providers/admin/{id}</code></td><td>GetProviderByIdForAdmin</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetProviderByIdForAdmin">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Reviews</td></tr>
+<tr data-controller="Reviews"><td><span class="verb get">GET</span></td><td><code>/api/Reviewes/{id:int}</code></td><td>GetReviewById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetReviewById">نسخ</button></td></tr>
+<tr data-controller="Reviews"><td><span class="verb get">GET</span></td><td><code>/api/Reviewes</code></td><td>GetReviewsByRevieweeId</td><td class="params">int RevieweeId</td><td><button class="copy-btn" type="button" data-copy="GetReviewsByRevieweeId">نسخ</button></td></tr>
+<tr data-controller="Reviews"><td><span class="verb get">GET</span></td><td><code>/api/Reviewes/admin</code></td><td>GetAllReviewsForAdmin</td><td class="params">[FromQuery] GetAllReviewsForAdminQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllReviewsForAdmin">نسخ</button></td></tr>
+<tr data-controller="Reviews"><td><span class="verb get">GET</span></td><td><code>/api/Reviewes/reviewee/{revieweeId:int}</code></td><td>GetReviewsByRevieweeIdPaged</td><td class="params">int revieweeId, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20</td><td><button class="copy-btn" type="button" data-copy="GetReviewsByRevieweeIdPaged">نسخ</button></td></tr>
+<tr data-controller="Reviews"><td><span class="verb post">POST</span></td><td><code>/api/Reviewes</code></td><td>CreateReview</td><td class="params">[FromBody] CreateReviewCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateReview">نسخ</button></td></tr>
+<tr data-controller="Reviews"><td><span class="verb put">PUT</span></td><td><code>/api/Reviewes</code></td><td>UpdateReview</td><td class="params">[FromBody] UpdateReviewCommand command</td><td><button class="copy-btn" type="button" data-copy="UpdateReview">نسخ</button></td></tr>
+<tr data-controller="Reviews"><td><span class="verb delete">DELETE</span></td><td><code>/api/Reviewes/{id:int}</code></td><td>DeleteReviewByAdmin</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="DeleteReviewByAdmin">نسخ</button></td></tr>
+<tr data-controller="Reviews"><td><span class="verb patch">PATCH</span></td><td><code>/api/Reviewes/{id:int}/restore</code></td><td>RestoreReviewByAdmin</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="RestoreReviewByAdmin">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">UserPhones</td></tr>
+<tr data-controller="UserPhones"><td><span class="verb post">POST</span></td><td><code>/api/UserPhones/send-otp</code></td><td>SendPhoneOtp</td><td class="params">[FromBody] SendphoneOtpCommand command</td><td><button class="copy-btn" type="button" data-copy="SendPhoneOtp">نسخ</button></td></tr>
+<tr data-controller="UserPhones"><td><span class="verb post">POST</span></td><td><code>/api/UserPhones/verify-otp/{id}</code></td><td>VerifyPhoneOtp</td><td class="params">int id, [FromBody] VerifyOtpDto dto</td><td><button class="copy-btn" type="button" data-copy="VerifyPhoneOtp">نسخ</button></td></tr>
+<tr data-controller="UserPhones"><td><span class="verb delete">DELETE</span></td><td><code>/api/UserPhones/{id}</code></td><td>DeleteUserPhone</td><td class="params">int id, [FromQuery] int PhoneId</td><td><button class="copy-btn" type="button" data-copy="DeleteUserPhone">نسخ</button></td></tr>
+<tr data-controller="UserPhones"><td><span class="verb get">GET</span></td><td><code>/api/UserPhones/{id}</code></td><td>GetUserPhones</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetUserPhones">نسخ</button></td></tr>
+<tr data-controller="UserPhones"><td><span class="verb get">GET</span></td><td><code>/api/UserPhones/default/{id}</code></td><td>GetDefaultPhone</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetDefaultPhone">نسخ</button></td></tr>
+<tr data-controller="UserPhones"><td><span class="verb patch">PATCH</span></td><td><code>/api/UserPhones/set-default/{id}</code></td><td>SetDefaultPhone</td><td class="params">int id, [FromQuery] int PhoneId</td><td><button class="copy-btn" type="button" data-copy="SetDefaultPhone">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Users</td></tr>
+<tr data-controller="Users"><td><span class="verb put">PUT</span></td><td><code>/api/Users/{id}</code></td><td>UpdateUser</td><td class="params">int id, [FromBody] UpdateUserDto dto</td><td><button class="copy-btn" type="button" data-copy="UpdateUser">نسخ</button></td></tr>
+<tr data-controller="Users"><td><span class="verb delete">DELETE</span></td><td><code>/api/Users/{id}</code></td><td>DeleteUser</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="DeleteUser">نسخ</button></td></tr>
+<tr data-controller="Users"><td><span class="verb patch">PATCH</span></td><td><code>/api/Users/{id}</code></td><td>RestoreUser</td><td class="params">[FromBody] CheckAcountDto dto, int id</td><td><button class="copy-btn" type="button" data-copy="RestoreUser">نسخ</button></td></tr>
+<tr data-controller="Users"><td><span class="verb patch">PATCH</span></td><td><code>/api/Users/activate</code></td><td>ActivateUser</td><td class="params">[FromQuery] int UserId, [FromQuery] int? adminId = null</td><td><button class="copy-btn" type="button" data-copy="ActivateUser">نسخ</button></td></tr>
+<tr data-controller="Users"><td><span class="verb patch">PATCH</span></td><td><code>/api/Users/deactivate</code></td><td>DeActivateUser</td><td class="params">[FromQuery] int UserId, [FromQuery] int? adminId = null</td><td><button class="copy-btn" type="button" data-copy="DeActivateUser">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">WalletTransaction</td></tr>
+<tr data-controller="WalletTransaction"><td><span class="verb post">POST</span></td><td><code>/api/WalletTransactions</code></td><td>CreateWalletTransaction</td><td class="params">[FromBody] CreateWalletTransactionCommand command</td><td><button class="copy-btn" type="button" data-copy="CreateWalletTransaction">نسخ</button></td></tr>
+<tr data-controller="WalletTransaction"><td><span class="verb get">GET</span></td><td><code>/api/WalletTransactions/admin</code></td><td>GetAllWalletTransactionsByAdmin</td><td class="params">[FromQuery] GetAllWalletTransactionsByAdminQuery command</td><td><button class="copy-btn" type="button" data-copy="GetAllWalletTransactionsByAdmin">نسخ</button></td></tr>
+<tr data-controller="WalletTransaction"><td><span class="verb get">GET</span></td><td><code>/api/WalletTransactions/wallet/{id}</code></td><td>GetAllTransactionsByWalletId</td><td class="params">int id, [FromQuery] TransactionType? type = null, [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null</td><td><button class="copy-btn" type="button" data-copy="GetAllTransactionsByWalletId">نسخ</button></td></tr>
+<tr data-controller="WalletTransaction"><td><span class="verb get">GET</span></td><td><code>/api/WalletTransactions/{id}</code></td><td>GetTransactionById</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="GetTransactionById">نسخ</button></td></tr>
+<tr class="group-row"><td colspan="5">Wallets</td></tr>
+<tr data-controller="Wallets"><td><span class="verb post">POST</span></td><td><code>/api/Wallets/{id:int}</code></td><td>CreateWallet</td><td class="params">int id</td><td><button class="copy-btn" type="button" data-copy="CreateWallet">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb patch">PATCH</span></td><td><code>/api/Wallets/Activate/{id}</code></td><td>ActivateWallet</td><td class="params">[FromQuery] int WalletId, int id</td><td><button class="copy-btn" type="button" data-copy="ActivateWallet">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb patch">PATCH</span></td><td><code>/api/Wallets/DeActivate/{id}</code></td><td>DeActivateWallet</td><td class="params">[FromQuery] int WalletId, int id</td><td><button class="copy-btn" type="button" data-copy="DeActivateWallet">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb get">GET</span></td><td><code>/api/Wallets/{walletId:int}/user/{userId:int}</code></td><td>GetWalletById</td><td class="params">int walletId, int userId</td><td><button class="copy-btn" type="button" data-copy="GetWalletById">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb get">GET</span></td><td><code>/api/Wallets/{id}</code></td><td>GetWalletByIdLegacy</td><td class="params">[FromQuery] int WalletId, int id</td><td><button class="copy-btn" type="button" data-copy="GetWalletByIdLegacy">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb get">GET</span></td><td><code>/api/Wallets/Admin</code></td><td>GetAllWallets</td><td class="params">[FromQuery] GetAllWalletsForAdminQuery query</td><td><button class="copy-btn" type="button" data-copy="GetAllWallets">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb patch">PATCH</span></td><td><code>/api/Wallets/admin/{walletId:int}/activate</code></td><td>ActivateWalletByAdmin</td><td class="params">int walletId, [FromQuery] int adminId</td><td><button class="copy-btn" type="button" data-copy="ActivateWalletByAdmin">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb patch">PATCH</span></td><td><code>/api/Wallets/admin/{walletId:int}/deactivate</code></td><td>DeactivateWalletByAdmin</td><td class="params">int walletId, [FromQuery] int adminId</td><td><button class="copy-btn" type="button" data-copy="DeactivateWalletByAdmin">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb post">POST</span></td><td><code>/api/Wallets/admin/{walletId:int}/deposit</code></td><td>DepositByAdmin</td><td class="params">int walletId, [FromBody] AdminWalletAdjustmentDto dto</td><td><button class="copy-btn" type="button" data-copy="DepositByAdmin">نسخ</button></td></tr>
+<tr data-controller="Wallets"><td><span class="verb post">POST</span></td><td><code>/api/Wallets/admin/{walletId:int}/withdraw</code></td><td>WithdrawByAdmin</td><td class="params">int walletId, [FromBody] AdminWalletAdjustmentDto dto</td><td><button class="copy-btn" type="button" data-copy="WithdrawByAdmin">نسخ</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>24.4 المسارات القديمة المدعومة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>المسار الأساسي</th><th>المسار القديم/المرادف</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        <tr><td><code>/api/CancelationReason</code></td><td><code>/api/CancellationReasons</code></td><td>الاسم الأساسي مشتق من اسم الـController، والمرادف الجميل مربوط أيضًا.</td></tr>
+        <tr><td><code>/api/Reviews</code></td><td><code>/api/Reviewes</code></td><td>المسار القديم محفوظ للتوافق.</td></tr>
+        <tr><td><code>/api/WalletTransaction</code></td><td><code>/api/WalletTransactions</code></td><td>الاسم الأساسي مفرد، والمرادف الجمع مربوط بنفس الإجراءات.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">وجود مسار قديم لا يعني أن سلوكه مختلف؛ هو نفس الإجراء ونفس الـHandler.</p>
+
+  <h3>24.5 الترقيم والاستجابة</h3>
+  <ul>
+    <li>القوائم الإدارية تستخدم <code>PagedResult</code> مع <code>Items</code>، <code>PageNumber</code>، <code>PageSize</code>، <code>TotalCount</code>، وعدد الصفحات.</li>
+    <li>الرسائل: افتراضي 50، حد أقصى 100.</li>
+    <li>الدفعات والمحافظ والطلبات: افتراضي 10، مع تحقق على الحد الأقصى في الـValidators.</li>
+    <li>معظم عمليات الإنشاء تُرجع <code>201 Created</code> مع <code>{ id, message }</code>، وبعضها <code>200 OK</code> حسب الـController.</li>
+    <li>عمليات التحديث غالبًا <code>204 NoContent</code> أو <code>200</code> مع رسالة عربية.</li>
+    <li>عمليات القراءة تُرجع DTO وليس الكيان مباشرة.</li>
+  </ul>
+
+  <div class="callout info">
+    <b>كيف تستخدم الجدول؟</b>
+    استخدم مربع البحث لتصفية مسار معين، أو ابحث باسم الإجراء. عند وجود مسار قديم في الواجهة، تحقق من قسم «المسارات القديمة» قبل تعديل الواجهة.
+  </div>
+</section>
+
+<section id="s25">
+  <h2 class="sec"><span class="num">25</span> سيناريوهات شاملة خطوة بخطوة</h2>
+
+  <h3>25.1 سيناريو الدفع النقدي الكامل</h3>
+  <div class="steps">
+    <div class="step"><b>تسجيل عميل.</b> إرسال OTP لغرض Registration، ثم إنشاء العميل بالبيانات والعنوان الاختياري. تُنشأ محفظة فارغة.</div>
+    <div class="step"><b>إنشاء طلب.</b> التصنيف نشط، العنوان يخص العميل، وقت الزيارة مستقبلي. الطلب Pending.</div>
+    <div class="step"><b>عروض المزوّدين.</b> كل مزوّد متحقق ومتاح ويملك التصنيف ينشئ عرضًا صالحًا يومين.</div>
+    <div class="step"><b>قبول العرض.</b> الطلب OfferAccepted، AgreedAmount = Labor + Material، بقية العروض Rejected.</div>
+    <div class="step"><b>إنشاء دفعة نقدية.</b> <code>POST /api/Payments</code> بالنوع OrderPayment والطريقة Cash. يُصدر كود ويُرسل إشعار. الدفعة Pending.</div>
+    <div class="step"><b>بدء العمل.</b> المزوّد ينفذ InProgress تلقائيًا من العرض المقبول.</div>
+    <div class="step"><b>إكمال العمل.</b> المزوّد ينفذ Complete. لا يوجد تعديل Pending. الطلب Completed.</div>
+    <div class="step"><b>تأكيد العميل للدفع.</b> يرسل الكود إلى نقطة التأكيد. الدفعة Success، وتسوّى فورًا: OrderEarning ثم PlatformCommission.</div>
+    <div class="step"><b>التقييم.</b> العميل والمزوّد يقيّمان بعضهما، تقييم واحد لكل منهما، وتعديل واحد خلال 48 ساعة.</div>
+  </div>
+
+  <h3>25.2 سيناريو البطاقة مع Stripe</h3>
+  <ol>
+    <li>إنشاء دفعة OrderPayment بطريقة CreditCard. تبقى Pending.</li>
+    <li>استدعاء <code>POST /api/Payments/{id}/stripe/intent</code>. تُنشأ PaymentIntent ويُحفظ <code>ExternalPaymentId</code>.</li>
+    <li>الواجهة تكمل الدفع لدى Stripe.</li>
+    <li>Stripe يرسل <code>payment_intent.succeeded</code>. يتحقق النظام من التوقيع والمبلغ، يحوّل الدفعة Success، ويسوّي الطلب.</li>
+    <li>إذا فشل الدفع يرسل <code>payment_intent.payment_failed</code>، فتصبح الدفعة Failed.</li>
+    <li>إذا لم يصل أي حدث، يغلق <code>PendingPaymentExpiryService</code> الدفعة بعد 30 دقيقة (افتراضيًا) ويحاول إلغاء PaymentIntent.</li>
+    <li>إذا وصل نجاح بعد الإغلاق والطلب ملغى، يُسترد تلقائيًا. وإذا كان الطلب قائمًا، تُنقذ الدفعة وتُسوّى.</li>
+  </ol>
+
+  <h3>25.3 سيناريو الدفع من المحفظة</h3>
+  <ol>
+    <li>العميل لديه محفظة نشطة ورصيد كافٍ.</li>
+    <li>إنشاء دفعة OrderPayment بطريقة Wallet.</li>
+    <li>يُخصم المبلغ فورًا بحركة OrderPayment.</li>
+    <li>تُعلّم الدفعة Success بمرجع داخلي.</li>
+    <li>تُسوّى الدفعة: يُضاف كامل المبلغ لمحفظة المزوّد، ثم تُخصم العمولة.</li>
+    <li>لا يوجد Webhook ولا انتظار.</li>
+  </ol>
+
+  <h3>25.4 سيناريو شحن المحفظة</h3>
+  <ol>
+    <li>إنشاء دفعة WalletTopUp بطريقة CreditCard (أو Fawry/VodafoneCash).</li>
+    <li>دفعة البطاقة تبقى Pending، وتُنشأ PaymentIntent.</li>
+    <li>عند Success: تُضاف القيمة للمحفظة بحركة Deposit، وتصبح الدفعة Success.</li>
+    <li>عند Refund خارجي: تُخصم القيمة بحركة TopUpReversal، وقد يصبح الرصيد سالبًا.</li>
+    <li>لا تُسوّى دفعة الشحن ولا تُنشئ أرباحًا لمزوّد.</li>
+  </ol>
+
+  <h3>25.5 سيناريو إلغاء مزوّد بعد الدفع</h3>
+  <ol>
+    <li>الطلب InProgress ودفعته Success ومسوّاة.</li>
+    <li>المزوّد يلغي بسبب. الكيان يسمح لأن الحالة OfferAccepted/InProgress.</li>
+    <li>يُستدعى استرداد كل المدفوعات. الدفعة الناجحة تُعكس تسويتها ويُعاد المبلغ للعميل.</li>
+    <li>تُضاف حركة OrderEarningReversal وPlatformCommissionReversal.</li>
+    <li>يُضاف AuditLog للاسترداد.</li>
+    <li>حدث الإلغاء يُطبق غرامة المزوّد لاحقًا عبر Outbox. القيمة الحالية 0، لذا لا خصم مالي، لكن يُسجّل Audit.</li>
+    <li>يُرسل إشعار للعميل.</li>
+  </ol>
+
+  <h3>25.6 سيناريو نزاع نقدي</h3>
+  <ol>
+    <li>دفعة نقدية Pending، والعميل يرى الكود.</li>
+    <li>ينشأ نزاع بوجود سبب. الحالة Disputed ويُمسح الكود.</li>
+    <li>الإدارة تراجع. الموافقة → Success + تسوية. الرفض → Failed بلا تسوية.</li>
+    <li>إذا أُلغي الطلب والنزاع قائم، يُحل بالرفض ويصبح Failed.</li>
+  </ol>
+
+  <h3>25.7 سيناريو تعديل السعر</h3>
+  <ol>
+    <li>الطلب OfferAccepted أو InProgress.</li>
+    <li>أحد الطرفين يطلب تعديلًا بسبب ومبلغ جديد. لا يوجد تعديل Pending سابق.</li>
+    <li>الطرف الآخر يوافق أو يرفض.</li>
+    <li>الموافقة تغيّر AgreedAmount فقط، والرفض يتركه كما هو.</li>
+    <li>إذا كانت هناك دفعة سابقة، لا تُعدّل تلقائيًا. يجب معالجة الفرق ماليًا بشكل منفصل وفق سياسة التشغيل.</li>
+  </ol>
+</section>
+
+<section id="s26">
+  <h2 class="sec"><span class="num">26</span> الاختبارات والتحقق</h2>
+
+  <h3>26.1 حالة البناء والاختبارات</h3>
+  <div class="grid-3">
+    <div class="kpi"><b>0</b><span>أخطاء بناء في Release</span></div>
+    <div class="kpi"><b>14</b><span>تحذيرات بناء (حزم/تحليلات)</span></div>
+    <div class="kpi"><b>102 / 102</b><span>اختبار ناجح</span></div>
+  </div>
+
+  <h3>26.2 ما الذي تغطيه الاختبارات؟</h3>
+  <ul>
+    <li>تدفقات إنشاء الدفع والنجاح والفشل والاسترداد.</li>
+    <li>منع الدفع المزدوج والاسترداد المزدوج.</li>
+    <li>لقطة العمولة وعكس التسوية.</li>
+    <li>الدفع النقدي وOTP التأكيد والنزاعات.</li>
+    <li>إغلاق الدفعات المعلقة.</li>
+    <li>تسوية المحفظة المجمّدة/السالبة.</li>
+    <li>تقييمات ورسائل وOutbox.</li>
+    <li>فلاتر الإدارة والتاريخ الشامل.</li>
+  </ul>
+
+  <h3>26.3 أوامر التحقق</h3>
+  <pre><code>dotnet build -c Release
+dotnet test -c Release --no-build</code></pre>
+
+  <h3>26.4 ما لا يمكن اختباره في هذه البيئة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>العنصر</th><th>السبب</th><th>البديل</th></tr></thead>
+      <tbody>
+        <tr><td>Stripe PaymentIntent/Refund حقيقي</td><td>المفاتيح فارغة ولا يجوز استخدام مفاتيح حقيقية.</td><td>Fake gateway في الاختبارات.</td></tr>
+        <tr><td>SMS حقيقي</td><td>لا Twilio ولا Webhook مهيأ.</td><td>FakeSmsSender أو LoggingFallback في Development.</td></tr>
+        <tr><td>Migrate/Deploy على قاعدة إنتاج</td><td>لا توجد قاعدة إنتاج مصرح بها.</td><td>مراجعة Migration ونسخة احتياطية قبل التطبيق.</td></tr>
+        <tr><td>اختبار تعدد النسخ مع OTP</td><td>OTP في IMemoryCache لكل نسخة.</td><td>Cache مشترك قبل التوسع الأفقي.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout success">
+    <b>الخلاصة</b>
+    الاختبارات الحالية تغطي المسارات الأساسية والمالية، لكنها لا تعوض اختبار تكامل حقيقي مع Stripe/SMS أو اختبار Migration على نسخة من قاعدة الإنتاج.
+  </div>
+</section>
+
+<section id="s27">
+  <h2 class="sec"><span class="num">27</span> القيود والديون التقنية الحالية</h2>
+  <p class="lead">هذه ليست قائمة أمنية؛ هي قيود وظيفية/تشغيلية ظهرت من قراءة الكود الحالي. بعضها مقصود، وبعضها يحتاج قرار عمل قبل التوسع.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>القيد</th><th>الأثر</th><th>الأولوية المقترحة</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Migration <code>FinancialIntegrityFixes</code> غير مطبقة.</td><td>لا توجد أعمدة Snapshot ولا فهرس العروض المحدث؛ الاسترداد قد يستخدم النسبة الحالية للدفعات القديمة.</td><td><span class="tag tag-red">قبل التشغيل</span></td></tr>
+        <tr><td>2</td><td>الدفع النقدي الناجح لا يُسترد تلقائيًا من مسار الإلغاء.</td><td>إلغاء طلب مدفوع نقدًا قد يفشل بسبب الحاجة إلى تأكيد يدوي ومرجع خارجي.</td><td><span class="tag tag-red">عالية</span></td></tr>
+        <tr><td>3</td><td>تعديل الطلب بعد الدفع لا يعدّل الدفعة/التسوية.</td><td>قد يكون المدفوع أقل أو أكثر من AgreedAmount النهائي.</td><td><span class="tag tag-red">عالية</span></td></tr>
+        <tr><td>4</td><td>إكمال الطلب لا يشترط دفعًا ناجحًا.</td><td>يمكن إكمال طلب ودفعته Pending/Failed ثم لا تُحصّل أبدًا.</td><td><span class="tag tag-amber">متوسطة</span></td></tr>
+        <tr><td>5</td><td>OTP في الذاكرة.</td><td>يُفقد عند إعادة التشغيل، ويفشل مع أكثر من نسخة بدون Cache مشترك.</td><td><span class="tag tag-amber">متوسطة</span></td></tr>
+        <tr><td>6</td><td>لا يوجد استرداد جزئي.</td><td>الاسترداد يعكس كامل الدفعة؛ لا يمكن استرداد فرق فقط.</td><td><span class="tag tag-amber">متوسطة</span></td></tr>
+        <tr><td>7</td><td>Fawry/VodafoneCash بلا تكامل بوابة مخصص.</td><td>تبقى Pending حتى تأكيد خارجي؛ لا توجد نقطة تأكيد مخصصة لهما.</td><td><span class="tag tag-amber">متوسطة</span></td></tr>
+        <tr><td>8</td><td>الدفعات القديمة قد تفتقد Snapshot.</td><td>الاسترداد يستخدم النسبة الحالية، وقد يختلف عن النسبة الأصلية.</td><td><span class="tag tag-amber">متوسطة</span></td></tr>
+        <tr><td>9</td><td>إنشاء الطلب لا يفحص <code>User.IsActive</code>.</td><td>حساب عميل مجمّد قد ينشئ طلبًا إذا وصل للـHandler.</td><td><span class="tag tag-amber">متوسطة</span></td></tr>
+        <tr><td>10</td><td>إنشاء عنوان افتراضي جديد لا يزيل الافتراضي القديم تلقائيًا.</td><td>قد يوجد أكثر من عنوان بـIsDefault=true منطقيًا حتى تُستخدم نقطة set-default.</td><td><span class="tag tag-gray">منخفضة</span></td></tr>
+        <tr><td>11</td><td>الـNotification Outbox يُحفظ أحيانًا في حفظ مستقل.</td><td>قد يُحفظ إشعار قبل اكتمال التغيير الأساسي في مسار معين، أو يفشل الطلب بسبب فشل الإدراج.</td><td><span class="tag tag-gray">منخفضة</span></td></tr>
+        <tr><td>12</td><td>لا توجد نقطة إعادة معالجة Dead Letter.</td><td>تحتاج تدخلًا مباشرًا على قاعدة البيانات.</td><td><span class="tag tag-gray">منخفضة</span></td></tr>
+        <tr><td>13</td><td>نافذة عدم اتساق Stripe→DB عند الاسترداد.</td><td>نجاح Stripe ثم فشل الحفظ يترك الدفعة Success مع مال مسترد خارجيًا.</td><td><span class="tag tag-amber">متوسطة</span></td></tr>
+        <tr><td>14</td><td>لا توجد مراجعة أمنية في هذا المستند.</td><td>المصادقة/التفويض/الملكية/Secrets/الحدود خارج النطاق المتفق عليه.</td><td><span class="tag tag-gray">خارج النطاق</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="s28">
+  <h2 class="sec"><span class="num">28</span> قائمة تشغيل النشر والتشغيل</h2>
+
+  <h3>28.1 قبل النشر</h3>
+  <ol>
+    <li>خذ نسخة احتياطية كاملة من قاعدة البيانات الحالية.</li>
+    <li>راجع الـMigration المعلقة، وخصوصًا <code>20261112170625_FinancialIntegrityFixes</code>.</li>
+    <li>نفّذ <code>dotnet build -c Release</code> و<code>dotnet test -c Release</code>.</li>
+    <li>طبّق الـMigration على نسخة اختبار أولًا، ثم الإنتاج بعد التحقق.</li>
+    <li>هيّئ Stripe keys وWebhook secret في بيئة آمنة، وفعّل Webhook على الأحداث المطلوبة.</li>
+    <li>هيّئ مزوّد الإشعارات الحقيقي، أو اضبط <code>AllowLogProviderInProduction</code> مؤقتًا مع وعي بالمخاطر.</li>
+    <li>اضبط <code>Payments:ExpirePendingPayments</code> والمدة والفاصل حسب سياسة العمل.</li>
+    <li>تأكد من أن <code>Database:ApplyMigrationsOnStartup=false</code> في الإنتاج إن كانت الـMigrations تُطبق يدويًا.</li>
+  </ol>
+
+  <h3>28.2 بعد النشر</h3>
+  <ol>
+    <li>تحقق من <code>/health/live</code> و<code>/health/ready</code>.</li>
+    <li>افتح <code>/swagger</code> في بيئة Development/Staging فقط.</li>
+    <li>أنشئ عميلًا تجريبيًا وتحقق من OTP (أو اللوج في Development).</li>
+    <li>أنشئ طلبًا تجريبيًا وعرضًا واقبل العرض.</li>
+    <li>نفّذ دفعة نقدية صغيرة، أكّد الكود، وتحقق من ظهور OrderEarning وPlatformCommission في محفظة المزوّد.</li>
+    <li>نفّذ استردادًا تجريبيًا (بمفاتيح اختبار Stripe) وتحقق من OrderEarningReversal وRefund.</li>
+    <li>افتح تقرير المطابقة وتحقق من الأرقام.</li>
+    <li>تحقق من وصول إشعار تجريبي وعدم وجود Dead Letters جديدة.</li>
+  </ol>
+
+  <h3>28.3 المراقبة التشغيلية</h3>
+  <ul>
+    <li>عدد الدفعات Pending الأقدم من 30 دقيقة.</li>
+    <li>عدد الدفعات Disputed المفتوحة.</li>
+    <li>عدد رسائل Outbox Dead Letter وNotification Dead Letter.</li>
+    <li>فرق بين مجموع دفعات Success ومجموع WalletTransactions المتوقعة.</li>
+    <li>رصيد المزوّدين السالب غير المبرر.</li>
+    <li>أخطاء Stripe 503 وتكرار Webhook.</li>
+    <li>أخطاء OTP وارتفاع محاولات التحقق.</li>
+  </ul>
+
+  <div class="callout warning">
+    <b>قاعدة ذهبية</b>
+    أي تغيير يدوي في رصيد محفظة يجب أن يُسجّل كـ<code>WalletTransaction</code>، وإلا ستفقد المطابقة قدرتها على تفسير الرصيد. وأي استرداد خارجي يجب أن يحمل مرجعًا موثقًا.
+  </div>
+</section>
+
+<section id="s29">
+  <h2 class="sec"><span class="num">29</span> الملاحق: الأكواد والمسارات القديمة</h2>
+
+  <h3>29.1 أكواد خطأ شائعة</h3>
+  <div class="two-col-list">
+    <ul class="tight">
+      <li><code>VALIDATION_FAILED</code></li>
+      <li><code>BAD_REQUEST</code></li>
+      <li><code>NOT_FOUND</code></li>
+      <li><code>CONFLICT</code></li>
+      <li><code>FORBIDDEN</code></li>
+      <li><code>DOMAIN_ERROR</code></li>
+      <li><code>CONCURRENCY_CONFLICT</code></li>
+      <li><code>UNIQUE_CONSTRAINT</code></li>
+      <li><code>DATABASE_ERROR</code></li>
+      <li><code>EXTERNAL_SERVICE_UNAVAILABLE</code></li>
+      <li><code>UNHANDLED_ERROR</code></li>
+      <li><code>METHOD_NOT_ALLOWED</code></li>
+      <li><code>UNSUPPORTED_MEDIA_TYPE</code></li>
+      <li><code>AUTH_PHONE_ALREADY_EXISTS</code></li>
+      <li><code>AUTH_EMAIL_ALREADY_EXISTS</code></li>
+      <li><code>AUTH_PHONE_OR_EMAIL_ALREADY_EXISTS</code></li>
+      <li><code>ORDER_PAYMENT_REFUNDED</code></li>
+      <li><code>REFUND_REQUIRES_MANUAL_CONFIRMATION</code></li>
+      <li><code>REFUND_REFERENCE_REQUIRED</code></li>
+      <li><code>SUBSCRIPTION_NOT_AVAILABLE</code></li>
+      <li><code>USE_ADMIN_WALLET_ADJUSTMENT</code></li>
+      <li><code>WALLET_TRANSACTION_TYPE_NOT_ALLOWED</code></li>
+      <li><code>ORDER_CATEGORY_NOT_FOUND</code></li>
+      <li><code>ORDER_CATEGORY_INACTIVE</code></li>
+      <li><code>ORDER_ADDRESS_NOT_FOUND</code></li>
+      <li><code>ORDER_ADDRESS_NOT_OWNED</code></li>
+      <li><code>ORDER_VISITING_TIME_INVALID</code></li>
+    </ul>
+  </div>
+
+  <h3>29.2 أنواع حركات المحفظة</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>القيمة</th><th>الاسم</th><th>ملاحظة</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>Deposit</code></td><td>شحن/إيداع.</td></tr>
+        <tr><td>2</td><td><code>Withdrawal</code></td><td>سحب/دفع.</td></tr>
+        <tr><td>3</td><td><code>OrderPayment</code></td><td>دفع طلب من المحفظة.</td></tr>
+        <tr><td>4</td><td><code>OrderEarning</code></td><td>ربح المزوّد الإجمالي عند التسوية.</td></tr>
+        <tr><td>5</td><td><code>PlatformCommission</code></td><td>عمولة المنصة.</td></tr>
+        <tr><td>6</td><td><code>Refund</code></td><td>إعادة مبلغ للعميل.</td></tr>
+        <tr><td>7</td><td><code>AdminAdjustment</code></td><td>تعديل إداري.</td></tr>
+        <tr><td>8</td><td><code>ProviderPenalty</code></td><td>غرامة مزوّد.</td></tr>
+        <tr><td>9</td><td><code>OrderEarningReversal</code></td><td>عكس ربح المزوّد.</td></tr>
+        <tr><td>10</td><td><code>PlatformCommissionReversal</code></td><td>عكس العمولة محاسبيًا.</td></tr>
+        <tr><td>11</td><td><code>TopUpReversal</code></td><td>عكس شحن المحفظة.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>29.3 حالات الدفع والطلب</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>الدفع</h4>
+      <p class="small">Pending = 1 · Success = 2 · Failed = 3 · Refunded = 4 · Disputed = 5</p>
+      <p class="small">الدفعة الناجحة والمسوّاة تحمل <code>SettledAt</code> وSnapshot العمولة. المستردة تحمل <code>RefundedAt</code> و<code>ExternalRefundId</code> عند الحاجة.</p>
+    </div>
+    <div class="card">
+      <h4>الطلب</h4>
+      <p class="small">Pending = 1 · OfferAccepted = 2 · InProgress = 3 · Completed = 4 · Cancelled = 5</p>
+      <p class="small">الطلب المخزن يحمل <code>RowVersion</code>، و<code>AgreedAmount</code> لا يُضبط إلا عند القبول أو الموافقة على تعديل.</p>
+    </div>
+  </div>
+
+  <h3>29.4 خريطة سريعة للملفات</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الموضوع</th><th>الملف/المجلد</th></tr></thead>
+      <tbody>
+        <tr><td>التسوية والعكس</td><td><code>src/Core/Application/Common/Services/OrderSettlementService.cs</code></td></tr>
+        <tr><td>الاسترداد</td><td><code>src/Core/Application/Common/Services/OrderRefundService.cs</code></td></tr>
+        <tr><td>إنشاء الدفع</td><td><code>src/Core/Application/Features/Payments/Commands/CreatePayment/CreatePaymentCommandHandler.cs</code></td></tr>
+        <tr><td>Webhook</td><td><code>src/Core/Application/Features/Payments/Commands/HandleExternalPaymentWebhook/</code></td></tr>
+        <tr><td>الكيانات</td><td><code>src/Core/Domain/Entities/</code></td></tr>
+        <tr><td>الـControllers</td><td><code>src/Presentation/API/Controllers/</code></td></tr>
+        <tr><td>الخلفيات</td><td><code>src/Presentation/API/Services/</code></td></tr>
+        <tr><td>EF والإعدادات</td><td><code>src/Infrastructure/Persistence/</code></td></tr>
+        <tr><td>الـMigration المالية</td><td><code>src/Infrastructure/Persistence/Migrations/20261112170625_FinancialIntegrityFixes.cs</code></td></tr>
+        <tr><td>الإعدادات</td><td><code>src/Presentation/API/appsettings.json</code> و<code>appsettings.Development.json</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>29.5 مصطلحات</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>التسوية (Settlement)</h4>
+      <p class="small">تحويل دفعة ناجحة إلى رصيد للمزوّد وعمولة للمنصة، مع تثبيت Snapshot.</p>
+    </div>
+    <div class="card">
+      <h4>العكس (Reversal)</h4>
+      <p class="small">إلغاء أثر التسوية عند الاسترداد، دون حذف السجلات الأصلية.</p>
+    </div>
+    <div class="card">
+      <h4>اللقطة (Snapshot)</h4>
+      <p class="small">قيم العمولة ومستحق المزوّد وقت التسوية، تستخدم لاحقًا عند الاسترداد.</p>
+    </div>
+    <div class="card">
+      <h4>Outbox</h4>
+      <p class="small">جدول أحداث/إشعارات يُحفظ مع التغيير ثم يُعالج في الخلفية لضمان عدم الفقدان.</p>
+    </div>
+    <div class="card">
+      <h4>Idempotency</h4>
+      <p class="small">تكرار نفس الطلب لا ينشئ سجلًا ماليًا ثانيًا؛ يُعاد نفس السجل/النتيجة.</p>
+    </div>
+    <div class="card">
+      <h4>Soft Delete</h4>
+      <p class="small">حذف منطقي عبر <code>IsDeleted</code>، مع إمكانية الاستعادة والعرض الإداري.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <p><b>Sanaee Delivery — Backend &amp; Business Logic Documentation</b> · نسخة 1.0 · 12 نوفمبر 2026</p>
+  <p>هذه الوثيقة مولّدة من الكود الفعلي في المستودع المحلي. عند تغيير قواعد العمل أو الـMigrations أو الإعدادات، يجب تحديثها مع الكود. لا تحتوي الوثيقة على مفاتيح سرية أو بيانات اعتماد.</p>
+</footer>
+
+</div>
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var text = btn.getAttribute('data-copy') || '';
+      if (!text) return;
+      var done = function(){ btn.textContent='تم'; setTimeout(function(){btn.textContent='نسخ';}, 1200); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function(){});
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch(e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  });
+
+  var search = document.getElementById('routeSearch');
+  var table = document.getElementById('routesTable');
+  if (search && table) {
+    var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+    search.addEventListener('input', function(){
+      var q = search.value.trim().toLowerCase();
+      rows.forEach(function(row){
+        if (row.classList.contains('group-row')) { row.style.display = q ? 'none' : ''; return; }
+        row.style.display = !q || row.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

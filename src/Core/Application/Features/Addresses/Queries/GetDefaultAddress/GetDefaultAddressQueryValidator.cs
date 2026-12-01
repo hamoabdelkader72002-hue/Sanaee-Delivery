@@ -1,16 +1,13 @@
-﻿
-
-using Core.Application.Features.Addresses.Queries.GetDefaultAddress;
 using FluentValidation;
 
-namespace Core.Application.Features.Addresses.Queries.GetUserAddresses
+namespace Core.Application.Features.Addresses.Queries.GetDefaultAddress
 {
-    public class GetDefaultAddressQueryValidator : AbstractValidator<GetUserAddressesQuery>
+    public class GetDefaultAddressQueryValidator : AbstractValidator<GetDefaultAddressQuery>
     {
         public GetDefaultAddressQueryValidator()
         {
             RuleFor(p => p.UserId)
-                .GreaterThan(0).WithMessage("User Id must be greater than 0.");
+                .GreaterThan(0).WithMessage("معرّف المستخدم يجب أن يكون أكبر من صفر.");
         }
     }
 }

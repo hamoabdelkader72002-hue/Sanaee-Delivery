@@ -1,4 +1,4 @@
-﻿
+
 using FluentValidation;
 
 namespace Core.Application.Features.Categories.Commands.UpdateCategory
@@ -8,10 +8,10 @@ namespace Core.Application.Features.Categories.Commands.UpdateCategory
         public UpdateCategoryCommandValidator()
         {
             RuleFor(c => c.dto.Name)
-                .MaximumLength(100).WithMessage("The length exceeds the limit!");
+                .MaximumLength(100).WithMessage("الطول تجاوز الحد المسموح.");
 
             RuleFor(c => c.dto.Description)
-                .MaximumLength(500).WithMessage("The length exceeds the limit!");
+                .MaximumLength(500).WithMessage("الطول تجاوز الحد المسموح.");
         }
     }
 }

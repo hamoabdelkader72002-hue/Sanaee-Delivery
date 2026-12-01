@@ -10,4 +10,7 @@
   <Folder Name="/src/Presentation/">
     <Project Path="src/Presentation/API/API.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sanaee.Delivery.UnitTests/Sanaee.Delivery.UnitTests.csproj" />
+  </Folder>
 </Solution>

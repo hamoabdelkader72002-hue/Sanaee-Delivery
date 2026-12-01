@@ -16,6 +16,11 @@ namespace Persistence.Config
                        .ValueGeneratedOnAdd();
 
                 builder.Property(o => o.ProblemDescription).HasMaxLength(1000).IsRequired();
+                builder.Property(o => o.AgreedAmount).HasColumnType("decimal(18,2)");
+
+                // SQL Server يحدّث هذا العمود تلقائيًا عند أي تعديل على الطلب.
+                builder.Property(o => o.RowVersion)
+                       .IsRowVersion();
 
                 builder.HasOne(o => o.User)
                        .WithMany(u => u.Orders)
@@ -36,6 +41,9 @@ namespace Persistence.Config
                        .WithMany()
                        .HasForeignKey(o => o.AcceptedOfferId)
                        .OnDelete(DeleteBehavior.Restrict);
+
+                builder.HasIndex(o => new { o.Status, o.CreatedAt })
+                       .HasDatabaseName("IX_Orders_Status_CreatedAt");
             }
         }
     }

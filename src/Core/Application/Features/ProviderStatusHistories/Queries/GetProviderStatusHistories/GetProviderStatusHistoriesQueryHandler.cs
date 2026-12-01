@@ -1,4 +1,4 @@
-﻿
+
 
 using Core.Application.Features.ProviderStatusHistories.Dto;
 using Core.Application.Common.Contracts.Persistence;
@@ -16,8 +16,7 @@ namespace Core.Application.Features.ProviderStatusHistories.Queries.GetProviderS
         public async Task<IReadOnlyList<GetProviderStatusHistoriesDto>> Handle(GetProviderStatusHistoriesQuery request, CancellationToken cts)
         {
             var histories = await unitOfWork.Repository<ProviderStatusHistory>()
-                                            .GetQueryable()
-                                            .AsNoTracking()
+                                            .GetQueryableAsNoTracking()
                                             .ProjectTo<GetProviderStatusHistoriesDto>(mapper.ConfigurationProvider)
                                             .Where(h => h.ProviderId == request.ProviderId)
                                             .ToListAsync(cts);

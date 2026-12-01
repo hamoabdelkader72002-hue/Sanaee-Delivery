@@ -1,4 +1,4 @@
-﻿
+
 using FluentValidation;
 
 namespace Core.Application.Features.ProviderStatusHistories.Queries.GetProviderStatusHistories
@@ -8,7 +8,7 @@ namespace Core.Application.Features.ProviderStatusHistories.Queries.GetProviderS
         public GetProviderStatusHistoriesQueryValidator()
         {
             RuleFor(psh => psh.ProviderId)
-                .NotEmpty().WithMessage("Provider Id is required!");
+                .NotEmpty().WithMessage("معرّف المزوّد مطلوب.");
         }
     }
 }

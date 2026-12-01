@@ -11,5 +11,8 @@ namespace Core.Application.Common.Contracts.Persistence
         public void Update(T entity);
         public void Delete(T entity);
         public IQueryable<T> GetQueryable();
+        public IQueryable<T> GetQueryableAsNoTracking();
+        public IQueryable<T> GetQueryableAsNoTrackingSplitQuery();
+        public IQueryable<T> GetQueryableAsSplitQuery();
     }
 }

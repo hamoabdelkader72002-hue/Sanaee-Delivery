@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>دورة حياة الدفع — Sanaee Delivery</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --panel2:#16213a; --line:#26344f;
+    --text:#e8eefc; --muted:#9fb0cc;
+    --brand:#4cc9f0; --brand2:#7b61ff;
+    --green:#2dd4a7; --amber:#f5b942; --red:#ff6b81; --pink:#f472b6;
+    --shadow:0 18px 50px rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:28px 18px 70px;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.75;color:var(--text);
+    background:radial-gradient(1100px 600px at 95% -10%,rgba(76,201,240,.16),transparent 60%),
+               radial-gradient(900px 500px at 0% 0%,rgba(123,97,255,.15),transparent 55%),
+               var(--bg);
+  }
+  .wrap{max-width:1240px;margin:0 auto}
+  header.hero{
+    background:linear-gradient(135deg,rgba(76,201,240,.14),rgba(123,97,255,.12));
+    border:1px solid var(--line);border-radius:24px;padding:30px 28px;box-shadow:var(--shadow);
+  }
+  .eyebrow{color:var(--brand);font-weight:700;letter-spacing:.4px;font-size:13px;margin-bottom:6px}
+  h1{margin:0 0 8px;font-size:34px;line-height:1.25}
+  .sub{color:var(--muted);margin:0;max-width:900px}
+  .pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .pill{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted)}
+  .pill b{color:var(--text)}
+  .toolbar{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);border-radius:12px;padding:9px 15px;cursor:pointer;font-family:inherit;font-size:14px;text-decoration:none;display:inline-block}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  section{margin-top:30px}
+  .section-title{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:22px}
+  .section-title .dot{width:10px;height:10px;border-radius:50%;background:var(--brand);box-shadow:0 0 18px var(--brand)}
+  .section-desc{color:var(--muted);margin:0 0 16px;font-size:14px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+  .panel h3{margin:0 0 8px;font-size:17px}
+  .panel p{margin:0;color:var(--muted);font-size:14px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px}
+  .card .k{font-size:13px;color:var(--muted)}
+  .card .v{font-size:26px;font-weight:800}
+  .c-brand .v{color:var(--brand)} .c-green .v{color:var(--green)} .c-amber .v{color:var(--amber)}
+  .c-red .v{color:var(--red)} .c-purple .v{color:var(--brand2)} .c-pink .v{color:var(--pink)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:10px 9px;border-bottom:1px solid rgba(38,52,79,.75);text-align:right;vertical-align:top}
+  th{color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  code,.mono{font-family:Consolas,"Courier New",monospace;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12.5px;color:#cfe8ff;direction:ltr;display:inline-block}
+  .tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:11px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03);white-space:nowrap}
+  .tag.green{color:var(--green);border-color:rgba(45,212,167,.35)} .tag.red{color:var(--red);border-color:rgba(255,107,129,.35)}
+  .tag.amber{color:var(--amber);border-color:rgba(245,185,66,.35)} .tag.brand{color:var(--brand);border-color:rgba(76,201,240,.35)}
+  .handler{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  .handler .name{font-weight:800;font-size:15px;color:var(--brand)}
+  .handler .role{color:var(--muted);font-size:13.5px;margin-top:4px}
+  .handler ul{margin:8px 16px 0 0;padding:0;color:var(--text);font-size:13px}
+  .handler li{margin:3px 0}
+  /* flows */
+  .flow{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:8px 0}
+  .fnode{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px}
+  .fnode b{color:var(--text)} .fnode span{color:var(--muted)}
+  .farrow{color:var(--brand);text-align:center;font-size:20px;line-height:1;margin:2px 0}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0}
+  .fbranch{border:1px dashed var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.02)}
+  .fbranch .h{font-weight:700;font-size:13px;margin-bottom:6px}
+  .ok{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}.warn{color:var(--amber);font-weight:700}.info{color:var(--brand);font-weight:700}
+  .steps{counter-reset:st;margin:0;padding:0;list-style:none}
+  .steps li{counter-increment:st;position:relative;padding:8px 42px 8px 10px;border-bottom:1px dashed rgba(38,52,79,.7);font-size:13.5px}
+  .steps li:before{content:counter(st);position:absolute;right:6px;top:8px;width:26px;height:26px;border-radius:50%;background:rgba(76,201,240,.14);border:1px solid rgba(76,201,240,.4);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+  .note{background:rgba(76,201,240,.06);border:1px solid rgba(76,201,240,.25);border-radius:16px;padding:14px 16px;color:var(--muted);font-size:13.5px}
+  .note b{color:var(--text)}
+  .warnbox{background:rgba(245,185,66,.07);border:1px solid rgba(245,185,66,.3);border-radius:16px;padding:14px 16px;color:var(--muted);font-size:13.5px}
+  .warnbox b{color:var(--text)}
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .toc a{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;text-decoration:none}
+  .toc a:hover{color:var(--brand);border-color:var(--brand)}
+  svg{max-width:100%;height:auto}
+  footer{margin-top:38px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:12px;text-align:center}
+  @media(max-width:980px){.g2,.g3,.g4{grid-template-columns:1fr}.frow{grid-template-columns:1fr}}
+  @media print{
+    body{background:#fff;color:#111;padding:0}
+    .hero,.panel,.card,.handler,.fnode,.fbranch{box-shadow:none;background:#fff;border-color:#ccc}
+    .btn,.toc{display:none}
+    .sub,.section-desc,.k,.muted,th,footer{color:#444}
+    .farrow{color:#555}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Sanaee Delivery · Payments Deep Dive</div>
+    <h1>دورة حياة الدفع والمعالجات (Handlers)</h1>
+    <p class="sub">
+      شرح تفصيلي لعملية الدفع في الباك اند: كل Handler ودوره، الخدمات المساندة، الحالات (Statuses)،
+      ومخططات تدفق لكل مسار يمكن أن يتحقق أثناء الدفع — بطاقة، محفظة، نقدي، فشل، نزاع، واسترداد.
+    </p>
+    <div class="pills">
+      <span class="pill">طريقة الدفع: <b>Cash · CreditCard · Wallet · Fawry · VodafoneCash</b></span>
+      <span class="pill">أنواع الدفع: <b>OrderPayment · WalletTopUp · SubscriptionFee</b></span>
+      <span class="pill">عمولة المنصة: <b>10%</b></span>
+      <span class="pill">OTP نقدي: <b>24 ساعة · 5 محاولات</b></span>
+      <span class="pill">Stripe: <b>Currency=egp · Multiplier=100</b></span>
+    </div>
+    <div class="toolbar">
+      <a class="btn" href="#handlers">المعالجات</a>
+      <a class="btn" href="#flows">مخططات التدفق</a>
+      <a class="btn" href="#endpoints">نقاط النهاية</a>
+      <a class="btn" href="#audit">سجل التدقيق</a>
+      <button class="btn" onclick="window.print()">طباعة / PDF</button>
+    </div>
+    <div class="toc">
+      <a href="#principles">المبادئ</a>
+      <a href="#states">الحالات</a>
+      <a href="#handlers">Handlers</a>
+      <a href="#services">الخدمات</a>
+      <a href="#flows">التدفقات</a>
+      <a href="#matrix">مصفوفة الطرق</a>
+      <a href="#endpoints">الـ API</a>
+      <a href="#audit">التدقيق</a>
+      <a href="#concurrency">التزامن</a>
+    </div>
+  </header>
+
+  <!-- ===================== PRINCIPLES ===================== -->
+  <section id="principles">
+    <div class="section-title"><span class="dot"></span> المبادئ الأساسية لمعمارية الدفع</div>
+    <p class="section-desc">هذه القواعد هي التي تفسّر لماذا توجد معالجات متعددة بدل مسار واحد فقط.</p>
+    <div class="grid g3">
+      <div class="panel">
+        <h3>1) العميل لا يؤكّد الدفع</h3>
+        <p>لا توجد نقطة نهاية تسمح للعميل بتأكيد نجاح دفعته مباشرة. البطاقة تُؤكَّد عبر <b>Stripe Webhook</b>، والدفع النقدي يُؤكَّد عبر <b>رمز التحصيل (Cash OTP)</b>، والمحفظة تُخصم داخليًا عند الإنشاء.</p>
+      </div>
+      <div class="panel">
+        <h3>2) Stripe Webhook هو مصدر الحقيقة</h3>
+        <p>لدفع البطاقة، لا يعتمد النظام على رجوع العميل من Stripe.js، بل على حدث الـ Webhook الموقّع. العميل يستلم <code>clientSecret</code> فقط لإكمال الدفع.</p>
+      </div>
+      <div class="panel">
+        <h3>3) المحفظة والنقد مسارات داخلية مستقلة</h3>
+        <p>دفع المحفظة يتم فورًا داخل العملية، والدفع النقدي يبقى <code>Pending</code> حتى إدخال الرمز الصحيح، ثم تتم التسوية للمزوّد.</p>
+      </div>
+      <div class="panel">
+        <h3>4) لا أكثر من دفعة مفتوحة لنفس الطلب</h3>
+        <p>يمنع النظام وجود دفعة لنفس الطلب بحالة <code>Pending/Success/Disputed</code>، ويوجد فهرس فريد مفلتر على مستوى قاعدة البيانات.</p>
+      </div>
+      <div class="panel">
+        <h3>5) Idempotency للدفعات الحساسة</h3>
+        <p>كل دفعة لها <code>IdempotencyKey</code> اختياري، وإجباري لـ <code>WalletTopUp</code>؛ إعادة الإرسال بنفس المفتاح تعيد نفس الدفعة بدل إنشاء تكرار.</p>
+      </div>
+      <div class="panel">
+        <h3>6) التسوية لمرة واحدة (Settlement Snapshot)</h3>
+        <p>عند أول تأكيد ناجح، تُسوّى أرباح المزوّد مرة واحدة، ويُحفظ Snapshot لنسبة/قيمة عمولة المنصة وحصة المزوّد لتستخدم لاحقًا في الاسترداد.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== STATES ===================== -->
+  <section id="states">
+    <div class="section-title"><span class="dot"></span> حالات الدفع (PaymentStatus)</div>
+    <p class="section-desc">القيمة العددية لكل حالة، ومعناها داخل النظام.</p>
+    <div class="grid g4">
+      <div class="card c-amber"><div class="k">Pending · 1</div><div class="v">معلّقة</div><p class="sub">الدفعة أُنشئت ولم تُؤكَّد بعد.</p></div>
+      <div class="card c-green"><div class="k">Success · 2</div><div class="v">ناجحة</div><p class="sub">تم التأكيد وتمت التسوية إن كانت دفعة طلب.</p></div>
+      <div class="card c-red"><div class="k">Failed · 3</div><div class="v">فاشلة</div><p class="sub">فشل أو انتهت صلاحيتها أو رُفض نزاعها.</p></div>
+      <div class="card c-purple"><div class="k">Refunded · 4</div><div class="v">مستردة</div><p class="sub">تم عكس التسوية وإرجاع المبلغ.</p></div>
+      <div class="card c-pink"><div class="k">Disputed · 5</div><div class="v">متنازع عليها</div><p class="sub">العميل يعترض على دفع نقدي، بانتظار قرار الإدارة.</p></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>مخطط انتقال الحالات</h3>
+      <p class="section-desc">المسارات الممكنة بين الحالات كما هي مطبّقة في كيان <code>Payment</code>.</p>
+      <svg viewBox="0 0 1080 380" role="img" aria-label="Payment state machine">
+        <defs>
+          <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <path d="M0,0 L9,3 L0,6 z" fill="#4cc9f0"/>
+          </marker>
+          <marker id="arg" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <path d="M0,0 L9,3 L0,6 z" fill="#2dd4a7"/>
+          </marker>
+          <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <path d="M0,0 L9,3 L0,6 z" fill="#ff6b81"/>
+          </marker>
+        </defs>
+        <rect x="20" y="150" width="170" height="70" rx="16" fill="#16213a" stroke="#f5b942" stroke-width="2"/>
+        <text x="105" y="182" fill="#f5b942" font-size="17" font-weight="800" text-anchor="middle">Pending</text>
+        <text x="105" y="203" fill="#9fb0cc" font-size="12" text-anchor="middle">1 · معلّقة</text>
+
+        <rect x="330" y="40" width="180" height="70" rx="16" fill="#16213a" stroke="#2dd4a7" stroke-width="2"/>
+        <text x="420" y="72" fill="#2dd4a7" font-size="17" font-weight="800" text-anchor="middle">Success</text>
+        <text x="420" y="93" fill="#9fb0cc" font-size="12" text-anchor="middle">2 · ناجحة + Settled</text>
+
+        <rect x="330" y="260" width="180" height="70" rx="16" fill="#16213a" stroke="#ff6b81" stroke-width="2"/>
+        <text x="420" y="292" fill="#ff6b81" font-size="17" font-weight="800" text-anchor="middle">Failed</text>
+        <text x="420" y="313" fill="#9fb0cc" font-size="12" text-anchor="middle">3 · فاشلة / منتهية</text>
+
+        <rect x="650" y="150" width="190" height="70" rx="16" fill="#16213a" stroke="#f472b6" stroke-width="2"/>
+        <text x="745" y="182" fill="#f472b6" font-size="17" font-weight="800" text-anchor="middle">Disputed</text>
+        <text x="745" y="203" fill="#9fb0cc" font-size="12" text-anchor="middle">5 · نزاع نقدي</text>
+
+        <rect x="920" y="40" width="150" height="70" rx="16" fill="#16213a" stroke="#7b61ff" stroke-width="2"/>
+        <text x="995" y="72" fill="#7b61ff" font-size="17" font-weight="800" text-anchor="middle">Refunded</text>
+        <text x="995" y="93" fill="#9fb0cc" font-size="12" text-anchor="middle">4 · مستردة</text>
+
+        <!-- pending -> success -->
+        <path d="M190 170 C250 120 270 90 325 80" fill="none" stroke="#2dd4a7" stroke-width="2.4" marker-end="url(#arg)"/>
+        <text x="248" y="120" fill="#2dd4a7" font-size="12" text-anchor="middle">بطاقة Webhook / محفظة / Cash OTP</text>
+
+        <!-- pending -> failed -->
+        <path d="M190 200 C250 250 270 285 325 293" fill="none" stroke="#ff6b81" stroke-width="2.4" marker-end="url(#arr)"/>
+        <text x="255" y="278" fill="#ff6b81" font-size="12" text-anchor="middle">فشل / انتهاء / إلغاء</text>
+
+        <!-- pending -> disputed -->
+        <path d="M190 185 C330 185 520 185 645 185" fill="none" stroke="#f472b6" stroke-width="2.4" marker-end="url(#ar)"/>
+        <text x="420" y="176" fill="#f472b6" font-size="12" text-anchor="middle">نزاع على دفع نقدي (Pending)</text>
+
+        <!-- disputed -> success -->
+        <path d="M840 170 C880 140 890 110 915 92" fill="none" stroke="#2dd4a7" stroke-width="2.4" marker-end="url(#arg)"/>
+        <text x="880" y="140" fill="#2dd4a7" font-size="11" text-anchor="middle">قبول النزاع</text>
+
+        <!-- disputed -> failed -->
+        <path d="M840 195 C880 230 890 265 915 282" fill="none" stroke="#ff6b81" stroke-width="2.4" marker-end="url(#arr)"/>
+        <text x="880" y="245" fill="#ff6b81" font-size="11" text-anchor="middle">رفض النزاع</text>
+
+        <!-- success -> refunded -->
+        <path d="M510 75 C650 60 800 60 918 72" fill="none" stroke="#7b61ff" stroke-width="2.4" marker-end="url(#ar)"/>
+        <text x="715" y="55" fill="#7b61ff" font-size="12" text-anchor="middle">Refund / Webhook refund</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ===================== HANDLERS ===================== -->
+  <section id="handlers">
+    <div class="section-title"><span class="dot"></span> المعالجات (Handlers) واحدًا واحدًا</div>
+    <p class="section-desc">كل Handler، ومتى يُستدعى، وما الذي يفعله فعليًا، وما يُسجّله في التدقيق.</p>
+
+    <div class="handler">
+      <div class="name">CreatePaymentCommandHandler</div>
+      <div class="role">إنشاء الدفعة وتحديد مصيرها الابتدائي حسب الطريقة والنوع.</div>
+      <ul>
+        <li>يتحقق من <b>IdempotencyKey</b>: لو موجودة سابقًا لنفس المستخدم يعيد نفس <code>PaymentId</code>.</li>
+        <li>لمعالجة <code>OrderPayment</code> يستخرج المبلغ من <code>Order.AgreedAmount</code> ويرفض الطلب الملغي أو الذي له دفعة مستردة أو دفعة مفتوحة.</li>
+        <li><b>Wallet:</b> يخصم من محفظة العميل فورًا، ويسجّل <code>WalletTransaction(OrderPayment)</code>، ثم <code>MarkAsSuccess</code> ثم تسوية فورية.</li>
+        <li><b>Cash:</b> يُصدر رمز تحقق <code>CashOtpCode</code> بصلاحية 24 ساعة، ويرسل إشعار Push بالرمز، ويبقى <code>Pending</code>.</li>
+        <li><b>CreditCard:</b> يبقى <code>Pending</code> بدون خصم، وبانتظار Stripe Intent + Webhook.</li>
+        <li>يُسجّل AuditLog بإجراء <code>PaymentCreated</code>، ويتعامل مع <code>DbUpdateConcurrencyException</code> و<code>DbUpdateException</code> بإرجاع 409 برسالة عربية.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">CreatePayment</span> <span class="tag">POST /api/Payments</span> <span class="tag green">Idempotent</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">CreateStripePaymentIntentCommandHandler</div>
+      <div class="role">تجهيز PaymentIntent لدفع البطاقة وإرجاع clientSecret للواجهة.</div>
+      <ul>
+        <li>يشترط أن الدفعة تخص نفس المستخدم، وأن الطريقة <code>CreditCard</code>، وأن الحالة <code>Pending</code>، وأن Stripe مدعوم.</li>
+        <li>إن وُجد <code>ExternalPaymentId</code> سابقًا يستدعي <code>GetPaymentIntentAsync</code> بدل إنشاء واحد جديد (إعادة استخدام آمنة).</li>
+        <li>إن لم يوجد، ينشئ Intent ويربطه بالدفعة عبر <code>AttachExternalPayment</code>.</li>
+        <li>يُرجع <code>StripePaymentIntentDto</code> ويحتوي PaymentIntentId و ClientSecret و PublishableKey والمبلغ والعملة.</li>
+        <li>لا يؤكّد الدفع؛ التأكيد الفعلي يأتي لاحقًا من الـ Webhook فقط.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">CreateStripeIntent</span> <span class="tag">POST /api/Payments/{paymentId}/stripe/intent</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">HandleExternalPaymentWebhookCommandHandler</div>
+      <div class="role">ترجمة أحداث Stripe الموقّعة إلى قرارات داخلية.</div>
+      <ul>
+        <li>يتجاهل أي حدث من نوع <code>Ignored</code>، ويتجاهل أي دفعة ليست <code>CreditCard</code>.</li>
+        <li>يبحث عن الدفعة بـ <code>PaymentIntentId</code> أولًا، ثم بـ <code>PaymentId</code> مع التحقق من تطابق <code>ExternalPaymentId</code>.</li>
+        <li><b>PaymentSucceeded:</b> يتحقق من المبلغ، ثم يرسل <code>MarkPaymentAsSuccessCommand</code> كإجراء نظامي، ويسمح بالتعافي من <code>Failed</code> عند الحاجة.</li>
+        <li><b>PaymentFailed:</b> يرسل <code>MarkPaymentAsFailedCommand</code> (مع <code>ExternalCancellationConfirmed=true</code>) فقط إذا كانت الحالة <code>Pending</code>.</li>
+        <li><b>PaymentRefunded:</b> يستدعي <code>OrderRefundService</code> لعكس التسوية، ويعالج ارتداد المحفظة أو استرداد البطاقة حسب النوع.</li>
+        <li>حالة خاصة: إذا نجح دفع بعد إلغاء الطلب، يُعيد المبلغ تلقائيًا للعميل.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">Webhook</span> <span class="tag">POST /api/Payments/webhook/stripe</span> <span class="tag green">Stripe source of truth</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">MarkPaymentAsSuccessCommandHandler</div>
+      <div class="role">تأكيد نجاح الدفعة وتسوية أرباح المزوّد (لدفعات الطلبات).</div>
+      <ul>
+        <li>إذا كانت الحالة <code>Success</code> بالفعل → ينتهي فورًا (Idempotent).</li>
+        <li>إذا كانت <code>Failed</code> وبدون <code>AllowFailedRecovery</code> → يرمي <code>BadRequestException</code>.</li>
+        <li>يرفض تأكيد دفع المحفظة لأنها تُخصم وتُنجح لحظيًا داخل CreatePayment.</li>
+        <li>إذا كانت <code>Disputed</code> → يستدعي <code>ResolveDispute(approve:true)</code> بدل MarkAsSuccess المباشر.</li>
+        <li>لـ <code>WalletTopUp</code> يُضيف المبلغ إلى المحفظة ويسجّل <code>WalletTransaction(Deposit)</code>.</li>
+        <li>لـ <code>OrderPayment</code> يستدعي <code>OrderSettlementService.SettleAsync</code> مرة واحدة.</li>
+        <li>يُسجّل AuditLog بإجراء <code>PaymentConfirmed</code>، ويعالج التزامن بإرجاع 409 أو اعتبار العملية ناجحة إذا كان السباق انتهى إلى Success.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">MarkSuccess</span> <span class="tag">PATCH /api/Payments/success</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">MarkPaymentAsFailedCommandHandler</div>
+      <div class="role">إفشال الدفعة وإلغاء PaymentIntent عند الحاجة.</div>
+      <ul>
+        <li>إذا كانت <code>Failed</code> بالفعل → ينتهي فورًا (Idempotent).</li>
+        <li>إذا كانت <code>Pending CreditCard</code> ولها <code>ExternalPaymentId</code> ولم يُؤكَّد الإلغاء الخارجي → يستدعي Stripe لإلغاء PaymentIntent قبل الإفشال.</li>
+        <li>إذا كانت <code>Disputed</code> → يستدعي <code>ResolveDispute(approve:false)</code>.</li>
+        <li>يُسجّل AuditLog بإجراء <code>PaymentFailed</code>.</li>
+        <li>يُستخدم أيضًا من خدمة انتهاء صلاحية الدفعات المعلّقة.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">MarkFailed</span> <span class="tag">PATCH /api/Payments/failed</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">ConfirmCashPaymentCommandHandler</div>
+      <div class="role">تأكيد التحصيل النقدي عبر رمز OTP من العميل.</div>
+      <ul>
+        <li>يشترط أن تكون الدفعة <code>Cash</code> و<code>OrderPayment</code>.</li>
+        <li>يستدعي <code>Payment.ConfirmCashPayment(code, now)</code> الذي يتحقق من: وجود الرمز، انتهاء الصلاحية، عدد المحاولات (5 كحد أقصى)، وتطابق الرمز.</li>
+        <li>عند خطأ في الرمز يزيد <code>CashOtpAttempts</code> ثم يُحفظ الحفظ لضمان عدم التلاعب.</li>
+        <li>عند النجاح يتحول إلى <code>Success</code> ثم تتم التسوية للمزوّد.</li>
+        <li>يُسجّل AuditLog بإجراء <code>CashCollected</code>.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">ConfirmCash</span> <span class="tag">POST /api/Payments/{paymentId}/confirm-cash</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">ReissueCashPaymentCodeCommandHandler</div>
+      <div class="role">إعادة إرسال أو إصدار رمز تحصيل نقدي جديد.</div>
+      <ul>
+        <li>يتحقق من ملكية الدفعة للمستخدم، وأنها دفع نقدي لطلب، وأنها <code>Pending</code>.</li>
+        <li>إذا كان الرمز الحالي ما زال صالحًا → يُعيد إرساله بدون تغييره.</li>
+        <li>إذا انتهت صلاحيته → يُصدر رمزًا جديدًا بصلاحية 24 ساعة ويُصفّر المحاولات ويرسل إشعارًا.</li>
+        <li>يُرجع <code>CashPaymentCodeDto</code> (PaymentId + Code + ExpiresAt).</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">ReissueCashCode</span> <span class="tag">POST /api/Payments/{paymentId}/cash-code/reissue</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">GetCashPaymentCodeQueryHandler</div>
+      <div class="role">عرض رمز التحصيل الحالي للعميل صاحب الدفعة فقط.</div>
+      <ul>
+        <li>يتحقق أن <code>payment.UserId == request.UserId</code> وإلا يرمي <code>ForbiddenAccessException</code>.</li>
+        <li>يحظر إذا كانت الحالة ليست <code>Pending</code> أو إذا كان الرمز منتهيًا.</li>
+        <li>يُرجع <code>CashPaymentCodeDto</code> لعرضه في واجهة العميل.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">GetCashCode</span> <span class="tag">GET /api/Payments/{paymentId}/cash-code?userId=</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">DisputePaymentCommandHandler</div>
+      <div class="role">فتح نزاع من العميل على دفع نقدي غير مطابق.</div>
+      <ul>
+        <li>يتحقق من ملكية الدفعة للعميل.</li>
+        <li>يستدعي <code>Payment.Dispute(reason)</code> الذي يشترط: <code>Cash + OrderPayment + Pending</code> وسببًا غير فارغ.</li>
+        <li>ينقل الحالة إلى <code>Disputed</code>، ويحفظ السبب والتاريخ، ويُفرّغ رمز OTP لمنع تأكيده لاحقًا.</li>
+        <li>لا توجد تسوية في هذه المرحلة.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">Dispute</span> <span class="tag">POST /api/Payments/{paymentId}/dispute</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">ResolvePaymentDisputeCommandHandler</div>
+      <div class="role">قرار الإدارة بقبول النزاع أو رفضه.</div>
+      <ul>
+        <li>يتحقق من وجود الدفعة ووجود المستخدم الإداري.</li>
+        <li>عند القبول: <code>ResolveDispute(approve:true)</code> مع مرجع <code>ADMIN-CASH-ORDER-{orderId}-P{paymentId}</code>، ثم تسوية أرباح المزوّد.</li>
+        <li>عند الرفض: تتحول الدفعة إلى <code>Failed</code> دون تسوية.</li>
+        <li>يُسجّل AuditLog بإجراء <code>DisputeResolved</code> مع سبب القرار.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">ResolveDispute</span> <span class="tag">POST /api/Payments/admin/{paymentId}/resolve-dispute</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">RefundPaymentCommandHandler</div>
+      <div class="role">استرداد دفعة طلب بشكل مباشر من الإدارة.</div>
+      <ul>
+        <li>يقتصر على <code>OrderPayment</code> فقط، ولا يعمل مع رسوم الاشتراك أو تعبئة المحفظة.</li>
+        <li>إذا كانت الحالة <code>Refunded</code> → ينتهي فورًا (Idempotent).</li>
+        <li>يستدعي <code>OrderRefundService.RefundSuccessfulPaymentAsync</code> الذي يعكس التسوية أولًا ثم يرجع المبلغ حسب طريقة الدفع.</li>
+        <li>يُسجّل AuditLog بإجراء <code>PaymentRefunded</code>.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">Refund</span> <span class="tag">PATCH /api/Payments/refund</span></div>
+    </div>
+
+    <div class="handler">
+      <div class="name">GetAllPaymentsByAdminQueryHandler · GetFinancialReconciliationQueryHandler</div>
+      <div class="role">قراءة الدفعات وملخص التسوية المالية للإدارة.</div>
+      <ul>
+        <li><b>GetAllPaymentsByAdmin:</b> يعرض الدفعات بصفحات مع بحث وحالة ونوع وطريقة وفترة زمنية.</li>
+        <li><b>GetFinancialReconciliation:</b> يجمّع المدفوعات الناجحة/المعلّقة/الفاشلة/المستردة/المتنازع عليها، والتسويات، والعمولات، وحركات المحافظ، ضمن فترة محددة.</li>
+      </ul>
+      <div style="margin-top:8px"><span class="tag brand">AdminPayments</span> <span class="tag">GET /api/Payments/admin</span> <span class="tag">GET /api/Payments/admin/reconciliation</span></div>
+    </div>
+  </section>
+
+  <!-- ===================== SERVICES ===================== -->
+  <section id="services">
+    <div class="section-title"><span class="dot"></span> الخدمات المساندة (Services)</div>
+    <p class="section-desc">Handlers لا تعمل وحدها؛ هذه الخدمات تتشاركها.</p>
+    <div class="grid g2">
+      <div class="panel">
+        <h3>OrderSettlementService</h3>
+        <p><b>SettleAsync:</b> تُنفَّذ مرة واحدة فقط (بوجود <code>SettledAt</code>)، تُضيف كامل المبلغ لمحفظة المزوّد، ثم تخصم عمولة المنصة 10%، وتسجّل <code>OrderEarning</code> و<code>PlatformCommission</code>، وتحفظ Snapshot للنسبة والقيم.</p>
+      </div>
+      <div class="panel">
+        <h3>OrderSettlementService · Reverse</h3>
+        <p><b>ReverseSettlementAsync:</b> تُستخدم عند الاسترداد؛ تسحب حصة المزوّد (مع السماح بالرصيد السالب حسب الإعداد)، وتسجّل <code>OrderEarningReversal</code> و<code>PlatformCommissionReversal</code>.</p>
+      </div>
+      <div class="panel">
+        <h3>OrderRefundService</h3>
+        <p>يدير استرداد دفعات الطلب: الناجحة تُعكس تسويتها ثم تُرجَع حسب الطريقة؛ المعلّقة تُلغى/تُفشل؛ المتنازع عليها تُرفض. ويتعامل مع البطاقة عبر Stripe، والمحفظة عبر إضافة رصيد refund، والطرق اليدوية بشرط تأكيد خارجي.</p>
+      </div>
+      <div class="panel">
+        <h3>PaymentService</h3>
+        <p>واجهة مبسطة يستخدمها حدث إلغاء الطلب: <code>ProcessCustomerCancellationRefundAsync</code> و<code>RefundOrderAsync</code>، وكلاهما يمر عبر <code>OrderRefundService</code> ثم <code>CompleteAsync</code>.</p>
+      </div>
+      <div class="panel">
+        <h3>PendingPaymentExpiryService</h3>
+        <p>BackgroundService يعمل افتراضيًا كل 5 دقائق، ويعتبر أي دفع بطاقة <code>Pending</code> له ExternalPaymentId أقدم من 30 دقيقة منتهيًا، فيرسل <code>MarkPaymentAsFailedCommand</code> كإجراء نظامي.</p>
+      </div>
+      <div class="panel">
+        <h3>RefundPaymentHandler (Order Event)</h3>
+        <p>مستمع لحدث <code>OrderCancelledByAdminEvent</code>؛ إذا كان <code>IssueRefund=true</code> يستدعي <code>PaymentService.RefundOrderAsync</code> لاسترداد كل دفعات الطلب الناجحة تلقائيًا.</p>
+      </div>
+    </div>
+    <div class="note" style="margin-top:14px">
+      <b>ملاحظة:</b> كل عمليات التسوية والاسترداد داخل <code>ExecuteInTransactionAsync</code>، أي أنها إما تكتمل بالكامل أو لا تُنفَّذ، مع معالجة صريحة لتعارضات التزامن (409).
+    </div>
+  </section>
+
+  <!-- ===================== FLOWS ===================== -->
+  <section id="flows">
+    <div class="section-title"><span class="dot"></span> مخططات تدفق كل مسار دفع</div>
+    <p class="section-desc">كل مسار يمكن أن يتحقق أثناء الدفع، من البداية حتى الحالة النهائية.</p>
+
+    <div class="panel">
+      <h3>1) دفع بطاقة (CreditCard) — المسار الناجح</h3>
+      <div class="flow">
+        <div class="fnode"><b>العميل</b> <span>ينشئ الدفعة</span> → <code>POST /api/Payments</code></div>
+        <div class="farrow">↓</div>
+        <div class="fnode"><b>CreatePaymentCommandHandler</b> <span>يتحقق من الطلب والمبلغ، ينشئ Payment بحالة Pending، يسجّل PaymentCreated</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode"><b>العميل</b> <span>يطلب Stripe intent</span> → <code>POST /api/Payments/{id}/stripe/intent</code></div>
+        <div class="farrow">↓</div>
+        <div class="fnode"><b>CreateStripePaymentIntentCommandHandler</b> <span>ينشئ/يستعيد PaymentIntent ويرجع clientSecret ويربط ExternalPaymentId</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode"><b>Stripe.js</b> <span>يُكمل الدفع على المتصفح</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode"><b>Stripe Webhook</b> <span>PaymentSucceeded</span> → <code>HandleExternalPaymentWebhookCommandHandler</code></div>
+        <div class="farrow">↓</div>
+        <div class="fnode"><b>MarkPaymentAsSuccessCommandHandler</b> <span>يحوّل Payment إلى Success + يسجّل PaymentConfirmed</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode"><b>OrderSettlementService.SettleAsync</b> <span>يضيف المبلغ لمحفظة المزوّد، يسحب عمولة 10%، يحفظ Settlement Snapshot</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode" style="border-color:rgba(45,212,167,.5)"><b class="ok">Success + Settled</b> <span>الطلب مكتمل ماليًا</span></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>2) دفع بطاقة — المسار الفاشل أو المنتهي</h3>
+      <div class="frow">
+        <div class="fbranch">
+          <div class="h bad">فشل مباشر من Stripe</div>
+          <div class="flow">
+            <div class="fnode">Webhook: <b>PaymentFailed</b></div>
+            <div class="farrow">↓</div>
+            <div class="fnode">HandleExternalPaymentWebhookCommandHandler</div>
+            <div class="farrow">↓</div>
+            <div class="fnode">MarkPaymentAsFailedCommandHandler <span>+ إلغاء Stripe Intent عند الحاجة + PaymentFailed Audit</span></div>
+            <div class="farrow">↓</div>
+            <div class="fnode bad">Failed</div>
+          </div>
+        </div>
+        <div class="fbranch">
+          <div class="h warn">انتهاء صلاحية الدفعة المعلّقة</div>
+          <div class="flow">
+            <div class="fnode">PendingPaymentExpiryService <span>كل 5 دقائق</span></div>
+            <div class="farrow">↓</div>
+            <div class="fnode">Pending CreditCard + ExternalPaymentId + أقدم من 30 دقيقة</div>
+            <div class="farrow">↓</div>
+            <div class="fnode">MarkPaymentAsFailedCommandHandler <span>IsSystemAction=true</span></div>
+            <div class="farrow">↓</div>
+            <div class="fnode bad">Failed</div>
+          </div>
+        </div>
+      </div>
+      <div class="warnbox" style="margin-top:12px">
+        <b>حالة خاصة:</b> إذا وصل Webhook نجاح بعد أن فشلت الدفعة سابقًا، فيُسمح بـ <code>AllowFailedRecovery</code>. وإذا كان الطلب قد أُلغي، يتم استرداد المبلغ تلقائيًا للعميل.
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>3) دفع المحفظة (Wallet)</h3>
+      <div class="flow">
+        <div class="fnode">العميل ينشئ دفع <b>OrderPayment + Wallet</b></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">CreatePaymentCommandHandler <span>يتحقق من وجود المحفظة والرصيد</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">خصم فوري <span>WalletTransaction(OrderPayment)</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">Payment.MarkAsSuccess(InternalWalletReference)</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">OrderSettlementService.SettleAsync <span>تسوية أرباح المزوّد + عمولة المنصة</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode ok">Success + Settled بدون تدخل خارجي</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>4) الدفع النقدي (Cash) — إصدار الرمز ثم التأكيد</h3>
+      <div class="flow">
+        <div class="fnode">العميل ينشئ دفع <b>OrderPayment + Cash</b></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">CreatePaymentCommandHandler <span>يُصدر CashOtpCode (24 ساعة) ويرسل Push</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">Payment يبقى <b class="warn">Pending</b></div>
+        <div class="farrow">↓</div>
+        <div class="frow">
+          <div class="fbranch">
+            <div class="h">إعادة إصدار الرمز</div>
+            <div class="fnode">ReissueCashPaymentCodeCommandHandler <span>يعيد الرمز إن كان صالحًا، أو يُصدر جديدًا</span></div>
+          </div>
+          <div class="fbranch">
+            <div class="h">طلب الرمز الحالي</div>
+            <div class="fnode">GetCashPaymentCodeQueryHandler <span>للعميل صاحب الدفعة فقط</span></div>
+          </div>
+        </div>
+        <div class="farrow">↓</div>
+        <div class="fnode">العميل يدخل الرمز → <code>POST /{id}/confirm-cash</code></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">ConfirmCashPaymentCommandHandler <span>تحقق: الصلاحية + المحاولات (5) + تطابق الرمز</span></div>
+        <div class="farrow">↓</div>
+        <div class="frow">
+          <div class="fbranch">
+            <div class="h bad">رمز خاطئ / منتهي</div>
+            <div class="fnode">زيادة CashOtpAttempts، حفظ فوري، ورمي DomainException</div>
+          </div>
+          <div class="fbranch">
+            <div class="h ok">رمز صحيح</div>
+            <div class="fnode">Success + OrderSettlementService + Audit CashCollected</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>5) النزاع على دفع نقدي (Dispute)</h3>
+      <div class="flow">
+        <div class="fnode">العميل يفتح نزاعًا بسبب عدم مطابقة الخدمة</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">DisputePaymentCommandHandler <span>Cash + OrderPayment + Pending فقط</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">Payment → <b class="info">Disputed</b> + سبب وتاريخ + إفراغ OTP</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">الإدارة تراجع → <code>POST /admin/{id}/resolve-dispute</code></div>
+        <div class="farrow">↓</div>
+        <div class="frow">
+          <div class="fbranch">
+            <div class="h ok">قبول النزاع</div>
+            <div class="fnode">Success + مرجع ADMIN-CASH-ORDER-... + Settlement + DisputeResolved</div>
+          </div>
+          <div class="fbranch">
+            <div class="h bad">رفض النزاع</div>
+            <div class="fnode">Failed + DisputeResolved <span>بدون تسوية</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>6) الاسترداد (Refund) — حسب طريقة الدفع</h3>
+      <div class="flow">
+        <div class="fnode">طلب استرداد عبر <code>PATCH /api/Payments/refund</code> أو Webhook Refund أو إلغاء طلب</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">RefundPaymentCommandHandler / OrderRefundService <span>OrderPayment فقط</span></div>
+        <div class="farrow">↓</div>
+        <div class="fnode">OrderSettlementService.ReverseSettlementAsync <span>سحب حصة المزوّد + تسجيل Reversal + عكس العمولة</span></div>
+        <div class="farrow">↓</div>
+        <div class="frow">
+          <div class="fbranch">
+            <div class="h info">بطاقة (CreditCard)</div>
+            <div class="fnode">إن لم يُؤكَّد خارجيًا → <code>Stripe.RefundAsync</code> ثم Refunded</div>
+          </div>
+          <div class="fbranch">
+            <div class="h info">محفظة (Wallet)</div>
+            <div class="fnode">إضافة رصيد refund للعميل + WalletTransaction(Refund) ثم Refunded</div>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fbranch">
+            <div class="h warn">نقدي / فوري / فودافون كاش</div>
+            <div class="fnode">يتطلب تأكيدًا خارجيًا: <code>externalRefundAlreadyCompleted=true</code> و<code>externalRefundId</code></div>
+          </div>
+          <div class="fbranch">
+            <div class="h bad">دفعة معلّقة</div>
+            <div class="fnode">إلغاء PaymentIntent إن وُجد ثم MarkAsFailed + PaymentFailed Audit</div>
+          </div>
+        </div>
+        <div class="farrow">↓</div>
+        <div class="fnode" style="border-color:rgba(123,97,255,.5)"><b>Refunded</b> <span>+ Audit PaymentRefunded</span></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>7) الاسترداد التلقائي عند إلغاء الطلب</h3>
+      <div class="flow">
+        <div class="fnode">إلغاء الطلب (عميل / مزوّد / إدارة)</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">حدث <code>OrderCancelledByAdminEvent</code> أو معالج إلغاء العميل</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">RefundPaymentHandler / ProcessCustomerRefundEventHandler</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">PaymentService.RefundOrderAsync / RefundOrderPaymentsAsync</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">يمر على كل دفعات الطلب: Success → Refund، Pending → Cancel+Failed، Disputed → Reject</div>
+        <div class="farrow">↓</div>
+        <div class="fnode">حفظ موحّد عبر CompleteAsync</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h3>8) تعبئة المحفظة (WalletTopUp) واشتراك المنصة (SubscriptionFee)</h3>
+      <div class="frow">
+        <div class="fbranch">
+          <div class="h brand">WalletTopUp</div>
+          <div class="flow">
+            <div class="fnode">يتطلب IdempotencyKey إجباريًا، ويمنع Cash/Wallet كطريقة</div>
+            <div class="farrow">↓</div>
+            <div class="fnode">بطاقة → Pending حتى Webhook نجاح</div>
+            <div class="farrow">↓</div>
+            <div class="fnode">MarkPaymentAsSuccessCommandHandler <span>يضيف الرصيد + Deposit Audit</span></div>
+            <div class="farrow">↓</div>
+            <div class="fnode bad">إن ارتدت لاحقًا → WithdrawForPlatform + TopUpReversal</div>
+          </div>
+        </div>
+        <div class="fbranch">
+          <div class="h brand">SubscriptionFee</div>
+          <div class="flow">
+            <div class="fnode">غير متاح حاليًا كدفعة مباشرة (SUBSCRIPTION_NOT_AVAILABLE)</div>
+            <div class="farrow">↓</div>
+            <div class="fnode">لا يُقبل Cash إطلاقًا</div>
+            <div class="farrow">↓</div>
+            <div class="fnode">مسار المحفظة موجود داخليًا لكنه مقيّد حسب سياسة التفعيل</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MATRIX ===================== -->
+  <section id="matrix">
+    <div class="section-title"><span class="dot"></span> مصفوفة: أي طريقة دفع تمر بأي Handlers؟</div>
+    <div class="panel">
+      <table>
+        <thead>
+          <tr>
+            <th>الطريقة</th><th>CreatePayment</th><th>StripeIntent</th><th>Webhook</th><th>MarkSuccess</th><th>MarkFailed</th><th>ConfirmCash</th><th>Refund</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><b>CreditCard</b></td><td class="ok">✔</td><td class="ok">✔</td><td class="ok">✔</td><td class="ok">✔</td><td class="ok">✔</td><td>—</td><td class="ok">✔ عبر Stripe</td></tr>
+          <tr><td><b>Wallet</b></td><td class="ok">✔ خصم فوري</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="ok">✔ إرجاع رصيد</td></tr>
+          <tr><td><b>Cash</b></td><td class="ok">✔ إصدار OTP</td><td>—</td><td>—</td><td>—</td><td class="ok">✔ عند الإلغاء</td><td class="ok">✔</td><td class="warn">✔ بتأكيد خارجي</td></tr>
+          <tr><td><b>Fawry</b></td><td class="ok">✔ Pending</td><td>—</td><td>—</td><td class="ok">✔ يدوي/خارجي</td><td class="ok">✔</td><td>—</td><td class="warn">✔ بتأكيد خارجي</td></tr>
+          <tr><td><b>VodafoneCash</b></td><td class="ok">✔ Pending</td><td>—</td><td>—</td><td class="ok">✔ يدوي/خارجي</td><td class="ok">✔</td><td>—</td><td class="warn">✔ بتأكيد خارجي</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== ENDPOINTS ===================== -->
+  <section id="endpoints">
+    <div class="section-title"><span class="dot"></span> نقاط النهاية (Payments API)</div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Method</th><th>Path</th><th>الوصف</th><th>Handler الرئيسي</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag green">POST</span></td><td><code>/api/Payments</code></td><td>إنشاء دفعة</td><td>CreatePaymentCommandHandler</td></tr>
+          <tr><td><span class="tag green">POST</span></td><td><code>/api/Payments/{paymentId}/stripe/intent?userId=</code></td><td>إنشاء Stripe PaymentIntent</td><td>CreateStripePaymentIntentCommandHandler</td></tr>
+          <tr><td><span class="tag green">POST</span></td><td><code>/api/Payments/webhook/stripe</code></td><td>Webhook من Stripe</td><td>HandleExternalPaymentWebhookCommandHandler</td></tr>
+          <tr><td><span class="tag amber">PATCH</span></td><td><code>/api/Payments/success</code></td><td>تأكيد نجاح الدفعة</td><td>MarkPaymentAsSuccessCommandHandler</td></tr>
+          <tr><td><span class="tag amber">PATCH</span></td><td><code>/api/Payments/failed</code></td><td>إفشال الدفعة</td><td>MarkPaymentAsFailedCommandHandler</td></tr>
+          <tr><td><span class="tag amber">PATCH</span></td><td><code>/api/Payments/refund</code></td><td>استرداد دفعة طلب</td><td>RefundPaymentCommandHandler</td></tr>
+          <tr><td><span class="tag brand">GET</span></td><td><code>/api/Payments/admin</code></td><td>قائمة الدفعات للإدارة</td><td>GetAllPaymentsByAdminQueryHandler</td></tr>
+          <tr><td><span class="tag brand">GET</span></td><td><code>/api/Payments/admin/reconciliation</code></td><td>التسوية المالية</td><td>GetFinancialReconciliationQueryHandler</td></tr>
+          <tr><td><span class="tag brand">GET</span></td><td><code>/api/Payments/{paymentId}/cash-code?userId=</code></td><td>عرض رمز التحصيل</td><td>GetCashPaymentCodeQueryHandler</td></tr>
+          <tr><td><span class="tag green">POST</span></td><td><code>/api/Payments/{paymentId}/cash-code/reissue</code></td><td>إعادة إصدار الرمز</td><td>ReissueCashPaymentCodeCommandHandler</td></tr>
+          <tr><td><span class="tag green">POST</span></td><td><code>/api/Payments/{paymentId}/confirm-cash</code></td><td>تأكيد التحصيل النقدي</td><td>ConfirmCashPaymentCommandHandler</td></tr>
+          <tr><td><span class="tag green">POST</span></td><td><code>/api/Payments/{paymentId}/dispute</code></td><td>فتح نزاع نقدي</td><td>DisputePaymentCommandHandler</td></tr>
+          <tr><td><span class="tag green">POST</span></td><td><code>/api/Payments/admin/{paymentId}/resolve-dispute</code></td><td>حل النزاع</td><td>ResolvePaymentDisputeCommandHandler</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== AUDIT ===================== -->
+  <section id="audit">
+    <div class="section-title"><span class="dot"></span> إجراءات التدقيق (Audit Actions) في مسار الدفع</div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>ActionType</th><th>متى تُسجّل</th><th>Handler</th></tr></thead>
+        <tbody>
+          <tr><td><code>PaymentCreated</code></td><td>عند إنشاء الدفعة</td><td>CreatePaymentCommandHandler</td></tr>
+          <tr><td><code>PaymentConfirmed</code></td><td>عند نجاح الدفعة أو تعبئة المحفظة</td><td>MarkPaymentAsSuccessCommandHandler</td></tr>
+          <tr><td><code>PaymentFailed</code></td><td>عند إفشال الدفعة أو إلغاء معلّقة</td><td>MarkPaymentAsFailedCommandHandler / OrderRefundService</td></tr>
+          <tr><td><code>CashCollected</code></td><td>عند تأكيد التحصيل النقدي بالرمز</td><td>ConfirmCashPaymentCommandHandler</td></tr>
+          <tr><td><code>DisputeResolved</code></td><td>عند قرار الإدارة في النزاع</td><td>ResolvePaymentDisputeCommandHandler</td></tr>
+          <tr><td><code>PaymentRefunded</code></td><td>عند الاسترداد الكامل أو ارتداد Stripe</td><td>RefundPaymentCommandHandler / OrderRefundService / Webhook</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== CONCURRENCY ===================== -->
+  <section id="concurrency">
+    <div class="section-title"><span class="dot"></span> التزامن، التكرار الآمن، والتقريب المالي</div>
+    <div class="grid g3">
+      <div class="panel">
+        <h3>RowVersion + 409</h3>
+        <p>كيان <code>Payment</code> يحتوي <code>RowVersion</code>؛ أي تعارض تعديل متزامن يُلتقط ويُعاد كـ 409 برسالة عربية بدل 500. وإذا كان السباق قد انتهى إلى نفس الحالة المطلوبة، تُعتبر العملية ناجحة.</p>
+      </div>
+      <div class="panel">
+        <h3>Idempotency</h3>
+        <p>تعبئة المحفظة تشترط <code>IdempotencyKey</code>. وإنشاء الدفعة يعيد نفس السجل عند تكرار المفتاح لنفس المستخدم، حتى عند تعارض قاعدة البيانات.</p>
+      </div>
+      <div class="panel">
+        <h3>فهرس الدفعة المفتوحة</h3>
+        <p>فهرس فريد مفلتر يمنع أكثر من دفعة مفتوحة لنفس الطلب، والتحقق البرمجي يمنع أيضًا <code>Pending/Success/Disputed</code> المتزامنة.</p>
+      </div>
+      <div class="panel">
+        <h3>التقريب المالي</h3>
+        <p>الـ <code>Money</code> يقرّب لمنزلتين عشريتين باستخدام <code>MidpointRounding.AwayFromZero</code>، ويُطبَّق على المبلغ والعمولة وحصة المزوّد.</p>
+      </div>
+      <div class="panel">
+        <h3>العمولة والحصة</h3>
+        <p>العمولة = <code>المبلغ × 10%</code>، وحصة المزوّد = <code>المبلغ − العمولة</code>. وتُحفظ كنسبة وقيم Snapshot على الدفعة عند التسوية.</p>
+      </div>
+      <div class="panel">
+        <h3>Stripe AmountMultiplier</h3>
+        <p>القيم المالية تُضرب في 100 عند إرسالها إلى Stripe (أصغر وحدة نقدية)، والعملة الافتراضية <code>egp</code>.</p>
+      </div>
+    </div>
+    <div class="warnbox" style="margin-top:14px">
+      <b>حدود الاختبار الحالية:</b> لا يمكن اختبار Stripe أو Twilio/SMS فعليًا بدون مفاتيح حقيقية وWebhook مُهيّأ. المنطق الداخلي (Cash/Wallet/Refund/Settlement) مُغطّى باختبارات التكامل.
+    </div>
+  </section>
+
+  <footer>
+    Sanaee Delivery · Payment Lifecycle &amp; Handlers · مُستخرَج من كود الباك اند الفعلي (Controllers + Handlers + Services + Domain).
+  </footer>
+</div>
+</body>
+</html>

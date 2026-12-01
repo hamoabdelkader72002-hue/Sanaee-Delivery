@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,7 +9,7 @@ namespace Core.Application.Features.ProviderDocuments.Queries.GetAllProviderDocu
         public GetAllProviderDocumentsQueryValidator()
         {
             RuleFor(d => d.ProviderId)
-                .NotEmpty().WithMessage("Provider Id is required");
+                .NotEmpty().WithMessage("معرّف المزوّد مطلوب.");
         }
     }
 }

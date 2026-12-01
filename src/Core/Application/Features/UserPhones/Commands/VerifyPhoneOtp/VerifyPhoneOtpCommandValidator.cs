@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,13 +9,15 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
         public VerifyPhoneOtpCommandValidator()
         {
             RuleFor(up => up.UserId)
-                .NotEmpty().WithMessage("User Id is required!");
+                .NotEmpty().WithMessage("معرّف المستخدم مطلوب.");
 
             RuleFor(up => up.PhoneNumber)
-                .NotEmpty().WithMessage("Phone Numberd is required!");
+                .NotEmpty().WithMessage("رقم الهاتف مطلوب.")
+                .Matches(@"^\+?[0-9]{8,15}$")
+                .WithMessage("رقم الهاتف غير صالح. استخدم صيغة دولية أو محلية صحيحة.");
 
             RuleFor(up => up.Code)
-                .NotEmpty().WithMessage("The Code is required!");
+                .NotEmpty().WithMessage("الرمز مطلوب.");
         }
     }
 }

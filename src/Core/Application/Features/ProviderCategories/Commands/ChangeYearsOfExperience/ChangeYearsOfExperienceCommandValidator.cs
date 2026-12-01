@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,11 +9,11 @@ namespace Core.Application.Features.ProviderCategories.Commands.ChangeYearsOfExp
         public ChangeYearsOfExperienceCommandValidator()
         {
             RuleFor(pc => pc.ProviderCategoryId)
-                .NotEmpty().WithMessage("Provider Category Id is required!");
+                .NotEmpty().WithMessage("معرّف تصنيف المزوّد مطلوب.");
 
 
             RuleFor(pc => pc.YearsOfExperience)
-                .NotEmpty().WithMessage("Years Of Experience is required!");
+                .NotEmpty().WithMessage("سنوات الخبرة مطلوبة.");
         }
     }
 }

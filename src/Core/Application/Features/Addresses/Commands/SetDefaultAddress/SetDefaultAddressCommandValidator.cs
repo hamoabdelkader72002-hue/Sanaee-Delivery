@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,11 +9,11 @@ namespace Core.Application.Features.Addresses.Commands.SetDefaultAddress
         public SetDefaultAddressCommandValidator()
         {
             RuleFor(p => p.AddressId)
-                .GreaterThan(0).WithMessage("Address Id must be greater than 0.");
+                .GreaterThan(0).WithMessage("معرّف العنوان يجب أن يكون أكبر من صفر.");
 
 
             RuleFor(p => p.UserId)
-                .GreaterThan(0).WithMessage("User Id must be greater than 0.");
+                .GreaterThan(0).WithMessage("معرّف المستخدم يجب أن يكون أكبر من صفر.");
         }
     }
 }

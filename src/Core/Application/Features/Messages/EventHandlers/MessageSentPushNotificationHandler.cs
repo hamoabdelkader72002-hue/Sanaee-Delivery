@@ -1,5 +1,6 @@
 ﻿using Core.Application.Common.Contracts;
 using Core.Application.Common.Models;
+using Core.Application.Resources;
 using Core.Domain.Enums;
 using Core.Domain.Events;
 using MediatR;
@@ -18,13 +19,13 @@ namespace Core.Application.Features.Messages.EventHandlers
 
         public async Task Handle(DomainEventNotification<MessageSentDomainEvent> notification, CancellationToken cancellationToken)
         {
-            var message = notification.DomainEvent.Message;
+            var message = notification.DomainEvent;
 
             // إرسال إشعار Push للمستقبل لو كان التطبيق مغلقاً
             await _notification.SendPushNotificationAsync(
                 userId: message.RecipientId,
-                Title: "رسالة جديدة",
-                Message: message.Type == MessageType.VoiceNote ? "🎤 تسجيل صوتي جديد" : message.Content ?? string.Empty
+                Title: UserMessages.NewMessageTitle,
+                Message: message.Type == MessageType.VoiceNote ? UserMessages.VoiceNoteMessage : message.Content ?? string.Empty
             );
         }
     }

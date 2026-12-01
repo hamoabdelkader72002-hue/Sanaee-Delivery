@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -10,11 +10,11 @@ namespace Core.Application.Features.OrderStatusHistories.Queries.GetAllHistories
         {
             RuleFor(x => x.PageNumber)
                 .GreaterThanOrEqualTo(1)
-                .WithMessage("Page number must be at least 1.");
+                .WithMessage("رقم الصفحة يجب أن يكون 1 على الأقل.");
 
             RuleFor(x => x.PageSize)
                 .InclusiveBetween(1, 100)
-                .WithMessage("Page size must be between 1 and 100.");
+                .WithMessage("حجم الصفحة يجب أن يكون بين 1 و100.");
         }
     }
 }

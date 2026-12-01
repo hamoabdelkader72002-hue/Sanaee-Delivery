@@ -1,4 +1,5 @@
-﻿using Core.Application.Common.Contracts.Persistence;
+using Core.Domain.Time;
+using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
@@ -27,7 +28,7 @@ namespace Core.Application.Features.Users.Commands.UpdateUser
                 user.Email = request.User.Email;
 
 
-            user.UpdatedAt = DateTime.UtcNow;
+            user.UpdatedAt = SystemClock.UtcNow;
 
             unitOfWork.Repository<User>().Update(user);
             await unitOfWork.CompleteAsync(cts);

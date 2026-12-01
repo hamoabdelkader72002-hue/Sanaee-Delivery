@@ -20,6 +20,12 @@ namespace Infrastructure.Persistence.Config
                    .WithMany(u => u.Addresses)
                    .HasForeignKey(a => a.UserId)
                    .OnDelete(DeleteBehavior.Cascade);
+
+            // عنوان افتراضي واحد فقط لكل مستخدم، مع تجاهل العناوين المحذوفة.
+            builder.HasIndex(a => a.UserId)
+                   .IsUnique()
+                   .HasFilter("[IsDefault] = 1 AND [IsDeleted] = 0")
+                   .HasDatabaseName("UX_Addresses_UserId_Default");
         }
     }
 }

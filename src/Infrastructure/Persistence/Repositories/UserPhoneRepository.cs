@@ -1,4 +1,5 @@
 ﻿using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Utilities;
 using Core.Domain.Entities;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
@@ -14,9 +15,11 @@ namespace Persistence.Repositories
 
         public async Task<bool> IsDefinedAsync(string PhoneNumber, int UserId, CancellationToken cts)
         {
+            var normalizedPhone = PhoneNumberNormalizer.Normalize(PhoneNumber);
+
             return await _context.Set<UserPhone>()
                                  .AsNoTracking()
-                                 .AnyAsync(p => p.PhoneNumber == PhoneNumber
+                                 .AnyAsync(p => p.PhoneNumber == normalizedPhone
                                              && p.UserId == UserId, cts);
         }
 

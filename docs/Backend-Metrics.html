@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>أرقام الباك اند — Sanaee Delivery</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --panel2:#16213a; --line:#26344f;
+    --text:#e8eefc; --muted:#9fb0cc; --brand:#4cc9f0; --brand2:#7b61ff;
+    --green:#2dd4a7; --amber:#f5b942; --red:#ff6b81; --pink:#f472b6;
+    --shadow:0 18px 50px rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 90% -10%,rgba(76,201,240,.18),transparent 60%),
+               radial-gradient(900px 500px at 0% 0%,rgba(123,97,255,.16),transparent 55%),
+               var(--bg);
+    color:var(--text); line-height:1.7; padding:28px 18px 60px;
+  }
+  .wrap{max-width:1200px;margin:0 auto}
+  header.hero{
+    background:linear-gradient(135deg,rgba(76,201,240,.14),rgba(123,97,255,.12));
+    border:1px solid var(--line); border-radius:24px; padding:30px 28px; box-shadow:var(--shadow);
+    display:flex; justify-content:space-between; gap:20px; align-items:flex-start; flex-wrap:wrap;
+  }
+  .eyebrow{color:var(--brand);font-weight:700;letter-spacing:.5px;font-size:13px;margin-bottom:6px}
+  h1{margin:0 0 8px;font-size:34px;line-height:1.25}
+  .sub{color:var(--muted);margin:0;max-width:760px}
+  .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .pill{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted)}
+  .pill b{color:var(--text)}
+  .btn{
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);
+    border-radius:12px;padding:10px 16px;cursor:pointer;font-family:inherit;font-size:14px;
+  }
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  section{margin-top:28px}
+  .section-title{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:20px}
+  .section-title span.dot{width:10px;height:10px;border-radius:50%;background:var(--brand);display:inline-block;box-shadow:0 0 18px var(--brand)}
+  .section-desc{color:var(--muted);margin:-6px 0 16px;font-size:14px}
+  .grid{display:grid;gap:14px}
+  .kpis{grid-template-columns:repeat(6,1fr)}
+  .kpi{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:18px;padding:18px 16px;position:relative;overflow:hidden;
+  }
+  .kpi:after{content:"";position:absolute;inset:auto -30px -60px auto;width:120px;height:120px;border-radius:50%;background:rgba(76,201,240,.08)}
+  .kpi .num{font-size:30px;font-weight:800;letter-spacing:-.5px}
+  .kpi .lbl{color:var(--muted);font-size:13px;margin-top:2px}
+  .kpi .hint{color:var(--brand);font-size:11px;margin-top:8px}
+  .c-green .num{color:var(--green)} .c-amber .num{color:var(--amber)} .c-red .num{color:var(--red)}
+  .c-brand .num{color:var(--brand)} .c-purple .num{color:var(--brand2)} .c-pink .num{color:var(--pink)}
+  .two{grid-template-columns:1.2fr .8fr}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:11px 10px;border-bottom:1px solid rgba(38,52,79,.75);text-align:right;vertical-align:middle}
+  th{color:var(--muted);font-weight:700;font-size:12px;letter-spacing:.2px}
+  tr:last-child td{border-bottom:0}
+  td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bar{height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;min-width:110px}
+  .bar > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+  .tag{display:inline-block;padding:3px 8px;border-radius:8px;font-size:11px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03)}
+  .methods{grid-template-columns:repeat(5,1fr);margin-bottom:16px}
+  .method{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .method .n{font-size:24px;font-weight:800}
+  .method .t{font-size:12px;color:var(--muted);margin-top:2px}
+  .method.get .n{color:var(--green)} .method.post .n{color:var(--brand)} .method.put .n{color:var(--amber)}
+  .method.patch .n{color:var(--brand2)} .method.delete .n{color:var(--red)}
+  .note{background:rgba(76,201,240,.06);border:1px solid rgba(76,201,240,.24);border-radius:16px;padding:14px 16px;color:var(--muted);font-size:13px}
+  .note b{color:var(--text)}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:rgba(45,212,167,.1);border:1px solid rgba(45,212,167,.3);color:var(--green);border-radius:999px;padding:4px 10px;font-size:12px}
+  footer{margin-top:34px;color:var(--muted);font-size:12px;text-align:center;border-top:1px solid var(--line);padding-top:18px}
+  @media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}}
+  @media(max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}.methods{grid-template-columns:repeat(2,1fr)}h1{font-size:26px}}
+  @media print{
+    body{background:#fff;color:#111;padding:0}
+    .hero,.panel,.kpi,.method{box-shadow:none;background:#fff;border-color:#ccc}
+    .btn{display:none}
+    .sub,.kpi .lbl,.section-desc,th,footer{color:#444}
+    .bar{background:#eee}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Sanaee Delivery · Backend Metrics</div>
+      <h1>أرقام الباك اند المهمة</h1>
+      <p class="sub">لوحة موحّدة لأهم مؤشرات حجم الكود، واجهات الـ API، النطاق، قاعدة البيانات، الاختبارات، والهجرات — مبنية من المصدر الحالي مباشرة.</p>
+      <div class="meta">
+        <span class="pill">الهدف: <b>net10.0</b></span>
+        <span class="pill">المشاريع: <b>5</b></span>
+        <span class="pill">آخر تحقق للاختبارات: <b>102/102 ناجحة</b></span>
+        <span class="pill">المصدر: <b>Sanaee Delivery/src + tests</b></span>
+      </div>
+    </div>
+    <button class="btn" onclick="window.print()">طباعة / PDF</button>
+  </header>
+
+  <section>
+    <div class="section-title"><span class="dot"></span> النظرة السريعة</div>
+    <div class="grid kpis">
+      <div class="kpi c-brand"><div class="num">56,256</div><div class="lbl">إجمالي أسطر C#</div><div class="hint">711 ملفًا</div></div>
+      <div class="kpi c-green"><div class="num">22,466</div><div class="lbl">أسطر الكود الفعلي</div><div class="hint">بدون ملفات الهجرات</div></div>
+      <div class="kpi c-purple"><div class="num">144</div><div class="lbl">نقطة API</div><div class="hint">20 متحكمًا</div></div>
+      <div class="kpi c-amber"><div class="num">32</div><div class="lbl">Migration فعلية</div><div class="hint">65 ملفًا مع Designer/Snapshot</div></div>
+      <div class="kpi c-pink"><div class="num">102</div><div class="lbl">حالة اختبار</div><div class="hint">0 فشل · 0 تخطٍ</div></div>
+      <div class="kpi c-green"><div class="num">0</div><div class="lbl">أخطاء بناء</div><div class="hint">آخر بناء Release</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><span class="dot"></span> توزيع الكود على الطبقات</div>
+    <p class="section-desc">القياس يستثني مجلدات <b>bin</b> و<b>obj</b>، ويفصل ملفات الهجرات عن الكود المكتوب يدويًا.</p>
+    <div class="grid two">
+      <div class="panel">
+        <table>
+          <thead><tr><th>الطبقة</th><th class="num">ملفات</th><th class="num">أسطر</th><th>النسبة من الكود الفعلي</th></tr></thead>
+          <tbody>
+            <tr><td>Core / Application</td><td class="num">536</td><td class="num">13,504</td><td><div class="bar"><i style="width:60.1%"></i></div></td></tr>
+            <tr><td>Presentation / API</td><td class="num">37</td><td class="num">2,638</td><td><div class="bar"><i style="width:11.7%"></i></div></td></tr>
+            <tr><td>Infrastructure (بدون Migrations)</td><td class="num">43</td><td class="num">2,261</td><td><div class="bar"><i style="width:10.1%"></i></div></td></tr>
+            <tr><td>Tests</td><td class="num">30</td><td class="num">4,063</td><td><div class="bar"><i style="width:18.1%"></i></div></td></tr>
+            <tr><td><b>الإجمالي الفعلي</b></td><td class="num"><b>646</b></td><td class="num"><b>22,466</b></td><td><div class="bar"><i style="width:100%"></i></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>البند</th><th class="num">القيمة</th></tr></thead>
+          <tbody>
+            <tr><td>إجمالي ملفات C#</td><td class="num">711</td></tr>
+            <tr><td>إجمالي الأسطر</td><td class="num">56,256</td></tr>
+            <tr><td>ملفات الهجرات</td><td class="num">65</td></tr>
+            <tr><td>أسطر الهجرات</td><td class="num">33,790</td></tr>
+            <tr><td>نسبة أسطر الهجرات من الإجمالي</td><td class="num">60.1%</td></tr>
+            <tr><td>متوسط أسطر الملف الفعلي</td><td class="num">34.8</td></tr>
+            <tr><td>متوسط أسطر ملف الهجرة</td><td class="num">519.8</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><span class="dot"></span> واجهات الـ API</div>
+    <p class="section-desc">144 نقطة موزعة على 116 مسارًا و112 Schema في Swagger. التوزيع حسب نوع العملية:</p>
+    <div class="grid methods">
+      <div class="method get"><div class="n">63</div><div class="t">GET · قراءة</div></div>
+      <div class="method post"><div class="n">34</div><div class="t">POST · إنشاء/إجراء</div></div>
+      <div class="method patch"><div class="n">33</div><div class="t">PATCH · تحديث جزئي</div></div>
+      <div class="method put"><div class="n">8</div><div class="t">PUT · تحديث كامل</div></div>
+      <div class="method delete"><div class="n">6</div><div class="t">DELETE · حذف</div></div>
+    </div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>المتحكم / المجموعة</th><th class="num">عدد النقاط</th><th>ملاحظة</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag">CancelationReason</span></td><td class="num">18</td><td>يشمل مسارات العملاء والمزوّدين والإدارة</td></tr>
+          <tr><td><span class="tag">Reviews</span></td><td class="num">16</td><td>يشمل alias <b>Reviewes</b> ومسارات الإدارة والاستعادة</td></tr>
+          <tr><td><span class="tag">Orders</span></td><td class="num">13</td><td>يشمل الإلغاء والتعديلات وamendments</td></tr>
+          <tr><td><span class="tag">Payments</span></td><td class="num">13</td><td>يشمل cash-code وdispute وreconciliation</td></tr>
+          <tr><td><span class="tag">Wallets</span></td><td class="num">10</td><td>إيداع/سحب إداري وتفعيل/إيقاف</td></tr>
+          <tr><td><span class="tag">Categories</span></td><td class="num">10</td><td>إدارة + استعادة + تفعيل</td></tr>
+          <tr><td><span class="tag">WalletTransaction</span></td><td class="num">8</td><td>فردي + محفظة + إدارة</td></tr>
+          <tr><td><span class="tag">Addresses</span></td><td class="num">8</td><td>عناوين المستخدم + الافتراضي</td></tr>
+          <tr><td><span class="tag">ProviderDocuments</span></td><td class="num">7</td><td>موافقة/رفض/إعادة رفع</td></tr>
+          <tr><td><span class="tag">Offers</span></td><td class="num">7</td><td>قبول/رفض/إلغاء/عرض</td></tr>
+          <tr><td><span class="tag">Messages</span></td><td class="num">7</td><td>نص/وسائط/موقع/صوت</td></tr>
+          <tr><td><span class="tag">UserPhones</span></td><td class="num">6</td><td>OTP + افتراضي + حذف</td></tr>
+          <tr><td><span class="tag">Users</span></td><td class="num">5</td><td>تفعيل/إيقاف/تحديث</td></tr>
+          <tr><td><span class="tag">Providers</span></td><td class="num">5</td><td>قائمة + تفاصيل + إتاحة</td></tr>
+          <tr><td><span class="tag">Customers</span></td><td class="num">3</td><td>إنشاء + تفاصيل + إدارة</td></tr>
+          <tr><td><span class="tag">ProviderCategories</span></td><td class="num">3</td><td>ربط المزوّد بالفئات</td></tr>
+          <tr><td><span class="tag">ProviderStatusHistories</span></td><td class="num">2</td><td>سجل حالة المزوّد</td></tr>
+          <tr><td><span class="tag">OrderStatusHistories</span></td><td class="num">1</td><td>سجل حالة الطلب</td></tr>
+          <tr><td><span class="tag">ApplicationHistories</span></td><td class="num">1</td><td>سجل الانضمام</td></tr>
+          <tr><td><span class="tag">AuditLogs</span></td><td class="num">1</td><td>سجل التدقيق الموحّد</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><span class="dot"></span> النطاق والتطبيق</div>
+    <div class="grid two">
+      <div class="panel">
+        <table>
+          <thead><tr><th>المكوّن</th><th class="num">العدد</th></tr></thead>
+          <tbody>
+            <tr><td>Features (Application)</td><td class="num">21</td></tr>
+            <tr><td>Commands</td><td class="num">72</td></tr>
+            <tr><td>Queries</td><td class="num">48</td></tr>
+            <tr><td>Handlers</td><td class="num">117</td></tr>
+            <tr><td>Validators</td><td class="num">111</td></tr>
+            <tr><td>DTO classes</td><td class="num">50</td></tr>
+            <tr><td>Swagger Schemas</td><td class="num">112</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>المكوّن</th><th class="num">العدد</th></tr></thead>
+          <tbody>
+            <tr><td>Domain Entities</td><td class="num">21</td></tr>
+            <tr><td>Enums</td><td class="num">16</td></tr>
+            <tr><td>DbSets</td><td class="num">22</td></tr>
+            <tr><td>أسطر الكيانات</td><td class="num">1,229</td></tr>
+            <tr><td>أسطر الـ Enums</td><td class="num">195</td></tr>
+            <tr><td>Migrations الفعلية</td><td class="num">32</td></tr>
+            <tr><td>ملفات Migrations + Snapshot</td><td class="num">65</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><span class="dot"></span> الجودة والاختبارات</div>
+    <div class="grid two">
+      <div class="panel">
+        <table>
+          <thead><tr><th>المؤشر</th><th class="num">القيمة</th></tr></thead>
+          <tbody>
+            <tr><td>ملفات الاختبار</td><td class="num">30</td></tr>
+            <tr><td>أسطر الاختبار</td><td class="num">4,063</td></tr>
+            <tr><td>حالات الاختبار</td><td class="num">102</td></tr>
+            <tr><td>ناجحة</td><td class="num">102</td></tr>
+            <tr><td>فاشلة</td><td class="num">0</td></tr>
+            <tr><td>متخطاة</td><td class="num">0</td></tr>
+            <tr><td>زمن التشغيل</td><td class="num">≈ 3 ثوانٍ</td></tr>
+            <tr><td>متوسط أسطر الاختبار لكل حالة</td><td class="num">39.8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="badge">آخر تحقق: Passed</div>
+        <p class="sub" style="margin-top:12px">تم تشغيل الاختبارات على <b>net10.0</b> بإعداد <b>Release</b>، والنتيجة: <b>102 Passed / 0 Failed / 0 Skipped</b>.</p>
+        <table>
+          <thead><tr><th>المشروع</th><th>الإطار</th></tr></thead>
+          <tbody>
+            <tr><td>API</td><td><span class="tag">net10.0</span></td></tr>
+            <tr><td>Application</td><td><span class="tag">net10.0</span></td></tr>
+            <tr><td>Domain</td><td><span class="tag">net10.0</span></td></tr>
+            <tr><td>Persistence</td><td><span class="tag">net10.0</span></td></tr>
+            <tr><td>UnitTests</td><td><span class="tag">net10.0</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><span class="dot"></span> أرقام مشتقة ومفيدة</div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>المؤشر</th><th class="num">القيمة</th><th>المعنى</th></tr></thead>
+        <tbody>
+          <tr><td>نسبة ملفات الهجرات</td><td class="num">9.1%</td><td>65 من 711 ملف C#</td></tr>
+          <tr><td>نسبة أسطر الهجرات</td><td class="num">60.1%</td><td>33,790 من 56,256 سطرًا</td></tr>
+          <tr><td>متوسط حجم المتحكم</td><td class="num">75.5</td><td>سطرًا لكل متحكم</td></tr>
+          <tr><td>متوسط حجم الكيان</td><td class="num">58.5</td><td>سطرًا لكل Entity</td></tr>
+          <tr><td>نقاط API لكل متحكم</td><td class="num">7.2</td><td>144 نقطة على 20 متحكمًا</td></tr>
+          <tr><td>Handlers لكل Feature</td><td class="num">5.6</td><td>117 Handler على 21 Feature</td></tr>
+          <tr><td>Validators لكل Handler</td><td class="num">0.95</td><td>111 Validator مقابل 117 Handler</td></tr>
+          <tr><td>حزم NuGet</td><td class="num">29</td><td>موزعة على 5 مشاريع</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="note">
+    <b>ملاحظة منهجية:</b> الأرقام محسوبة من ملفات <b>.cs</b> فقط مع استثناء <b>bin/obj</b>، وعدد نقاط الـ API مأخوذ من Swagger الفعلي للخدمة العاملة. “الكود الفعلي” يستثني مجلد <b>Migrations</b> لأنه كود مُولّد وليس كودًا مكتوبًا يدويًا.
+  </div>
+
+  <footer>
+    Sanaee Delivery · Backend Metrics · تم التوليد من المصدر الحالي · جميع الأرقام قابلة للتحديث بإعادة القياس.
+  </footer>
+</div>
+</body>
+</html>

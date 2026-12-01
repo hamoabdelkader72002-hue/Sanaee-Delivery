@@ -38,5 +38,10 @@ namespace Core.Domain.Entities
             IsActive = true;
         }
 
+        public void MarkAsDelete()
+        {
+            SubCategories = new List<Category>();
+        }
+
     }
 }

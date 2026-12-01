@@ -1,50 +1,81 @@
-﻿using AutoMapper;
+using Core.Domain.Time;
+using AutoMapper;
+using Core.Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Errors;
 using Core.Application.Common.Exceptions;
+using Core.Application.Common.Models;
+using Core.Application.Common.Utilities;
+using Core.Application.Resources;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
-using Microsoft.Extensions.Caching.Memory;
-
+using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Customers.Commands.CreateCustomer
 {
-    public sealed class CreateCustomerCommandHandler(IUnitOfWork unitOfWork, IMapper mapper, IMemoryCache cache) : IRequestHandler<CreateCustomerCommand, int>
+    public sealed class CreateCustomerCommandHandler(
+        IUnitOfWork unitOfWork,
+        IMapper mapper,
+        IOtpService otpService) : IRequestHandler<CreateCustomerCommand, int>
     {
         public async Task<int> Handle(CreateCustomerCommand request, CancellationToken cts)
         {
+            var normalizedPhone = PhoneNumberNormalizer.NormalizeOrThrow(request.PhoneNumber);
 
-            var cacheKey = $"OTP:{request.PhoneNumber}";
-            if (!cache.TryGetValue(cacheKey, out string? cachedOtp) || cachedOtp != request.OtpCode)
-            {
-                throw new BadRequestException("Invalid Code!");
-            }
+            var phoneAlreadyExists = await unitOfWork.Repository<UserPhone>()
+                .GetQueryable()
+                .AnyAsync(p => p.PhoneNumber == normalizedPhone, cts);
 
-            var User = new User
+            if (phoneAlreadyExists)
+                throw new ConflictException(
+                    ErrorMessages.PhoneAlreadyExists,
+                    ErrorCodes.PhoneAlreadyExists);
+
+            var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+
+            var emailAlreadyExists = await unitOfWork.Repository<User>()
+                .GetQueryable()
+                .AnyAsync(u => u.Email == normalizedEmail, cts);
+
+            if (emailAlreadyExists)
+                throw new ConflictException(
+                    ErrorMessages.EmailAlreadyExists,
+                    ErrorCodes.EmailAlreadyExists);
+
+            otpService.Verify(
+                normalizedPhone,
+                request.OtpCode,
+                OtpPurpose.Registration);
+
+            var user = new User
             {
                 FirstName = request.FirstName,
                 LastName = request.LastName,
-                Email = request.Email,
+                Email = request.Email.Trim(),
                 Password = request.Password,
                 Type = UserType.Customer,
                 IsDeleted = false,
                 DeletedAt = null,
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = SystemClock.UtcNow,
                 AverageRating = 0,
-                TotalReviewCount = 0
+                TotalReviewCount = 0,
+
+                // تم التحقق من الهاتف بالـ OTP قبل الوصول إلى هنا.
+                IsActive = true,
+
+                // المحفظة تُنشأ مع المستخدم في نفس المعاملة.
+                Wallet = new Wallet()
             };
 
-            await unitOfWork.Repository<User>().AddAsync(User, cts);
-
-            var Phone = new UserPhone
+            var phone = new UserPhone
             {
-                PhoneNumber = request.PhoneNumber,
-                UserId = User.UserId,
+                PhoneNumber = normalizedPhone,
+                UserId = user.UserId,
                 IsDefault = true
-                
             };
 
-            User.Phones.Add(Phone);
+            user.Phones.Add(phone);
 
             if (request.Address is not null)
             {
@@ -52,14 +83,32 @@ namespace Core.Application.Features.Customers.Commands.CreateCustomer
 
                 addressEntity.IsDefault = true;
 
-                User.Addresses.Add(addressEntity);
+                user.Addresses.Add(addressEntity);
             }
 
-            await unitOfWork.CompleteAsync(cts);
+            int userId;
 
-            cache.Remove(cacheKey);
+            try
+            {
+                userId = await unitOfWork.ExecuteInTransactionAsync(async ct =>
+                {
+                    await unitOfWork.Repository<User>().AddAsync(user, ct);
+                    await unitOfWork.CompleteAsync(ct);
 
-            return User.UserId;
+                    return user.UserId;
+                }, cts);
+            }
+            catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
+            {
+                throw new ConflictException(
+                    ErrorMessages.PhoneOrEmailAlreadyExists,
+                    ErrorCodes.PhoneOrEmailAlreadyExists);
+            }
+
+            // الرمز يُستهلك فقط بعد نجاح حفظ المستخدم والمحفظة.
+            otpService.Consume(normalizedPhone, OtpPurpose.Registration);
+
+            return userId;
         }
     }
 }

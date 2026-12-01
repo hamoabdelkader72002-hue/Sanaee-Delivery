@@ -1,4 +1,6 @@
-﻿using Core.Application.Features.Users.Commands.DeleteUser;
+using Asp.Versioning;
+using Core.Application.Common.Contracts;
+using Core.Application.Features.Users.Commands.DeleteUser;
 using Core.Application.Features.Users.Commands.RestoreUser;
 using Core.Application.Features.Users.Commands.UpdateUser;
 using Core.Application.Features.Users.Dtos;
@@ -9,15 +11,18 @@ using Core.Application.Features.Users.Commands.ActivateUser;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
         private readonly ISender _mediator;
+        private readonly IAuditContext _auditContext;
 
-        public UsersController(ISender mediator)
+        public UsersController(ISender mediator, IAuditContext auditContext)
         {
             _mediator = mediator;
+            _auditContext = auditContext;
         }
 
 
@@ -34,16 +39,10 @@ namespace API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteUser(int id)
         {
-            string? ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-
-            if (HttpContext.Request.Headers.ContainsKey("X-Forwarded-For"))
-            {
-                ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].ToString();
-            }
-
-            string? userAgent = HttpContext.Request.Headers["User-Agent"].ToString();
-
-            var command = new DeleteUserCommand(id, ipAddress ?? "Unknown", userAgent ?? "Unknown");
+            var command = new DeleteUserCommand(
+                id,
+                _auditContext.IpAddress ?? "Unknown",
+                _auditContext.UserAgent ?? "Unknown");
 
             await _mediator.Send(command);
             return NoContent();
@@ -53,16 +52,11 @@ namespace API.Controllers
         [HttpPatch("{id}")]
         public async Task<ActionResult> RestoreUser([FromBody] CheckAcountDto dto, int id)
         {
-            string? ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-
-            if (HttpContext.Request.Headers.ContainsKey("X-Forwarded-For"))
-            {
-                ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].ToString();
-            }
-
-            string? userAgent = HttpContext.Request.Headers["User-Agent"].ToString();
-
-            var command = new RestoreUserCommand(id, dto, ipAddress ?? "Unknown", userAgent ?? "Unknown");
+            var command = new RestoreUserCommand(
+                id,
+                dto,
+                _auditContext.IpAddress ?? "Unknown",
+                _auditContext.UserAgent ?? "Unknown");
 
             await _mediator.Send(command);
             return NoContent();
@@ -70,9 +64,11 @@ namespace API.Controllers
 
 
         [HttpPatch("activate")]
-        public async Task<ActionResult> ActivateUser([FromQuery] int UserId)
+        public async Task<ActionResult> ActivateUser(
+            [FromQuery] int UserId,
+            [FromQuery] int? adminId = null)
         {
-            var command = new ActivateUserCommand(UserId);
+            var command = new ActivateUserCommand(UserId, adminId);
 
             await _mediator.Send(command);
             return NoContent();
@@ -80,9 +76,11 @@ namespace API.Controllers
 
 
         [HttpPatch("deactivate")]
-        public async Task<ActionResult> DeActivateUser([FromQuery] int UserId)
+        public async Task<ActionResult> DeActivateUser(
+            [FromQuery] int UserId,
+            [FromQuery] int? adminId = null)
         {
-            var command = new DeActivateUserCommand(UserId);
+            var command = new DeActivateUserCommand(UserId, adminId);
 
             await _mediator.Send(command);
             return NoContent();

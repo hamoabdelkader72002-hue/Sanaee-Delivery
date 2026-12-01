@@ -1,7 +1,9 @@
 ﻿using Core.Application.Common.Contracts;
 using Core.Domain.Entities;
 using Core.Domain.Entities.Contract;
+using Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using System.Linq.Expressions;
 
 
@@ -25,6 +27,8 @@ namespace Infrastructure.Persistence
         public DbSet<Message> Messages { get; set; } = null!;
         public DbSet<Review> Reviews { get; set; } = null!;
         public DbSet<Payment> Payments { get; set; } = null!;
+        public DbSet<PaymentComplaint> PaymentComplaints { get; set; } = null!;
+        public DbSet<OrderAmendment> OrderAmendments { get; set; } = null!;
         public DbSet<Wallet> Wallets { get; set; } = null!;
         public DbSet<WalletTransaction> WalletTransactions { get; set; } = null!;
         public DbSet<CancelationReason> CancelationReasons { get; set; } = null!;
@@ -33,7 +37,9 @@ namespace Infrastructure.Persistence
         public DbSet<ProviderDocument> ProviderDocuments { get; set; } = null!;
         public DbSet<ProviderStatusHistory> ProviderStatusHistories { get; set; } = null!;
         public DbSet<ApplicationHistory> ApplicationHistories { get; set; } = null!;
-        public DbSet<AuditLog> AduitLogs { get; set; } = null!;
+        public DbSet<AuditLog> AuditLogs { get; set; } = null!;
+        public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
+        public DbSet<NotificationOutboxMessage> NotificationOutboxMessages { get; set; } = null!;
         #endregion
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -64,6 +70,24 @@ namespace Infrastructure.Persistence
                             .HasConversion<string>()
                             .HasMaxLength(50); // insted of nvarchar(max)
                     }
+
+                    // SQL Server datetime2 لا يحفظ Kind. نعيد ضبط كل DateTime
+                    // قادم من قاعدة البيانات على أنه UTC، ونطبّع أي قيمة محلية قبل الحفظ.
+                    if (propertyType == typeof(DateTime))
+                    {
+                        if (property.ClrType == typeof(DateTime?))
+                        {
+                            property.SetValueConverter(new ValueConverter<DateTime?, DateTime?>(
+                                value => value.HasValue ? ToUtc(value.Value) : value,
+                                value => value.HasValue ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc) : value));
+                        }
+                        else
+                        {
+                            property.SetValueConverter(new ValueConverter<DateTime, DateTime>(
+                                value => ToUtc(value),
+                                value => DateTime.SpecifyKind(value, DateTimeKind.Utc)));
+                        }
+                    }
                 }
             }
 
@@ -72,6 +96,14 @@ namespace Infrastructure.Persistence
 
 
         #region Helper Methods
+        private static DateTime ToUtc(DateTime value)
+            => value.Kind switch
+            {
+                DateTimeKind.Utc => value,
+                DateTimeKind.Local => value.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            };
+
         private LambdaExpression? GetIsDeletedFilter(Type type)
         {
             var parameter = Expression.Parameter(type, "e");

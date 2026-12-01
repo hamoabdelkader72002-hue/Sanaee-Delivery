@@ -8,5 +8,5 @@ namespace Core.Application.Features.Messages.Commands.CreateVoiceNote
             int SenderId,
             CreateVoiceNoteDto dto
 
-        ) : IRequest<int>;
+        ) : IRequest<CreatedMessageDto>;
 }

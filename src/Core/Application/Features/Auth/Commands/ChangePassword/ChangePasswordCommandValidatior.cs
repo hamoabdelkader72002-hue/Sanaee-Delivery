@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 
 namespace Core.Application.Features.Auth.Commands.ChangePassword
@@ -8,10 +8,10 @@ namespace Core.Application.Features.Auth.Commands.ChangePassword
         public ChangePasswordCommandValidatior()
         {
             RuleFor(u => u.UserId)
-                .NotEmpty().WithMessage("Customer Id must be greater than 0!");
+                .NotEmpty().WithMessage("معرّف العميل يجب أن يكون أكبر من صفر.");
 
             RuleFor(u => u.NewPassword)
-                .NotEmpty().WithMessage("New Password is required!");
+                .NotEmpty().WithMessage("كلمة المرور الجديدة مطلوبة.");
 
         }
     }

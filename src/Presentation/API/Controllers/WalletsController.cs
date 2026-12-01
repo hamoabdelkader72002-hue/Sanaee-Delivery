@@ -1,31 +1,36 @@
-﻿using Core.Application.Common.Models;
-using Core.Application.Features.Walletes.Commands.ActivateWallet;
-using Core.Application.Features.Walletes.Commands.CreateWallet;
-using Core.Application.Features.Walletes.Commands.DeActivateWallet;
-using Core.Application.Features.Walletes.Commands.Deposit;
-using Core.Application.Features.Walletes.Commands.Wthdrow;
-using Core.Application.Features.Walletes.Dtos;
-using Core.Application.Features.Walletes.Queries.GetAllWalletsForAdmin;
-using Core.Application.Features.Walletes.Queries.GetWalletById;
+using Asp.Versioning;
+using Core.Application.Common.Contracts;
+using Core.Application.Common.Models;
+using Core.Application.Features.Wallets.Commands.ActivateWallet;
+using Core.Application.Features.Wallets.Commands.AdminWalletOperations;
+using Core.Application.Features.Wallets.Commands.CreateWallet;
+using Core.Application.Features.Wallets.Commands.DeActivateWallet;
+using Core.Application.Features.Wallets.Dtos;
+using Core.Application.Features.Wallets.Queries.GetAllWalletsForAdmin;
+using Core.Application.Features.Wallets.Queries.GetWalletById;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class WalletsController : ControllerBase
     {
 
         private readonly ISender _mediator;
-        public WalletsController(ISender mediator)
+        private readonly IAuditContext _auditContext;
+
+        public WalletsController(ISender mediator, IAuditContext auditContext)
         {
             _mediator = mediator;
+            _auditContext = auditContext;
         }
 
 
         [HttpPost("{id:int}")]
-        public async Task<ActionResult<int>> CreateWallt(int id)
+        public async Task<ActionResult> CreateWallet(int id)
         {
             var command = new CreateWalletCommand(id);
             var result = await _mediator.Send(command);
@@ -33,47 +38,27 @@ namespace API.Controllers
             return CreatedAtAction
                 (
                     nameof(GetWalletById),
-                    new {id  = result},
-                    new { WalletId = result, message = "Wallet created successfully" }
+                    new { walletId = result, userId = id },
+                    new { WalletId = result, message = UserMessages.WalletCreated }
                 );
         }
 
 
 
-        [HttpPut("deposit/{id}")]
-        public async Task<ActionResult> Deposit([FromBody] WalleTransactiontDto dto, int id)
-        {
-            var command = new DepositCommand(dto, id);
-            await _mediator.Send(command);
-
-            return NoContent();
-        }
+        // تم إيقاف الإيداع المباشر من واجهة المستخدم.
+        // أي إيداع يجب أن يمر عبر دفعة مؤكدة أو عملية إدارية مسجلة في AuditLog.
 
 
 
-        [HttpPut("withdrow/{id}")]
-        public async Task<ActionResult> Withdrow([FromBody] WalleTransactiontDto dto, int id)
-        {
-            var command = new WithdrowCommand(dto, id);
-            await _mediator.Send(command);
-
-            return NoContent();
-        }
+        // تم إيقاف السحب المباشر من واجهة المستخدم.
+        // السحب يحتاج طلبًا ماليًا منفصلًا ومراجعة إدارية ومرجع تحويل.
 
 
         [HttpPatch("Activate/{id}")]
         public async Task<ActionResult> ActivateWallet([FromQuery]  int WalletId, int id)
         {
-            string? ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
 
-            if (HttpContext.Request.Headers.ContainsKey("X-Forwarded-For"))
-            {
-                ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].ToString();
-            }
-
-            string? userAgent = HttpContext.Request.Headers["User-Agent"].ToString();
-
-            var command = new ActivateWalletCommand(WalletId, id, ipAddress ?? "Unknown", userAgent ?? "Unknown");
+            var command = new ActivateWalletCommand(WalletId, id, CurrentIpAddress(), CurrentUserAgent());
 
             await _mediator.Send(command);
             return NoContent();
@@ -83,16 +68,8 @@ namespace API.Controllers
         [HttpPatch("DeActivate/{id}")]
         public async Task<ActionResult> DeActivateWallet([FromQuery] int WalletId, int id)
         {
-            string? ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
 
-            if (HttpContext.Request.Headers.ContainsKey("X-Forwarded-For"))
-            {
-                ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].ToString();
-            }
-
-            string? userAgent = HttpContext.Request.Headers["User-Agent"].ToString();
-
-            var command = new DeActivateWalletCommand(WalletId, id, ipAddress ?? "Unknown", userAgent ?? "Unknown");
+            var command = new DeActivateWalletCommand(WalletId, id, CurrentIpAddress(), CurrentUserAgent());
 
             await _mediator.Send(command);
             return NoContent();
@@ -100,11 +77,21 @@ namespace API.Controllers
 
 
 
+        // المسار القياسي: المحفظة ومعرّف صاحبها في المسار وليس في Query منفصل.
+        [HttpGet("{walletId:int}/user/{userId:int}")]
+        public async Task<ActionResult<WalletDto>> GetWalletById(int walletId, int userId)
+        {
+            var result = await _mediator.Send(new GetWalletByIdQuery(walletId, userId));
+            return Ok(result);
+        }
+
+
+        // مسار قديم للتوافق: GET /api/Wallets/{userId}?WalletId=...
         [HttpGet("{id}")]
-        public async Task<ActionResult<decimal>> GetWalletById([FromQuery] int WalletId, int id)
+        public async Task<ActionResult<WalletDto>> GetWalletByIdLegacy([FromQuery] int WalletId, int id)
         {
             var result = await _mediator.Send(new GetWalletByIdQuery(WalletId, id));
-            return result;
+            return Ok(result);
         }
 
 
@@ -115,5 +102,54 @@ namespace API.Controllers
             var result = await _mediator.Send(query);
             return Ok(result);
         }
+
+
+        // ---------- عمليات الإدارة على المحافظ ----------
+
+        [HttpPatch("admin/{walletId:int}/activate")]
+        public async Task<ActionResult> ActivateWalletByAdmin(int walletId, [FromQuery] int adminId)
+        {
+            var command = new ChangeWalletStatusCommand(walletId, true, adminId, CurrentIpAddress(), CurrentUserAgent());
+
+            await _mediator.Send(command);
+            return NoContent();
+        }
+
+
+        [HttpPatch("admin/{walletId:int}/deactivate")]
+        public async Task<ActionResult> DeactivateWalletByAdmin(int walletId, [FromQuery] int adminId)
+        {
+            var command = new ChangeWalletStatusCommand(walletId, false, adminId, CurrentIpAddress(), CurrentUserAgent());
+
+            await _mediator.Send(command);
+            return NoContent();
+        }
+
+
+        /// <summary>إيداع إداري في محفظة أي مستخدم، مع تسجيل حركة في المحفظة.</summary>
+        [HttpPost("admin/{walletId:int}/deposit")]
+        public async Task<ActionResult> DepositByAdmin(int walletId, [FromBody] AdminWalletAdjustmentDto dto)
+        {
+            var command = new AdjustWalletBalanceCommand(walletId, dto.Amount, true, dto.AdminId, dto.Note);
+
+            var balance = await _mediator.Send(command);
+            return Ok(new { walletId, balance });
+        }
+
+
+        /// <summary>خصم إداري من محفظة أي مستخدم، مع تسجيل حركة في المحفظة.</summary>
+        [HttpPost("admin/{walletId:int}/withdraw")]
+        public async Task<ActionResult> WithdrawByAdmin(int walletId, [FromBody] AdminWalletAdjustmentDto dto)
+        {
+            var command = new AdjustWalletBalanceCommand(walletId, dto.Amount, false, dto.AdminId, dto.Note);
+
+            var balance = await _mediator.Send(command);
+            return Ok(new { walletId, balance });
+        }
+
+
+        private string CurrentIpAddress() => _auditContext.IpAddress ?? "Unknown";
+
+        private string CurrentUserAgent() => _auditContext.UserAgent ?? "Unknown";
     }
 }

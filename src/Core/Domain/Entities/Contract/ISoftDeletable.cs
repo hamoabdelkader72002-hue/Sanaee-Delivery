@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Core.Domain.Entities.Contract
+﻿namespace Core.Domain.Entities.Contract
 {
     public interface ISoftDeletable
     {

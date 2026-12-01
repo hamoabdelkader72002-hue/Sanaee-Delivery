@@ -1,4 +1,4 @@
-﻿
+
 using FluentValidation;
 
 namespace Core.Application.Features.Categories.Commands.DeactivateCategory
@@ -8,7 +8,7 @@ namespace Core.Application.Features.Categories.Commands.DeactivateCategory
         public DeactivateCategoryCommandValidator()
         {
             RuleFor(c => c.CategoryId)
-                .NotEmpty().WithMessage("Category Id is required!");
+                .NotEmpty().WithMessage("معرّف التصنيف مطلوب.");
         }
     }
 }

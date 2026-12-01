@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Core.Application.Features.Messages.Queries.GetMessageById
 {
@@ -7,7 +7,7 @@ namespace Core.Application.Features.Messages.Queries.GetMessageById
         public GetMessageByIdQueryValidator()
         {
             RuleFor(m => m.MessageId)
-                .NotEmpty().WithMessage("Message Id is required!");
+                .NotEmpty().WithMessage("معرّف الرسالة مطلوب.");
         }
     }
 }

@@ -25,9 +25,10 @@ namespace Infrastructure.Persistence.Config
             builder.HasOne(u => u.Provider)
                    .WithOne(p => p.User)
                    .HasForeignKey<Provider>(p => p.UserId)
+                   .IsRequired(false)
                    .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasQueryFilter(u => u.IsDeleted == false);
+            //builder.HasQueryFilter(u => u.IsDeleted == false);
         }
     }
 }

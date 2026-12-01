@@ -4,6 +4,9 @@ namespace Core.Application.Features.Messages.Dtos
 {
     public class GetMessageDto
     {
+        public int MessageId { get; private set; }
+        public Guid MessageKey { get; private set; }
+        public int OrderId { get; private set; }
         public string? Content { get; private set; }
         public MessageType Type { get; private set; }
         public string? AttachmentUrl { get; private set; }

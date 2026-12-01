@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,7 +9,7 @@ namespace Core.Application.Features.ApplicationHistories.Queries.GetProviderAppl
         public GetProviderApplicationHistoriesQueryValidator()
         {
             RuleFor(ah => ah.ProviderID)
-                .NotEmpty().WithMessage("Provider ID is required!");
+                .NotEmpty().WithMessage("معرّف المزوّد مطلوب.");
         }
     }
 }

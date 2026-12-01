@@ -1,4 +1,4 @@
-﻿
+
 using FluentValidation;
 
 namespace Core.Application.Features.ProviderDocuments.Queries.GetDocumentById
@@ -9,7 +9,7 @@ namespace Core.Application.Features.ProviderDocuments.Queries.GetDocumentById
         public GetDocumentByIdQueryValidator()
         {
             RuleFor(d => d.DocumentId)
-                .NotEmpty().WithMessage("Document Id is required!");
+                .NotEmpty().WithMessage("معرّف المستند مطلوب.");
         }
     }
 }

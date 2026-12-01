@@ -1,16 +1,20 @@
-﻿using Core.Application.Common.Models;
-using Core.Application.Features.WalletTransactiones.Commands.CreateWalletTransaction;
-using Core.Application.Features.WalletTransactiones.Dtos;
-using Core.Application.Features.WalletTransactiones.Queries.GetAllTransactionsByWalletId;
-using Core.Application.Features.WalletTransactiones.Queries.GetAllWalletTransactionsByAdmin;
-using Core.Application.Features.WalletTransactiones.Queries.GetTransactionById;
+using Asp.Versioning;
+using Core.Application.Common.Models;
+using Core.Domain.Enums;
+using Core.Application.Features.WalletTransactions.Commands.CreateWalletTransaction;
+using Core.Application.Features.WalletTransactions.Dtos;
+using Core.Application.Features.WalletTransactions.Queries.GetAllTransactionsByWalletId;
+using Core.Application.Features.WalletTransactions.Queries.GetAllWalletTransactionsByAdmin;
+using Core.Application.Features.WalletTransactions.Queries.GetTransactionById;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
+    [Route("api/WalletTransactions")]
     public class WalletTransactionController : ControllerBase
     {
         private readonly ISender _mediator;
@@ -22,10 +26,10 @@ namespace API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<int>> CreateWalletTransaction([FromBody] CreateWalletTransactionCommand command)
+        public async Task<ActionResult> CreateWalletTransaction([FromBody] CreateWalletTransactionCommand command)
         {
             var id = await _mediator.Send(command);
-            return Created(string.Empty, new { Id = id, Message = "Transaction Created Successfully." });
+            return Created(string.Empty, new { Id = id, Message = UserMessages.WalletTransactionCreated });
         }
 
 
@@ -37,10 +41,16 @@ namespace API.Controllers
         }
 
 
-        [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<GetWalletTransactionDto>>> GetAllTransactionsByWalletId([FromBody] GetAllTransactionsByWalletIdQuery command)
+        [HttpGet("wallet/{id}")]
+        public async Task<ActionResult<IReadOnlyList<GetWalletTransactionDto>>> GetAllTransactionsByWalletId(
+            int id,
+            [FromQuery] TransactionType? type = null,
+            [FromQuery] DateTime? fromDate = null,
+            [FromQuery] DateTime? toDate = null)
         {
-            var result = await _mediator.Send(command);
+            var query = new GetAllTransactionsByWalletIdQuery(id, type, fromDate, toDate);
+
+            var result = await _mediator.Send(query);
             return Ok(result);
         }
 

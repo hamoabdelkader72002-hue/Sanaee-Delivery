@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,10 +9,10 @@ namespace Core.Application.Features.Addresses.Commands.UpdateAddress
         public UpdateAddressCommandValidator()
         {
             RuleFor(p => p.AddressId)
-                .GreaterThan(0).WithMessage("Address Id must be greater than 0.");
+                .GreaterThan(0).WithMessage("معرّف العنوان يجب أن يكون أكبر من صفر.");
 
             RuleFor(a => a.address.Title)
-                .MaximumLength(100).WithMessage("Title must not exceed 100 characters.");
+                .MaximumLength(100).WithMessage("العنوان يجب ألا يتجاوز 100 حرف.");
 
             RuleFor(a => a.address.BuildingNumber)
                 .MaximumLength(20);

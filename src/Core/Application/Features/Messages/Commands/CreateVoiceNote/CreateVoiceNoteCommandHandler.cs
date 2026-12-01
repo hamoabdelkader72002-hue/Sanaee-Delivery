@@ -1,13 +1,23 @@
 ﻿using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Services;
+using Core.Application.Features.Messages.Dtos;
 using Core.Domain.Entities;
 using MediatR;
 
 namespace Core.Application.Features.Messages.Commands.CreateVoiceNote
 {
-    public sealed class CreateVoiceNoteCommandHandler(IUnitOfWork unitOfWork) : IRequestHandler<CreateVoiceNoteCommand, int>
+    public sealed class CreateVoiceNoteCommandHandler(
+        IUnitOfWork unitOfWork,
+        MessageParticipantService participants) : IRequestHandler<CreateVoiceNoteCommand, CreatedMessageDto>
     {
-        public async Task<int> Handle(CreateVoiceNoteCommand request, CancellationToken cts)
+        public async Task<CreatedMessageDto> Handle(CreateVoiceNoteCommand request, CancellationToken cts)
         {
+            await participants.EnsureValidParticipantsAsync(
+                request.dto.OrderId,
+                request.SenderId,
+                request.dto.RecipientId,
+                cts);
+
             var voiceNoteMessage = Message.CreateVoiceNote
                 (
                     request.SenderId,
@@ -20,7 +30,7 @@ namespace Core.Application.Features.Messages.Commands.CreateVoiceNote
             await unitOfWork.Repository<Message>().AddAsync(voiceNoteMessage, cts);
             await unitOfWork.CompleteAsync(cts);
 
-            return voiceNoteMessage.Id;
+            return new CreatedMessageDto(voiceNoteMessage.Id, voiceNoteMessage.MessageKey);
         }
     }
 }

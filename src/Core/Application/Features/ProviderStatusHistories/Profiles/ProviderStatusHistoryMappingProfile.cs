@@ -10,7 +10,9 @@ namespace Core.Application.Features.ProviderStatusHistories.Profiles
     {
         public ProviderStatusHistoryMappingProfile()
         {
-            CreateMap<ProviderStatusHistory, GetProviderStatusHistoriesDto>();
+            CreateMap<ProviderStatusHistory, GetProviderStatusHistoriesDto>()
+                .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.Admin.FirstName))
+                .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.Admin.LastName));
         }
     }
 }

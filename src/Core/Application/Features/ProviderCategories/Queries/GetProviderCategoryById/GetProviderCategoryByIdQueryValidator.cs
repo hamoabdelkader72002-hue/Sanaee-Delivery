@@ -1,15 +1,13 @@
-﻿
-using Core.Application.Features.ProviderCategories.Dtos;
 using FluentValidation;
 
 namespace Core.Application.Features.ProviderCategories.Queries.GetProviderCategoryById
 {
-    public class GetProviderCategoryByIdQueryValidator : AbstractValidator<GetProviderCategoryDto>
+    public class GetProviderCategoryByIdQueryValidator : AbstractValidator<GetProviderCategoryByIdQuery>
     {
         public GetProviderCategoryByIdQueryValidator()
         {
             RuleFor(pc => pc.ProviderCategoryId)
-                .NotEmpty().WithMessage("Provider Category Id is required!");
+                .NotEmpty().WithMessage("معرّف تصنيف المزوّد مطلوب.");
         }
     }
 }

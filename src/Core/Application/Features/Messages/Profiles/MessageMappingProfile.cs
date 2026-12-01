@@ -8,7 +8,10 @@ namespace Core.Application.Features.Messages.Profiles
     {
         public MessageMappingProfile()
         {
-            CreateMap<Message, GetMessageDto>();
+            CreateMap<Message, GetMessageDto>()
+                .ForMember(
+                    destination => destination.MessageId,
+                    options => options.MapFrom(source => source.Id));
         }
     }
 }

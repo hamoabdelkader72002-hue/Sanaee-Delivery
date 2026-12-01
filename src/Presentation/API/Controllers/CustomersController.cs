@@ -1,4 +1,5 @@
-﻿using Core.Application.Features.Customers.Commands.CreateCustomer;
+using Asp.Versioning;
+using Core.Application.Features.Customers.Commands.CreateCustomer;
 using Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin;
 using Core.Application.Features.Customers.Queries.GetCustomerById;
 using Core.Application.Features.Customers.Dtos;
@@ -8,6 +9,7 @@ using MediatR;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class CustomersController : ControllerBase
@@ -21,13 +23,13 @@ namespace API.Controllers
 
 
         [HttpPost]
-        [ProducesResponseType(typeof(int), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> CreateCustomer([FromBody] CreateCustomerCommand command)
+        public async Task<ActionResult> CreateCustomer([FromBody] CreateCustomerCommand command)
         {
             var userId = await _mediator.Send(command);
 
-            return CreatedAtAction(nameof(GetCustomerById), new { id = userId }, new { id = userId , message = "Customer created successfully."});
+            return CreatedAtAction(nameof(GetCustomerById), new { id = userId }, new { id = userId , message = UserMessages.CustomerCreated});
         }
 
 

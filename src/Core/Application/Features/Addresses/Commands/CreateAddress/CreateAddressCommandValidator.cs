@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,14 +9,14 @@ namespace Core.Application.Features.Addresses.Commands.CreateAddress
         public CreateAddressCommandValidator()
         {
             RuleFor(p => p.Title)
-                .NotEmpty().WithMessage("Title is required.")
-                .MaximumLength(100).WithMessage("Title must not exceed 100 characters.");
+                .NotEmpty().WithMessage("العنوان مطلوب.")
+                .MaximumLength(100).WithMessage("العنوان يجب ألا يتجاوز 100 حرف.");
 
-            RuleFor(a => a.City).NotEmpty().WithMessage("City is required.");
+            RuleFor(a => a.City).NotEmpty().WithMessage("المدينة مطلوبة.");
 
-            RuleFor(a => a.Region).NotEmpty().WithMessage("Region is required.");
+            RuleFor(a => a.Region).NotEmpty().WithMessage("المنطقة مطلوبة.");
 
-            RuleFor(a => a.Street).NotEmpty().WithMessage("Street is required.");
+            RuleFor(a => a.Street).NotEmpty().WithMessage("الشارع مطلوب.");
 
             RuleFor(a => a.BuildingNumber).MaximumLength(20);
 
@@ -24,7 +24,7 @@ namespace Core.Application.Features.Addresses.Commands.CreateAddress
 
             RuleFor(a => a.Notes).MaximumLength(500);
 
-            RuleFor(a => a.UserId).GreaterThan(0).WithMessage("UserId is required");
+            RuleFor(a => a.UserId).GreaterThan(0).WithMessage("معرّف المستخدم مطلوب.");
         }
     }
 }

@@ -23,6 +23,9 @@ namespace Infrastructure.Persistence.Configurations
                    .WithMany()
                    .HasForeignKey(wt => wt.OrderId)
                    .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(wt => new { wt.WalletId, wt.CreatedAt })
+                   .HasDatabaseName("IX_WalletTransactions_WalletId_CreatedAt");
         }
     }
 }

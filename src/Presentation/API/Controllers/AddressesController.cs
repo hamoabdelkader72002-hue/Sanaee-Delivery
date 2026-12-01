@@ -1,4 +1,5 @@
-﻿using Core.Application.Features.Addresses.Queries.GetAddressById;
+using Asp.Versioning;
+using Core.Application.Features.Addresses.Queries.GetAddressById;
 using Core.Application.Features.Addresses.Dtos;
 using Core.Application.Features.Addresses.Commands.CreateAddress;
 using Core.Application.Features.Addresses.Commands.DeleteAddress;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers
 {
 
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class AddressesController : ControllerBase
@@ -31,7 +33,7 @@ namespace API.Controllers
                 (
                     nameof(GetAddressById),
                     new {id = AddressId},
-                    new {id = AddressId, message = "Address created successfully"}
+                    new {id = AddressId, message = UserMessages.AddressCreated}
                 );
         }
 
@@ -73,15 +75,28 @@ namespace API.Controllers
 
 
         [HttpGet("default")]
-        public async Task<ActionResult<AddressDto>> GetDefaultAddress([FromQuery] int userId)
+        public async Task<ActionResult<AddressDto?>> GetDefaultAddress([FromQuery] int userId)
         {
             var result = await _mediator.Send(new GetDefaultAddressQuery(userId));
+
+            // JsonResult صريح حتى يبقى الرد 200 مع body = null،
+            // بدل أن يحوّله formatter الـ MVC الافتراضي إلى 204.
+            return new JsonResult(result) { StatusCode = StatusCodes.Status200OK };
+        }
+
+
+        // المسار القياسي لعنوان واحد. نُبقي المسار القديم بالـ Query أدناه
+        // حتى لا تنكسر أي واجهة قديمة تعتمد عليه.
+        [HttpGet("details/{id:int}")]
+        public async Task<ActionResult<AddressDto>> GetAddressById(int id)
+        {
+            var result = await _mediator.Send(new GetAddressByIdQuery(id));
             return Ok(result);
         }
 
 
         [HttpGet]
-        public async Task<ActionResult<AddressDto>> GetAddressById([FromQuery]int Id)
+        public async Task<ActionResult<AddressDto>> GetAddressByIdFromQuery([FromQuery] int Id)
         {
             var result = await _mediator.Send(new GetAddressByIdQuery(Id));
             return Ok(result);

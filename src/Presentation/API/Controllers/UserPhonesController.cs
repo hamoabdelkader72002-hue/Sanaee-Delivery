@@ -1,4 +1,5 @@
-﻿using Core.Application.Features.UserPhones.Commands.DeleteUserPhone;
+using Asp.Versioning;
+using Core.Application.Features.UserPhones.Commands.DeleteUserPhone;
 using Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp;
 using Core.Application.Features.UserPhones.Commands.SendPhoneOtp;
 using Core.Application.Features.UserPhones.Dto;
@@ -11,6 +12,7 @@ using Core.Application.Features.UserPhones.Commands.SetDefaultPhone;
 namespace API.Controllers
 {
 
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class UserPhonesController : ControllerBase
@@ -41,7 +43,7 @@ namespace API.Controllers
             return Created
                 (
                     string.Empty,
-                    new { message = "Phone Number Updated Successfully" }
+                    new { message = UserMessages.PhoneUpdated }
                 );
         }
 
@@ -68,12 +70,15 @@ namespace API.Controllers
 
 
         [HttpGet("default/{id}")]
-        public async Task<ActionResult<IReadOnlyList<GetUserPhonesDto>>> GetDefaultPhone(int id)
+        public async Task<ActionResult<GetUserPhonesDto?>> GetDefaultPhone(int id)
         {
             var query = new GetDefaultPhoneQuery(id);
 
             var result = await _mediator.Send(query);
-            return Ok(result);
+
+            // JsonResult صريح حتى يبقى الرد 200 مع body = null،
+            // بدل أن يحوّله formatter الـ MVC الافتراضي إلى 204.
+            return new JsonResult(result) { StatusCode = StatusCodes.Status200OK };
         }
 
 

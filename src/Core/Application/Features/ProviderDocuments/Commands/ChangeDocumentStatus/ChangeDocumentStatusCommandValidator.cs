@@ -1,4 +1,4 @@
-﻿
+
 
 using FluentValidation;
 
@@ -9,13 +9,14 @@ namespace Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentSta
         public ChangeDocumentStatusCommandValidator()
         {
             RuleFor(d => d.DocumentId)
-                .NotEmpty().WithMessage("Provider Id is required!");
+                .NotEmpty().WithMessage("معرّف المزوّد مطلوب.");
 
             RuleFor(d => d.status)
-                .IsInEnum().WithMessage("Invalid Document Status!");
+                .IsInEnum().WithMessage("حالة المستند غير صالحة.");
 
             RuleFor(d => d.AdminId)
-                .NotEmpty().WithMessage("Admin Id is required!");
+                .NotNull().WithMessage("معرّف المسؤول مطلوب.")
+                .GreaterThan(0).WithMessage("معرّف المسؤول يجب أن يكون أكبر من صفر.");
         }
     }
 }

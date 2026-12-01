@@ -1,4 +1,5 @@
-﻿using Core.Domain.Enums;
+using Core.Domain.Time;
+using Core.Domain.Enums;
 using Core.Domain.Common;
 using Core.Domain.Exceptions;
 using Core.Domain.Events;
@@ -7,6 +8,12 @@ namespace Core.Domain.Entities
 {
     public class Message : BaseEntity
     {
+        /// <summary>
+        /// مفتاح ثابت للرسالة يُنشأ قبل الحفظ، ويُستخدم في البث اللحظي
+        /// حتى يستطيع العميل ربط الرسالة قبل معرفة رقم قاعدة البيانات.
+        /// </summary>
+        public Guid MessageKey { get; private set; } = Guid.CreateVersion7();
+
         public string? Content { get; private set; }
         public MessageType Type { get; private set; }
         public string? AttachmentUrl { get; private set; }
@@ -45,10 +52,10 @@ namespace Core.Domain.Entities
                 OrderId = orderId,
                 Type = MessageType.Text,
                 Content = content.Trim(),
-                SentAt = DateTime.UtcNow
+                SentAt = SystemClock.UtcNow
             };
 
-            message.AddDomainEvent(new MessageSentDomainEvent(message));
+            message.RaiseSentEvent();
 
             return message;
         }
@@ -70,10 +77,10 @@ namespace Core.Domain.Entities
                 Type = type,
                 AttachmentUrl = attachmentUrl,
                 Content = caption?.Trim(), // Optional caption
-                SentAt = DateTime.UtcNow
+                SentAt = SystemClock.UtcNow
             };
 
-            message.AddDomainEvent(new MessageSentDomainEvent(message));
+            message.RaiseSentEvent();
 
             return message;
         }
@@ -88,10 +95,10 @@ namespace Core.Domain.Entities
                 OrderId = orderId,
                 Type = MessageType.Location,
                 Content = $"{latitude},{longitude}",
-                SentAt = DateTime.UtcNow
+                SentAt = SystemClock.UtcNow
             };
 
-            message.AddDomainEvent(new MessageSentDomainEvent(message));
+            message.RaiseSentEvent();
 
             return message;
         }
@@ -119,19 +126,33 @@ namespace Core.Domain.Entities
                 Type = MessageType.VoiceNote,
                 AttachmentUrl = attachmentUrl,
                 DurationInSeconds = durationInSeconds,
-                SentAt = DateTime.UtcNow
+                SentAt = SystemClock.UtcNow
             };
 
-            message.AddDomainEvent(new MessageSentDomainEvent(message));
+            message.RaiseSentEvent();
 
             return message;
         }
 
         // دالة تحديث حالة القراءة
-        public void MarkAsRead()
+        public void MarkAsRead(DateTime? readAt = null)
         {
             if (ReadAt is null)
-                ReadAt = DateTime.UtcNow;
+                ReadAt = readAt ?? SystemClock.UtcNow;
+        }
+
+        private void RaiseSentEvent()
+        {
+            AddDomainEvent(new MessageSentDomainEvent(
+                MessageKey,
+                OrderId,
+                SenderId,
+                RecipientId,
+                Content,
+                Type,
+                AttachmentUrl,
+                SentAt,
+                IsSystemMessage));
         }
 
     }

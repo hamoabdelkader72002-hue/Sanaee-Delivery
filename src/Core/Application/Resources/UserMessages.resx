@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Success_CategoryCreated" xml:space="preserve">
+    <value>تم إنشاء التصنيف بنجاح.</value>
+  </data>
+  <data name="Success_CancelationReasonCreated" xml:space="preserve">
+    <value>تم إنشاء سبب الإلغاء بنجاح.</value>
+  </data>
+  <data name="Success_AddressCreated" xml:space="preserve">
+    <value>تم إنشاء العنوان بنجاح.</value>
+  </data>
+  <data name="Success_OfferCreated" xml:space="preserve">
+    <value>تم إنشاء العرض بنجاح.</value>
+  </data>
+  <data name="Success_MessageCreated" xml:space="preserve">
+    <value>تم إرسال الرسالة بنجاح.</value>
+  </data>
+  <data name="Success_CustomerCreated" xml:space="preserve">
+    <value>تم إنشاء حساب العميل بنجاح.</value>
+  </data>
+  <data name="Success_ProviderCreated" xml:space="preserve">
+    <value>تم إنشاء حساب الفني بنجاح.</value>
+  </data>
+  <data name="Success_ReviewCreated" xml:space="preserve">
+    <value>تم إنشاء التقييم بنجاح.</value>
+  </data>
+  <data name="Success_ProviderStatusHistoryCreated" xml:space="preserve">
+    <value>تم إنشاء سجل حالة الفني بنجاح.</value>
+  </data>
+  <data name="Success_ProviderDocumentSent" xml:space="preserve">
+    <value>تم إرسال المستند بنجاح.</value>
+  </data>
+  <data name="Success_WalletTransactionCreated" xml:space="preserve">
+    <value>تم إنشاء حركة المحفظة بنجاح.</value>
+  </data>
+  <data name="Success_PaymentCreated" xml:space="preserve">
+    <value>تم إنشاء الدفعة بنجاح.</value>
+  </data>
+  <data name="Success_OrderCreated" xml:space="preserve">
+    <value>تم إنشاء الطلب بنجاح.</value>
+  </data>
+  <data name="Success_PhoneUpdated" xml:space="preserve">
+    <value>تم تحديث رقم الهاتف بنجاح.</value>
+  </data>
+  <data name="Success_ProviderCategoryCreated" xml:space="preserve">
+    <value>تم إنشاء تصنيف الفني بنجاح.</value>
+  </data>
+  <data name="Success_WalletCreated" xml:space="preserve">
+    <value>تم إنشاء المحفظة بنجاح.</value>
+  </data>
+
+  <data name="Notification_NewMessageTitle" xml:space="preserve">
+    <value>رسالة جديدة</value>
+  </data>
+  <data name="Notification_VoiceNoteMessage" xml:space="preserve">
+    <value>🎤 تسجيل صوتي جديد</value>
+  </data>
+  <data name="Notification_OfferCreatedTitle" xml:space="preserve">
+    <value>عرض جديد</value>
+  </data>
+  <data name="Notification_OfferCreatedMessage" xml:space="preserve">
+    <value>قدّم الفني عرضًا للطلب #{0}.</value>
+  </data>
+  <data name="Notification_OfferAcceptedTitle" xml:space="preserve">
+    <value>تم قبول العرض</value>
+  </data>
+  <data name="Notification_OfferAcceptedMessage" xml:space="preserve">
+    <value>قام العميل بقبول العرض #{0}.</value>
+  </data>
+  <data name="Notification_OrderCancelledTitle" xml:space="preserve">
+    <value>تم إلغاء الطلب</value>
+  </data>
+  <data name="Notification_OrderCancelledByAdminMessage" xml:space="preserve">
+    <value>تم إلغاء الطلب #{0} بواسطة الإدارة. سيتم استرداد أي مبالغ مدفوعة تلقائيًا.</value>
+  </data>
+  <data name="Notification_OrderCancelledByCustomerMessage" xml:space="preserve">
+    <value>قام العميل بإلغاء الطلب #{0}. سيتم استرداد أي مبالغ مدفوعة تلقائيًا.</value>
+  </data>
+  <data name="Notification_ProviderCancellationTitle" xml:space="preserve">
+    <value>اعتذار المزوّد عن الطلب</value>
+  </data>
+  <data name="Notification_ProviderCancellationMessage" xml:space="preserve">
+    <value>اعتذر المزوّد عن تنفيذ الطلب #{0}. سيتم استرداد أي مبالغ مدفوعة تلقائيًا، ويمكنك إعادة فتح الطلب لمزوّدين آخرين.</value>
+  </data>
+
+  <data name="Payment_InternalWalletReference" xml:space="preserve">
+    <value>دفع داخلي من المحفظة</value>
+  </data>
+  <data name="Payment_InternalWalletSubscriptionReference" xml:space="preserve">
+    <value>رسوم اشتراك مدفوعة من المحفظة</value>
+  </data>
+</root>

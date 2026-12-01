@@ -12,7 +12,10 @@ namespace Core.Application.Features.Categories.Profiles
         {
             CreateMap<Category, GetCategoryDto>()
                 .ForMember(dest => dest.ParentCategoryName, opt => opt.MapFrom(src => src.ParentCategory!.Name));
-            
+
+            CreateMap<Category, GetCategoryByAdminDto>()
+                .ForMember(dest => dest.ParentCategoryName, opt => opt.MapFrom(src => src.ParentCategory!.Name));
+
         }
     }
 }

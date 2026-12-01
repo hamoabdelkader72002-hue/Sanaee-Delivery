@@ -79,7 +79,10 @@ namespace Persistence.Migrations
 
                     b.HasKey("AddressId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Addresses_UserId_Default")
+                        .HasFilter("[IsDefault] = 1 AND [IsDeleted] = 0");
 
                     b.ToTable("Addresses");
                 });
@@ -162,9 +165,16 @@ namespace Persistence.Migrations
 
                     b.HasKey("LogId");
 
-                    b.HasIndex("PerformedById");
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_AuditLogs_CreatedDate");
 
-                    b.ToTable("AduitLogs");
+                    b.HasIndex("PerformedById")
+                        .HasDatabaseName("IX_AuditLogs_PerformedById");
+
+                    b.HasIndex("EntityName", "Action", "IsSelfAction")
+                        .HasDatabaseName("IX_AuditLogs_EntityName_Action_IsSelfAction");
+
+                    b.ToTable("AuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("Core.Domain.Entities.CancelationReason", b =>
@@ -244,7 +254,6 @@ namespace Persistence.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Content")
-                        .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
@@ -254,10 +263,10 @@ namespace Persistence.Migrations
                     b.Property<bool>("IsSystemMessage")
                         .HasColumnType("bit");
 
-                    b.Property<int>("OrderId")
-                        .HasColumnType("int");
+                    b.Property<Guid>("MessageKey")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<int?>("OrderId1")
+                    b.Property<int>("OrderId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("ReadAt")
@@ -279,13 +288,15 @@ namespace Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OrderId");
-
-                    b.HasIndex("OrderId1");
+                    b.HasIndex("MessageKey")
+                        .IsUnique();
 
                     b.HasIndex("RecipientId");
 
                     b.HasIndex("SenderId");
+
+                    b.HasIndex("OrderId", "SentAt")
+                        .HasDatabaseName("IX_Messages_OrderId_SentAt");
 
                     b.ToTable("Messages");
                 });
@@ -304,7 +315,7 @@ namespace Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("ExpiresAt")
+                    b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("LaborCost")
@@ -333,9 +344,12 @@ namespace Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OrderId");
-
                     b.HasIndex("ProviderId");
+
+                    b.HasIndex("OrderId", "ProviderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Offers_OrderId_ProviderId_NonCancelledRejected")
+                        .HasFilter("[Status] <> N'Cancelled' AND [Status] <> N'Rejected' AND [Status] <> N'Expired'");
 
                     b.ToTable("Offers");
                 });
@@ -353,6 +367,9 @@ namespace Persistence.Migrations
 
                     b.Property<int>("AddressId")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("AgreedAmount")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
@@ -373,6 +390,12 @@ namespace Persistence.Migrations
 
                     b.Property<string>("ProblemPhoto")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -398,7 +421,87 @@ namespace Persistence.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_Orders_Status_CreatedAt");
+
                     b.ToTable("Orders");
+                });
+
+            modelBuilder.Entity("Core.Domain.Entities.OrderAmendment", b =>
+                {
+                    b.Property<int>("AmendmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AmendmentId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("LaborCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MaterialCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NewAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("OldAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Photos")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RequestedByRole")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("RequestedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("RespondedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResponseNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("AmendmentId");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OrderAmendments_OrderId_Pending")
+                        .HasFilter("[Status] = N'Pending'");
+
+                    b.HasIndex("OrderId", "Status")
+                        .HasDatabaseName("IX_OrderAmendments_OrderId_Status");
+
+                    b.ToTable("OrderAmendments");
                 });
 
             modelBuilder.Entity("Core.Domain.Entities.OrderStatusHistory", b =>
@@ -418,6 +521,10 @@ namespace Persistence.Migrations
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
+
+                    b.Property<string>("PerformedByType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("ReasonId")
                         .HasColumnType("int");
@@ -452,8 +559,43 @@ namespace Persistence.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int>("CashOtpAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CashOtpCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("CashOtpExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CommissionAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CommissionRate")
+                        .HasColumnType("decimal(9,6)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("DisputeReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("DisputedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalPaymentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ExternalRefundId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Method")
                         .IsRequired()
@@ -464,6 +606,28 @@ namespace Persistence.Migrations
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ProviderShareAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("SettledAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
@@ -486,11 +650,76 @@ namespace Persistence.Migrations
 
                     b.HasKey("PaymentId");
 
-                    b.HasIndex("OrderId");
+                    b.HasIndex("ExternalPaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payments_ExternalPaymentId")
+                        .HasFilter("[ExternalPaymentId] IS NOT NULL");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payments_OrderId_OpenOrderPayment")
+                        .HasFilter("[OrderId] IS NOT NULL AND [Type] = N'OrderPayment' AND [Status] IN (N'Pending', N'Success', N'Disputed')");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Payments_UserId");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("IX_Payments_Status_CreatedAt");
+
+                    b.HasIndex("UserId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payments_UserId_IdempotencyKey")
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("Core.Domain.Entities.PaymentComplaint", b =>
+                {
+                    b.Property<int>("ComplaintId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ComplaintId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PaymentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ResolvedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ComplaintId");
+
+                    b.HasIndex("ResolvedByUserId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Payments");
+                    b.HasIndex("PaymentId", "Status");
+
+                    b.ToTable("PaymentComplaints");
                 });
 
             modelBuilder.Entity("Core.Domain.Entities.Provider", b =>
@@ -588,7 +817,8 @@ namespace Persistence.Migrations
 
                     b.HasIndex("ChangedBy");
 
-                    b.HasIndex("ProviderId");
+                    b.HasIndex("ProviderId", "Type")
+                        .IsUnique();
 
                     b.ToTable("ProviderDocuments");
                 });
@@ -674,7 +904,8 @@ namespace Persistence.Migrations
                     b.HasIndex("ReviewerId");
 
                     b.HasIndex("OrderId", "ReviewerId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Reviews");
                 });
@@ -761,7 +992,14 @@ namespace Persistence.Migrations
 
                     b.HasKey("PhoneId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_UserPhones_PhoneNumber");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_UserPhones_UserId_Default")
+                        .HasFilter("[IsDefault] = 1");
 
                     b.ToTable("UserPhones");
                 });
@@ -837,9 +1075,104 @@ namespace Persistence.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.HasIndex("WalletId");
+                    b.HasIndex("WalletId", "CreatedAt")
+                        .HasDatabaseName("IX_WalletTransactions_WalletId_CreatedAt");
 
                     b.ToTable("WalletTransactions");
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.Outbox.NotificationOutboxMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeadLettered")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_NotificationOutboxMessages_UserId");
+
+                    b.HasIndex("ProcessedAtUtc", "NextAttemptAtUtc", "IsDeadLettered")
+                        .HasDatabaseName("IX_NotificationOutboxMessages_Pending");
+
+                    b.ToTable("NotificationOutboxMessages", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsDeadLettered")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcessedAtUtc", "NextAttemptAtUtc", "IsDeadLettered")
+                        .HasDatabaseName("IX_OutboxMessages_Pending");
+
+                    b.ToTable("OutboxMessages", (string)null);
                 });
 
             modelBuilder.Entity("Core.Domain.Entities.Address", b =>
@@ -896,14 +1229,10 @@ namespace Persistence.Migrations
             modelBuilder.Entity("Core.Domain.Entities.Message", b =>
                 {
                     b.HasOne("Core.Domain.Entities.Order", "Order")
-                        .WithMany()
+                        .WithMany("Messages")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Core.Domain.Entities.Order", null)
-                        .WithMany("Messages")
-                        .HasForeignKey("OrderId1");
 
                     b.HasOne("Core.Domain.Entities.User", "Recipient")
                         .WithMany()
@@ -977,6 +1306,17 @@ namespace Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Core.Domain.Entities.OrderAmendment", b =>
+                {
+                    b.HasOne("Core.Domain.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("Core.Domain.Entities.OrderStatusHistory", b =>
                 {
                     b.HasOne("Core.Domain.Entities.Order", "Order")
@@ -1021,6 +1361,32 @@ namespace Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Core.Domain.Entities.PaymentComplaint", b =>
+                {
+                    b.HasOne("Core.Domain.Entities.Payment", "Payment")
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Core.Domain.Entities.User", "ResolvedByUser")
+                        .WithMany()
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Core.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Payment");
+
+                    b.Navigation("ResolvedByUser");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Core.Domain.Entities.Provider", b =>
                 {
                     b.HasOne("Core.Domain.Entities.Category", null)
@@ -1030,8 +1396,7 @@ namespace Persistence.Migrations
                     b.HasOne("Core.Domain.Entities.User", "User")
                         .WithOne("Provider")
                         .HasForeignKey("Core.Domain.Entities.Provider", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("User");
                 });

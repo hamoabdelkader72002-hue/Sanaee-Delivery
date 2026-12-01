@@ -1,18 +1,20 @@
-﻿using Core.Application.Features.Offeres.Commands.AcceptOffer;
-using Core.Application.Features.Offeres.Commands.CancelOffer;
-using Core.Application.Features.Offeres.Commands.CreateOffer;
-using Core.Application.Features.Offeres.Commands.RejectOffer;
-using Core.Application.Features.Offeres.Dtos;
-using Core.Application.Features.Offeres.Queries.GetAcceptedOffer;
-using Core.Application.Features.Offeres.Queries.GetAllOffersForOrder;
-using Core.Application.Features.Offeres.Queries.GetOfferById;
-using Core.Application.Features.Orderes.Queries.GetOrderById;
+using Asp.Versioning;
+using Core.Application.Features.Offers.Commands.AcceptOffer;
+using Core.Application.Features.Offers.Commands.CancelOffer;
+using Core.Application.Features.Offers.Commands.CreateOffer;
+using Core.Application.Features.Offers.Commands.RejectOffer;
+using Core.Application.Features.Offers.Dtos;
+using Core.Application.Features.Offers.Queries.GetAcceptedOffer;
+using Core.Application.Features.Offers.Queries.GetAllOffersForOrder;
+using Core.Application.Features.Offers.Queries.GetOfferById;
+using Core.Application.Features.Orders.Queries.GetOrderById;
 using Core.Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class OffersController : ControllerBase
@@ -57,10 +59,10 @@ namespace API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<IReadOnlyList<GetAllOffersForOrderDto>>> CreateOffer([FromBody] CreateOfferCommand command)
+        public async Task<ActionResult> CreateOffer([FromBody] CreateOfferCommand command)
         {
             var result = await _mediator.Send(command);
-            return CreatedAtAction(nameof(GetOfferById), new {id = result}, new {id = result, message = "Offer Created Successfully"});
+            return CreatedAtAction(nameof(GetOfferById), new { OfferId = result }, new { id = result, message = UserMessages.OfferCreated });
         }
 
 

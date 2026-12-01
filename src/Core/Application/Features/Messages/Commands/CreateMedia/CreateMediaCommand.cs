@@ -8,5 +8,5 @@ namespace Core.Application.Features.Messages.Commands.CreateMedia
             int SenderId,
             CreateMediaDto dto
 
-        ) : IRequest<int>;
+        ) : IRequest<CreatedMessageDto>;
 }

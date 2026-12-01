@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Core.Application.Features.Users.Commands.RestoreUser
 {
@@ -7,19 +7,19 @@ namespace Core.Application.Features.Users.Commands.RestoreUser
         public RestoreUserCommandValidator()
         {
             RuleFor(c => c.dto.Email)
-                .NotEmpty().WithMessage("Email is required");
+                .NotEmpty().WithMessage("البريد الإلكتروني مطلوب.");
 
             RuleFor(c => c.dto.Password)
-                .NotEmpty().WithMessage("Password is required");
+                .NotEmpty().WithMessage("كلمة المرور مطلوبة.");
 
             RuleFor(c => c.UserId)
-                .NotEmpty().WithMessage("User Id is required!");
+                .NotEmpty().WithMessage("معرّف المستخدم مطلوب.");
 
             RuleFor(w => w.IpAddress)
-               .NotEmpty().WithMessage("Ip Address Id is required!");
+               .NotEmpty().WithMessage("معرّف عنوان IP مطلوب.");
 
             RuleFor(w => w.UserAgent)
-               .NotEmpty().WithMessage("User Agent Id is required!");
+               .NotEmpty().WithMessage("معرّف وكيل المستخدم مطلوب.");
         }
     }
 }

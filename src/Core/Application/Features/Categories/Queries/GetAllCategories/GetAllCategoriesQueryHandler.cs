@@ -1,4 +1,4 @@
-﻿
+
 
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
@@ -17,8 +17,9 @@ namespace Core.Application.Features.Categories.Queries.GetAllCategories
         public async Task<PagedResult<GetCategoryDto>> Handle(GetAllCategoriesQuery request, CancellationToken cts)
         {
             var query = await unitOfWork.Repository<Category>()
-                                  .GetQueryable()
-                                  .AsNoTracking()
+                                  .GetQueryableAsNoTracking()
+                                  // الفئات الموقوفة لا تظهر للعميل/الفني عند اختيار الفئة
+                                  .Where(c => c.IsActive)
                                   .OrderByDescending(c => c.CategoryId)
                                   .ProjectTo<GetCategoryDto>(mapper.ConfigurationProvider)
                                   .ToPagedListAsync(request.PageNumber, request.PageSize, cts);

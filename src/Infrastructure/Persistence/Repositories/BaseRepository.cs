@@ -43,6 +43,21 @@ namespace Infrastructure.Persistence.Repositories
             return _context.Set<T>();
         }
 
+        public IQueryable<T> GetQueryableAsNoTracking()
+        {
+            return _context.Set<T>().AsNoTracking();
+        }
+
+        public IQueryable<T> GetQueryableAsNoTrackingSplitQuery()
+        {
+            return _context.Set<T>().AsNoTracking().AsSplitQuery();
+        }
+
+        public IQueryable<T> GetQueryableAsSplitQuery()
+        {
+            return _context.Set<T>().AsSplitQuery();
+        }
+
         public void Update(T entity)
         {
             _context.Set<T>().Update(entity);

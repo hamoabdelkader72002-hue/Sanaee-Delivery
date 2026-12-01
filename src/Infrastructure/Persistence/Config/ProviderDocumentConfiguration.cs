@@ -15,6 +15,9 @@ namespace Infrastructure.Persistence.Configurations
 
             builder.Property(d => d.DocumentUrl).HasMaxLength(500).IsRequired();
 
+            // مستند واحد فقط من كل نوع لكل مزوّد؛ يمنع التكرار حتى مع الطلبات المتزامنة.
+            builder.HasIndex(d => new { d.ProviderId, d.Type }).IsUnique();
+
             builder.HasOne(d => d.Provider)
                    .WithMany(p => p.ProviderDocuments)
                    .HasForeignKey(d => d.ProviderId)
@@ -24,6 +27,11 @@ namespace Infrastructure.Persistence.Configurations
                    .WithMany()
                    .HasForeignKey(h => h.ChangedBy)
                    .OnDelete(DeleteBehavior.Restrict);
+
+            // ملاحظة: لا يوجد فلتر عام على ProviderDocument — كان يخفي نصف المستندات عن بعض المسارات
+            // (تحديث الحالة/القراءة بالمعرّف/حساب التوثيق). التصفية تتم صراحةً داخل كل معالج:
+            //   appoved/     → Status == Approved
+            //   notapproved/ → Status != Approved
         }
     }
 }

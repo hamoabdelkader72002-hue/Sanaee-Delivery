@@ -18,6 +18,11 @@ namespace Infrastructure.Persistence.Config
                    .WithMany(c => c.SubCategories)
                    .HasForeignKey(c => c.ParentCategoryId)
                    .OnDelete(DeleteBehavior.Restrict);
+
+            // يخفي المحذوفة (حذف ناعم) عن كل الاستعلامات العادية.
+            // الإدارة تستخدم IgnoreQueryFilters في /api/Categories/admin لرؤيتها واستعادتها.
+            // أما الفئات الموقوفة فتُستبعد في استعلام القائمة العامة فقط (GetAllCategoriesQueryHandler).
+            builder.HasQueryFilter(c => c.IsDeleted == false);
         }
     }
 }

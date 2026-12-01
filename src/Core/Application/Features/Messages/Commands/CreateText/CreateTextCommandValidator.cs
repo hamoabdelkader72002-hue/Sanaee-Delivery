@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Core.Application.Features.Messages.Commands.CreateText
 {
@@ -7,17 +7,17 @@ namespace Core.Application.Features.Messages.Commands.CreateText
         public CreateTextCommandValidator()
         {
             RuleFor(m => m.SenderId)
-                .NotEmpty().WithMessage("Sender Id is required!");
+                .NotEmpty().WithMessage("معرّف المرسل مطلوب.");
 
             RuleFor(m => m.dto.RecipientId)
-                .NotEmpty().WithMessage("Recipient Id is required!");
+                .NotEmpty().WithMessage("معرّف المستلم مطلوب.");
 
             RuleFor(m => m.dto.Content)
-                .NotEmpty().WithMessage("Message Type is required!")
-                .MaximumLength(1000).WithMessage("Text Exceeded the  limit!");
+                .NotEmpty().WithMessage("نوع الرسالة مطلوب.")
+                .MaximumLength(1000).WithMessage("النص تجاوز الحد المسموح.");
 
             RuleFor(m => m.dto.OrderId)
-                .NotEmpty().WithMessage("Order Id is required!");
+                .NotEmpty().WithMessage("معرّف الطلب مطلوب.");
 
         }
     }

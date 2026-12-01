@@ -1,10 +1,12 @@
-﻿
-
-
-using Core.Domain.Entities;
-using Core.Domain.Common;
+﻿using Core.Domain.Common;
 
 namespace Domain.Events
 {
-    public record OfferCreatedEvent(Offer Offer, int UserId, int ProviderId) : IDomainEvent;
+    /// <summary>
+    /// بيانات الحدث أولية فقط حتى يمكن تخزينه في Outbox دون كيانات EF.
+    /// </summary>
+    public record OfferCreatedEvent(
+        int OrderId,
+        int UserId,
+        int ProviderId) : IDomainEvent;
 }

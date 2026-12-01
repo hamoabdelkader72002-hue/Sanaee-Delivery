@@ -8,5 +8,5 @@ namespace Core.Application.Features.Messages.Commands.CreateText
             int SenderId,
             CreateTextDto dto
 
-        ) : IRequest<int>;
+        ) : IRequest<CreatedMessageDto>;
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Core.Domain.Time;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Core.Domain.Entities.Contract;
 
@@ -28,7 +29,7 @@ namespace Infrastructure.Persistence.Interceptors
                 {
                     entry.State = EntityState.Modified;
                     entry.Entity.IsDeleted = true;
-                    entry.Entity.DeletedAt = DateTime.UtcNow;
+                    entry.Entity.DeletedAt = SystemClock.UtcNow;
                 }
             }
         }

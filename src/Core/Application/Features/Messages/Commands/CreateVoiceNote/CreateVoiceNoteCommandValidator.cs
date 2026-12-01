@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace Core.Application.Features.Messages.Commands.CreateVoiceNote
 {
@@ -7,19 +7,19 @@ namespace Core.Application.Features.Messages.Commands.CreateVoiceNote
         public CreateVoiceNoteCommandValidator()
         {
             RuleFor(m => m.SenderId)
-                .NotEmpty().WithMessage("Sender Id is required!");
+                .NotEmpty().WithMessage("معرّف المرسل مطلوب.");
 
             RuleFor(m => m.dto.RecipientId)
-                .NotEmpty().WithMessage("Recipient Id is required!");
+                .NotEmpty().WithMessage("معرّف المستلم مطلوب.");
 
             RuleFor(m => m.dto.OrderId)
-                .NotEmpty().WithMessage("Order Id is required!");
+                .NotEmpty().WithMessage("معرّف الطلب مطلوب.");
 
             RuleFor(m => m.dto.AttachmentUrl)
-                .NotEmpty().WithMessage("Attachment Url is required!");
+                .NotEmpty().WithMessage("رابط المرفق مطلوب.");
 
             RuleFor(m => m.dto.DurationInSeconds)
-                .NotEmpty().WithMessage("Duration In Seconds is required!");
+                .NotEmpty().WithMessage("المدة بالثواني مطلوبة.");
         }
     }
 }

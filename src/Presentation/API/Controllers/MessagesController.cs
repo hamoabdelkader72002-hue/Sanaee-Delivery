@@ -1,4 +1,6 @@
-﻿using Core.Application.Features.Messages.Commands.CreateLocation;
+using Asp.Versioning;
+using Core.Application.Common.Models;
+using Core.Application.Features.Messages.Commands.CreateLocation;
 using Core.Application.Features.Messages.Commands.CreateMedia;
 using Core.Application.Features.Messages.Commands.CreateText;
 using Core.Application.Features.Messages.Commands.CreateVoiceNote;
@@ -11,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
+    [ApiVersion("1.0")]
     [ApiController]
     [Route("api/[controller]")]
     public class MessagesController : ControllerBase
@@ -35,9 +38,12 @@ namespace API.Controllers
 
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<GetMessageDto>>> GetOrderMessages([FromQuery] int OrderId)
+        public async Task<ActionResult<PagedResult<GetMessageDto>>> GetOrderMessages(
+            [FromQuery] int OrderId,
+            [FromQuery] int PageNumber = 1,
+            [FromQuery] int PageSize = 50)
         {
-            var query = new GetOrderMessagesQuery(OrderId);
+            var query = new GetOrderMessagesQuery(OrderId, PageNumber, PageSize);
 
             var result = await _mediator.Send(query);
             return Ok(result);
@@ -45,34 +51,66 @@ namespace API.Controllers
 
 
         [HttpPost("location")]
-        public async Task<ActionResult<int>> CreateLocation([FromBody] CreateLocationCommand command)
+        public async Task<ActionResult> CreateLocation([FromBody] CreateLocationCommand command)
         {
             var result = await _mediator.Send(command);
-            return CreatedAtAction(nameof(GetMessageById), new {id = result}, new {id = result, message = "Message Created Successfully!"});
+            return CreatedAtAction(
+                nameof(GetMessageById),
+                new { id = result.Id },
+                new
+                {
+                    id = result.Id,
+                    messageKey = result.MessageKey,
+                    message = UserMessages.MessageCreated
+                });
         }
 
 
         [HttpPost("media")]
-        public async Task<ActionResult<int>> CreateMedia([FromBody] CreateMediaCommand command)
+        public async Task<ActionResult> CreateMedia([FromBody] CreateMediaCommand command)
         {
             var result = await _mediator.Send(command);
-            return CreatedAtAction(nameof(GetMessageById), new { id = result }, new { id = result, message = "Message Created Successfully!" });
+            return CreatedAtAction(
+                nameof(GetMessageById),
+                new { id = result.Id },
+                new
+                {
+                    id = result.Id,
+                    messageKey = result.MessageKey,
+                    message = UserMessages.MessageCreated
+                });
         }
 
 
         [HttpPost("text")]
-        public async Task<ActionResult<int>> CreateText([FromBody] CreateTextCommand command)
+        public async Task<ActionResult> CreateText([FromBody] CreateTextCommand command)
         {
             var result = await _mediator.Send(command);
-            return CreatedAtAction(nameof(GetMessageById), new { id = result }, new { id = result, message = "Message Created Successfully!" });
+            return CreatedAtAction(
+                nameof(GetMessageById),
+                new { id = result.Id },
+                new
+                {
+                    id = result.Id,
+                    messageKey = result.MessageKey,
+                    message = UserMessages.MessageCreated
+                });
         }
 
 
         [HttpPost("voice")]
-        public async Task<ActionResult<int>> CreateVoiceNote([FromBody] CreateVoiceNoteCommand command)
+        public async Task<ActionResult> CreateVoiceNote([FromBody] CreateVoiceNoteCommand command)
         {
             var result = await _mediator.Send(command);
-            return CreatedAtAction(nameof(GetMessageById), new { id = result }, new { id = result, message = "Message Created Successfully!" });
+            return CreatedAtAction(
+                nameof(GetMessageById),
+                new { id = result.Id },
+                new
+                {
+                    id = result.Id,
+                    messageKey = result.MessageKey,
+                    message = UserMessages.MessageCreated
+                });
         }
 
 

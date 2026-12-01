@@ -1,4 +1,4 @@
-﻿
+
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Core.Application.Common.Contracts.Persistence;
@@ -16,7 +16,7 @@ namespace Core.Application.Features.OrderStatusHistories.Queries.GetAllHistories
         public async Task<PagedResult<GetHistoryDto>> Handle(GetAllHistoriesForAdminQuery request, CancellationToken cts)
         {
             var pagedResult = await unitOfWork.Repository<Order>()
-                .GetQueryable()
+                .GetQueryableAsNoTracking()
                 .AsNoTracking()
                 .OrderByDescending(c => c.Id)
                 .ProjectTo<GetHistoryDto>(mapper.ConfigurationProvider)

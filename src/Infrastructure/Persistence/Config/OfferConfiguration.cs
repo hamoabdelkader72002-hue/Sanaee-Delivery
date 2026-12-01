@@ -25,13 +25,20 @@ namespace Infrastructure.Persistence.Configurations
                    .HasForeignKey(o => o.ProviderId)
                    .OnDelete(DeleteBehavior.Restrict);
 
+            // عرض واحد فقط غير ملغى/مرفوض لكل (طلب، مزوّد).
+            // الفلتر يسمح بإعادة التقديم بعد الرفض أو الإلغاء.
+            builder.HasIndex(o => new { o.OrderId, o.ProviderId })
+                   .IsUnique()
+                   .HasFilter("[Status] <> N'Cancelled' AND [Status] <> N'Rejected' AND [Status] <> N'Expired'")
+                   .HasDatabaseName("UX_Offers_OrderId_ProviderId_NonCancelledRejected");
+
+            // يظهر العرض المقبول دائمًا، والعرض المعلّق ما دامت صلاحيته سارية.
             builder.HasQueryFilter
                 (
-                    o => 
-                        o.ExpiresAt < DateTime.UtcNow ||
-                        o.Status != OfferStatus.Cancelled ||
-                        o.Status != OfferStatus.Rejected ||
-                        o.Status != OfferStatus.Expired
+                    o =>
+                        o.Status == OfferStatus.Accepted ||
+                        (o.Status == OfferStatus.Pending &&
+                         (o.ExpiresAt == null || o.ExpiresAt > DateTime.UtcNow))
                 );
         }
     }

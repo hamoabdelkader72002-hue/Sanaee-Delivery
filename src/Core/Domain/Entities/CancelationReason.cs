@@ -8,7 +8,7 @@ namespace Core.Domain.Entities
         public int ReasonId { get; set; }
         public string Text { get; set; } = string.Empty;
         public UserType ApplicableTo { get; set; }
-        public bool IsActive { get; private set; }
+        public bool IsActive { get; private set; } = true;
 
 
         public void Freeze()

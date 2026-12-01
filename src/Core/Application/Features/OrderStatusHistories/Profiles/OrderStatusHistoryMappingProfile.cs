@@ -26,7 +26,8 @@ namespace Core.Application.Features.OrderStatusHistories.Profiles
                 // User Data
                 .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
                 .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.User.FirstName))
-                .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.User.LastName));
+                .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.User.LastName))
+                .ForMember(dest => dest.PerformedByType, opt => opt.MapFrom(src => src.PerformedByType));
 
         }
     }

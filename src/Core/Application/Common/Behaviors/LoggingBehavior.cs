@@ -5,24 +5,41 @@ using Microsoft.Extensions.Logging;
 
 namespace Core.Application.Common.Behaviors
 {
-    internal class LoggingBehavior<TRequest> : IRequestPreProcessor<TRequest> where TRequest : notnull
+    /// <summary>
+    /// يسجل كل طلب MediatR مع المستخدم وCorrelationId.
+    /// أوامر الكتابة تُسجّل Information، والاستعلامات تُسجّل Debug لتقليل الضوضاء.
+    /// </summary>
+    internal sealed class LoggingBehavior<TRequest>(
+        ILogger<TRequest> logger,
+        ICurrentUserService currentUserService,
+        ICorrelationContext correlationContext) : IRequestPreProcessor<TRequest>
+        where TRequest : notnull
     {
-        private ILogger<TRequest> _logger;
-        private ICurrentUserService _currentUserService;
-
-        public LoggingBehavior(ILogger<TRequest> logger, ICurrentUserService currentUserService)
-        {
-            _logger = logger;
-            _currentUserService = currentUserService;
-        }
         public Task Process(TRequest request, CancellationToken cancellationToken)
         {
             var requestName = typeof(TRequest).Name;
-            var userId = _currentUserService.UserId ?? "Anonymous";
+            var userId = currentUserService.UserId ?? "Anonymous";
+            var correlationId = string.IsNullOrWhiteSpace(correlationContext.CorrelationId)
+                ? "N/A"
+                : correlationContext.CorrelationId;
 
-            _logger.LogInformation($"Processing Request: {requestName} " +
-                                   $"| UserId: {userId} " +
-                                   $"| Data: {request}");
+            if (requestName.EndsWith("Command", StringComparison.Ordinal))
+            {
+                logger.LogInformation(
+                    "Processing Command: {RequestName} | UserId: {UserId} | CorrelationId: {CorrelationId} | Data: {@Request}",
+                    requestName,
+                    userId,
+                    correlationId,
+                    request);
+            }
+            else
+            {
+                logger.LogDebug(
+                    "Processing Query: {RequestName} | UserId: {UserId} | CorrelationId: {CorrelationId}",
+                    requestName,
+                    userId,
+                    correlationId);
+            }
 
             return Task.CompletedTask;
         }

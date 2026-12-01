@@ -12,6 +12,7 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasKey(h => h.HistoryId);
 
             builder.Property(h => h.Notes).HasMaxLength(500);
+            builder.Property(h => h.PerformedByType).HasMaxLength(50);
 
             builder.HasOne(h => h.Order)
                    .WithMany()

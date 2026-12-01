@@ -1,16 +1,23 @@
 ﻿using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Services;
+using Core.Application.Features.Messages.Dtos;
 using Core.Domain.Entities;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Core.Application.Features.Messages.Commands.CreateLocation
 {
-    public sealed class CreateLocationCommandHandler(IUnitOfWork unitOfWork) : IRequestHandler<CreateLocationCommand, int>
+    public sealed class CreateLocationCommandHandler(
+        IUnitOfWork unitOfWork,
+        MessageParticipantService participants) : IRequestHandler<CreateLocationCommand, CreatedMessageDto>
     {
-        public async Task<int> Handle(CreateLocationCommand request, CancellationToken cts)
+        public async Task<CreatedMessageDto> Handle(CreateLocationCommand request, CancellationToken cts)
         {
+            await participants.EnsureValidParticipantsAsync(
+                request.dto.OrderId,
+                request.SenderId,
+                request.dto.RecipientId,
+                cts);
+
             var locationMessage = Message.CreateLocation
                 (
                     request.SenderId,
@@ -23,7 +30,7 @@ namespace Core.Application.Features.Messages.Commands.CreateLocation
             await unitOfWork.Repository<Message>().AddAsync(locationMessage, cts);
             await unitOfWork.CompleteAsync(cts);
 
-            return locationMessage.Id;
+            return new CreatedMessageDto(locationMessage.Id, locationMessage.MessageKey);
         }
     }
 }

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Common_NotFound" xml:space="preserve">
+    <value>المورد المطلوب غير موجود.</value>
+  </data>
+  <data name="Common_BadRequest" xml:space="preserve">
+    <value>الطلب غير صالح.</value>
+  </data>
+  <data name="Common_Conflict" xml:space="preserve">
+    <value>تعارض في البيانات.</value>
+  </data>
+  <data name="Common_Forbidden" xml:space="preserve">
+    <value>غير مصرح بتنفيذ هذه العملية.</value>
+  </data>
+  <data name="Common_ValidationFailed" xml:space="preserve">
+    <value>فشل التحقق من صحة البيانات.</value>
+  </data>
+  <data name="Common_DomainError" xml:space="preserve">
+    <value>مخالفة لقواعد العمل.</value>
+  </data>
+  <data name="Common_ExternalServiceUnavailable" xml:space="preserve">
+    <value>الخدمة الخارجية غير متاحة حاليًا.</value>
+  </data>
+  <data name="Common_DatabaseError" xml:space="preserve">
+    <value>تعذّر إكمال العملية بسبب خطأ في قاعدة البيانات. يرجى المحاولة لاحقًا.</value>
+  </data>
+  <data name="Common_ConcurrencyConflict" xml:space="preserve">
+    <value>تم تعديل البيانات من عملية أخرى في نفس اللحظة. أعد تحميل البيانات ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="Common_UniqueConstraint" xml:space="preserve">
+    <value>البيانات متعارضة مع سجل موجود بالفعل. تحقق من القيم المكررة ثم أعد المحاولة.</value>
+  </data>
+  <data name="Common_InvalidOperation" xml:space="preserve">
+    <value>تعذّر إكمال العملية. يرجى المحاولة لاحقًا أو التواصل مع الدعم.</value>
+  </data>
+  <data name="Common_InternalServerError" xml:space="preserve">
+    <value>حدث خطأ غير متوقع. يرجى المحاولة لاحقًا أو التواصل مع الدعم.</value>
+  </data>
+
+  <data name="Forbidden_AccountInactive" xml:space="preserve">
+    <value>حسابك غير نشط أو موقوف حاليًا.</value>
+  </data>
+  <data name="Conflict_PhoneAlreadyExists" xml:space="preserve">
+    <value>رقم الهاتف مسجل بالفعل لمستخدم آخر.</value>
+  </data>
+  <data name="Conflict_EmailAlreadyExists" xml:space="preserve">
+    <value>البريد الإلكتروني مسجل بالفعل لمستخدم آخر.</value>
+  </data>
+  <data name="Conflict_PhoneOrEmailAlreadyExists" xml:space="preserve">
+    <value>رقم الهاتف أو البريد الإلكتروني مسجل بالفعل.</value>
+  </data>
+  <data name="Conflict_ProviderRegistrationData" xml:space="preserve">
+    <value>رقم الهاتف أو الرقم القومي أو البريد الإلكتروني مسجل بالفعل، أو يوجد مستند مكرر.</value>
+  </data>
+  <data name="Conflict_CategoryNameAlreadyExists" xml:space="preserve">
+    <value>اسم التصنيف مستخدم بالفعل. اختر اسمًا مختلفًا.</value>
+  </data>
+
+  <data name="Order_UserNotFound" xml:space="preserve">
+    <value>المستخدم غير موجود.</value>
+  </data>
+  <data name="Order_CustomerOnly" xml:space="preserve">
+    <value>إنشاء الطلب متاح للعملاء فقط.</value>
+  </data>
+  <data name="Order_CategoryNotFound" xml:space="preserve">
+    <value>التصنيف غير موجود.</value>
+  </data>
+  <data name="Order_CategoryInactive" xml:space="preserve">
+    <value>التصنيف غير نشط ولا يمكن إنشاء طلب عليه.</value>
+  </data>
+  <data name="Order_AddressNotFound" xml:space="preserve">
+    <value>العنوان غير موجود.</value>
+  </data>
+  <data name="Order_AddressNotOwned" xml:space="preserve">
+    <value>العنوان لا يخص هذا المستخدم.</value>
+  </data>
+  <data name="Order_VisitingTimeFuture" xml:space="preserve">
+    <value>وقت الزيارة يجب أن يكون في المستقبل.</value>
+  </data>
+  <data name="Order_StatusCreatedByCustomer" xml:space="preserve">
+    <value>تم إنشاء الطلب بواسطة العميل</value>
+  </data>
+  <data name="Order_NoMessagesToRead" xml:space="preserve">
+    <value>لا توجد رسائل غير مقروءة.</value>
+  </data>
+  <data name="Order_NoAcceptedOffer" xml:space="preserve">
+    <value>لا يوجد عرض مقبول لهذا الطلب.</value>
+  </data>
+
+  <data name="Wallet_AlreadyExists" xml:space="preserve">
+    <value>توجد محفظة لهذا المستخدم بالفعل.</value>
+  </data>
+  <data name="Wallet_OperationConflict" xml:space="preserve">
+    <value>تعارضت العملية مع عملية أخرى على المحفظة. أعد المحاولة.</value>
+  </data>
+</root>

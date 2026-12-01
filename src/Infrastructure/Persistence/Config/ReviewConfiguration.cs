@@ -12,7 +12,9 @@ namespace Infrastructure.Persistence.Configurations
             builder.HasKey(r => r.ReviewId);
 
             builder.Property(r => r.Comment).HasMaxLength(1000);
-            builder.HasIndex(r => new { r.OrderId, r.ReviewerId }).IsUnique();
+            builder.HasIndex(r => new { r.OrderId, r.ReviewerId })
+                   .IsUnique()
+                   .HasFilter("[IsDeleted] = 0");
 
             // Reviewer (User)
             builder.HasOne(r => r.Reviewer)

@@ -1,4 +1,4 @@
-﻿
+
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Extentions;
 using Core.Application.Common.Models;
@@ -18,7 +18,7 @@ namespace Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin
         {
             // 1. بناء الـ IQueryable الأساسي بدون تنفيذ الاستعلام بعد
             var query = unitOfWork.Repository<User>()
-                .GetQueryable()
+                .GetQueryableAsNoTracking()
                 .IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(u => u.Type == UserType.Customer);
@@ -48,7 +48,8 @@ namespace Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin
                     AverageRating = c.AverageRating,
                     TotalReviewCount = c.TotalReviewCount,
                     IsDeleted = c.IsDeleted,
-                    DeletedAt = c.DeletedAt
+                    DeletedAt = c.DeletedAt,
+                    IsActive = c.IsActive
                 })
                 .ToPagedListAsync(request.PageNumber, request.PageSize, cancellationToken);
 

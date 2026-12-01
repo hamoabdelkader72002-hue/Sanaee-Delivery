@@ -1,0 +1,485 @@
+﻿@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Payments" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل الدفع</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@OwnerName" Subtitle="@Subtitle" Initials="@Initials">
+            <Chips>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@StatusFormat.PaymentStatusIcon(_payment.Status)"
+                         Color="@StatusFormat.PaymentColor(_payment.Status)">
+                    @StatusFormat.PaymentLabel(_payment.Status)
+                </MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">
+                    @StatusFormat.PaymentTypeLabel(_payment.Type)
+                </MudChip>
+            </Chips>
+        </DialogHeader>
+
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">المبلغ</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:700;" Class="mb-3">@StatusFormat.MoneyExact(_payment.Amount)</MudText>
+
+        @if (_payment.IsOrderPayment)
+        {
+            <MudPaper Elevation="0" Class="stat-card pa-3 mb-4">
+                <MudGrid>
+                    <MudItem xs="12" sm="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">قيمة اتفاق الطلب</MudText>
+                        <MudText Typo="Typo.body1">@StatusFormat.MoneyExact(_payment.Amount)</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">عمولة المنصة (10%)</MudText>
+                        <MudText Typo="Typo.body1">@StatusFormat.MoneyExact(_payment.Commission)</MudText>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">صافي مستحق المزوّد</MudText>
+                        <MudText Typo="Typo.body1" Style="font-weight:600;">@StatusFormat.MoneyExact(_payment.ProviderShare)</MudText>
+                    </MudItem>
+                </MudGrid>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
+                    تاريخ التسوية: @SettledAtText
+                </MudText>
+                @if (_payment.IsCashOrderPayment)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary mt-1">
+                        عهدة نقدية بذمة الفني: @StatusFormat.MoneyExact(_payment.Amount) — صافي المحفظة بعد العمولة: @StatusFormat.MoneyExact(-_payment.Commission)
+                    </MudText>
+                }
+            </MudPaper>
+        }
+
+        <MudGrid>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">رقم العملية</MudText>
+                <MudText Typo="Typo.body1"><span class="numeric-value">#@_payment.PaymentId</span></MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">وسيلة الدفع</MudText>
+                <MudText Typo="Typo.body1">
+                    <MudIcon Icon="@StatusFormat.MethodIcon(_payment.Method)" Size="Size.Small"
+                             Style="vertical-align:middle;" />
+                    @StatusFormat.MethodLabel(_payment.Method)
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">رقم الطلب</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (_payment.OrderId is null)
+                    {
+                        <span>—</span>
+                    }
+                    else
+                    {
+                        <span class="numeric-value">#@_payment.OrderId</span>
+                    }
+                </MudText>
+            </MudItem>
+
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">تاريخ الدفع</MudText>
+                <MudText Typo="Typo.body1">@PaidAtText</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">تاريخ الإنشاء</MudText>
+                <MudText Typo="Typo.body1">@CreatedAtText</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">مرجع العملية</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (string.IsNullOrWhiteSpace(_payment.TransactionReference))
+                    {
+                        <span>—</span>
+                    }
+                    else
+                    {
+                        <span dir="ltr" style="display:inline-block;">@_payment.TransactionReference</span>
+                    }
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">معرّف الدفع الخارجي</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (string.IsNullOrWhiteSpace(_payment.ExternalPaymentId))
+                    {
+                        <span>-</span>
+                    }
+                    else
+                    {
+                        <span dir="ltr" style="display:inline-block;">@_payment.ExternalPaymentId</span>
+                    }
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">معرّف الاسترداد الخارجي</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (string.IsNullOrWhiteSpace(_payment.ExternalRefundId))
+                    {
+                        <span>-</span>
+                    }
+                    else
+                    {
+                        <span dir="ltr" style="display:inline-block;">@_payment.ExternalRefundId</span>
+                    }
+                </MudText>
+            </MudItem>
+        </MudGrid>
+
+        @if (_payment.HasPendingCashCode)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mt-3">
+                تحصيل نقدي بانتظار تأكيد العميل: يعرض العميل رمز التحقق (6 أرقام) للفني ليؤكده.
+                @if (_payment.CashOtpExpiresAt is not null)
+                {
+                    <span> صالح حتى @_payment.CashOtpExpiresAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm").</span>
+                }
+            </MudAlert>
+        }
+        else if (_payment.Status == PaymentStatus.Success && _payment.IsCashOrderPayment)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mt-3">
+                دفعة نقدية مكتملة: الفني قبض المبلغ، والمحفظة تحمل عمولة المنصة فقط. لا يوجد استرداد مالي بعد التحصيل.
+            </MudAlert>
+        }
+        else if (_payment.Status == PaymentStatus.Pending)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mt-3">
+                العملية معلّقة: لم يتم تحصيل المبلغ بعد. يمكنك تأكيدها بعد ورود المرجع من بوابة الدفع، أو تعليمها كفاشلة.
+            </MudAlert>
+        }
+        else if (_payment.Status == PaymentStatus.Disputed)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">
+                <MudText Typo="Typo.body2" Style="font-weight:600;">نزاع مفتوح — العميل يعترض على التحصيل.</MudText>
+                @if (!string.IsNullOrWhiteSpace(_payment.DisputeReason))
+                {
+                    <MudText Typo="Typo.body2" Class="mt-1">السبب: @_payment.DisputeReason</MudText>
+                }
+                <MudText Typo="Typo.caption" Class="mud-text-secondary mt-1">
+                    يجب حسم النزاع: اعتماد الدفع لصالح المزوّد أو رفضه.
+                </MudText>
+            </MudAlert>
+        }
+        else if (_payment.Status == PaymentStatus.Failed)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">
+                العملية فاشلة: لم يُحصّل المبلغ من العميل.
+            </MudAlert>
+        }
+        else if (_payment.Status == PaymentStatus.Refunded)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mt-3">
+                تم استرداد مبلغ هذه العملية.
+                @if (_payment.RefundedAt is not null)
+                {
+                    <span> بتاريخ @_payment.RefundedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm").</span>
+                }
+            </MudAlert>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_payment.ResolutionNote))
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
+                ملاحظة الإدارة: @_payment.ResolutionNote
+            </MudText>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Close" Disabled="_busy">إغلاق</MudButton>
+
+        @if (_payment.Status == PaymentStatus.Pending)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Cancel"
+                       OnClick="MarkFailedAsync" Disabled="_busy">تعليم كفشل</MudButton>
+
+            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Check"
+                       OnClick="MarkSuccessAsync" Disabled="_busy">
+                @(_payment.HasPendingCashCode ? "تأكيد التحصيل يدوياً" : "تأكيد الدفع")
+            </MudButton>
+        }
+        else if (_payment.Status == PaymentStatus.Disputed)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Close"
+                       OnClick="@(() => ResolveDisputeAsync(false))" Disabled="_busy">رفض التحصيل</MudButton>
+
+            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Verified"
+                       OnClick="@(() => ResolveDisputeAsync(true))" Disabled="_busy">اعتماد الدفع</MudButton>
+        }
+        else if (_payment.Status == PaymentStatus.Success && _payment.Type == PaymentType.OrderPayment && !_payment.IsCashOrderPayment)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Undo"
+                       OnClick="RefundAsync" Disabled="_busy">استرداد</MudButton>
+        }
+        else if (_payment.HasPendingCashCode)
+        {
+            <MudTextField @bind-Value="_cashCode" Label="رمز التحصيل" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:180px;" />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ReissueCashAsync" Disabled="_busy">إعادة إصدار الرمز</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="ConfirmCashAsync" Disabled="_busy">تأكيد التحصيل</MudButton>
+        }
+    </DialogActions></MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public PaymentDto Payment { get; set; } = default!;
+
+    private PaymentDto _payment = default!;
+    private bool _busy;
+    private bool _changed;
+    private string _cashCode = string.Empty;
+
+    private string OwnerName => string.IsNullOrWhiteSpace(_payment.User) ? "مستخدم غير معروف" : _payment.User;
+    private string Subtitle => $"عملية #{_payment.PaymentId} · {StatusFormat.PaymentTypeLabel(_payment.Type)}";
+
+    private string PaidAtText => _payment.PaidAt is null
+        ? "—"
+        : _payment.PaidAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+
+    private string CreatedAtText => IsDefaultDate(_payment.CreatedAt)
+        ? "—"
+        : _payment.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+
+    private string Initials
+    {
+        get
+        {
+            var first = _payment.FirstName.Trim();
+            var last = _payment.LastName.Trim();
+
+            if (first.Length > 0 && last.Length > 0)
+                return $"{char.ToUpperInvariant(first[0])}{char.ToUpperInvariant(last[0])}";
+
+            if (first.Length > 0) return char.ToUpperInvariant(first[0]).ToString();
+
+            return _payment.UserId.ToString();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _payment = new PaymentDto
+        {
+            PaymentId = Payment.PaymentId,
+            Amount = Payment.Amount,
+            Method = Payment.Method,
+            Status = Payment.Status,
+            Type = Payment.Type,
+            TransactionReference = Payment.TransactionReference,
+            PaidAt = Payment.PaidAt,
+            CreatedAt = Payment.CreatedAt,
+            UserId = Payment.UserId,
+            FirstName = Payment.FirstName,
+            LastName = Payment.LastName,
+            OrderId = Payment.OrderId,
+            CashOtpExpiresAt = Payment.CashOtpExpiresAt,
+            CashOtpAttempts = Payment.CashOtpAttempts,
+            SettledAt = Payment.SettledAt,
+            RefundedAt = Payment.RefundedAt,
+            DisputedAt = Payment.DisputedAt,
+            DisputeReason = Payment.DisputeReason,
+            ResolvedAt = Payment.ResolvedAt,
+            ResolutionNote = Payment.ResolutionNote
+        };
+    }
+
+    private static bool IsDefaultDate(DateTime date) => date.Year <= 2000;
+
+    private string SettledAtText => _payment.SettledAt is null
+        ? "لم تُسوَّ بعد"
+        : _payment.SettledAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+
+    private async Task MarkSuccessAsync()
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(PaymentReferenceDialog.PaymentId), _payment.PaymentId },
+            { nameof(PaymentReferenceDialog.Amount), _payment.Amount }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<PaymentReferenceDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is not { Canceled: false, Data: string reference })
+            return;
+        _busy = true;
+        var (ok, error) = await Api.MarkPaymentSuccessAsync(_payment.PaymentId, reference);
+        _busy = false;
+        if (!ok)
+        {
+            Snackbar.Add(error ?? "????? ??????? ??????.", Severity.Error);
+            return;
+        }
+
+
+        _payment.Status = PaymentStatus.Success;
+        _payment.TransactionReference = reference;
+        _payment.PaidAt ??= DateTime.UtcNow;
+        _changed = true;
+
+        Snackbar.Add("تم تأكيد العملية بنجاح.", Severity.Success);
+    }
+
+    private async Task MarkFailedAsync()
+    {
+        if (!await ConfirmAsync("تعليم العملية كفاشلة",
+                $"سيتم تعليم العملية #{_payment.PaymentId} بمبلغ {StatusFormat.MoneyExact(_payment.Amount)} كفاشلة. هل تريد المتابعة؟",
+                "تعليم كفشل", Color.Warning))
+            return;
+
+        _busy = true;
+        var (ok, error) = await Api.MarkPaymentFailedAsync(_payment.PaymentId);
+        _busy = false;
+
+        if (!ok)
+        {
+            Snackbar.Add(error ?? "تعذّر تحديث العملية.", Severity.Error);
+            return;
+        }
+
+        _payment.Status = PaymentStatus.Failed;
+        _changed = true;
+        Snackbar.Add("تم تعليم العملية كفاشلة.", Severity.Warning);
+    }
+
+    private async Task ResolveDisputeAsync(bool approve)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(DisputeResolveDialog.PaymentId), _payment.PaymentId },
+            { nameof(DisputeResolveDialog.Amount), _payment.Amount },
+            { nameof(DisputeResolveDialog.Approve), approve },
+            { nameof(DisputeResolveDialog.DisputeReason), _payment.DisputeReason }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<DisputeResolveDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is not { Canceled: false })
+            return;
+
+        var note = result.Data as string;
+
+        _busy = true;
+        var (ok, error) = await Api.ResolvePaymentDisputeAsync(_payment.PaymentId, approve, note);
+        _busy = false;
+
+        if (!ok)
+        {
+            Snackbar.Add(error ?? "تعذّر حسم النزاع.", Severity.Error);
+            return;
+        }
+
+        if (approve)
+        {
+            _payment.Status = PaymentStatus.Success;
+            _payment.PaidAt ??= DateTime.UtcNow;
+            _payment.SettledAt ??= DateTime.UtcNow;
+            _payment.TransactionReference = $"ADMIN-CASH-ORDER-{_payment.OrderId}-P{_payment.PaymentId}";
+        }
+        else
+        {
+            _payment.Status = PaymentStatus.Failed;
+        }
+
+        _payment.ResolvedAt = DateTime.UtcNow;
+        _payment.ResolutionNote = note;
+        _changed = true;
+
+        Snackbar.Add(
+            approve ? "تم اعتماد التحصيل النقدي وتسوية أرباح المزوّد." : "تم رفض التحصيل النقدي.",
+            approve ? Severity.Success : Severity.Warning);
+    }
+
+    private async Task RefundAsync()
+    {
+        var extra = _payment.SettledAt is not null
+            ? " سيتم خصم صافي أرباح المزوّد من محفظته."
+            : string.Empty;
+
+        if (!await ConfirmAsync("استرداد المبلغ",
+                $"سيتم استرداد مبلغ {StatusFormat.MoneyExact(_payment.Amount)} للعملية #{_payment.PaymentId}.{extra} هل تريد المتابعة؟",
+                "استرداد", Color.Warning))
+            return;
+
+        _busy = true;
+        var (ok, error) = await Api.RefundPaymentAsync(_payment.PaymentId);
+        _busy = false;
+
+        if (!ok)
+        {
+            Snackbar.Add(error ?? "تعذّر استرداد العملية.", Severity.Error);
+            return;
+        }
+
+        _payment.Status = PaymentStatus.Refunded;
+        _payment.RefundedAt = DateTime.UtcNow;
+        _changed = true;
+        Snackbar.Add("تم استرداد مبلغ العملية.", Severity.Info);
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirmText, Color color)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(ConfirmDialog.Title), title },
+            { nameof(ConfirmDialog.Message), message },
+            { nameof(ConfirmDialog.ConfirmText), confirmText },
+            { nameof(ConfirmDialog.CancelText), "إلغاء" },
+            { nameof(ConfirmDialog.ConfirmColor), color }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        return result is { Canceled: false, Data: true };
+    }
+
+    private async Task ReissueCashAsync()
+    {
+        _busy = true;
+        var (ok, code, error) = await Api.ReissueCashCodeAsync(_payment.PaymentId, _payment.UserId);
+        _busy = false;
+        if (!ok)
+        {
+            Snackbar.Add(error ?? "فشل إعادة إصدار الرمز.", Severity.Error);
+            return;
+        }
+        if (code is not null)
+        {
+            _cashCode = code.Code;
+            _payment.CashOtpExpiresAt = code.ExpiresAt;
+        }
+        Snackbar.Add("تم إعادة إصدار رمز التحصيل.", Severity.Success);
+    }
+
+    private async Task ConfirmCashAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_cashCode))
+        {
+            Snackbar.Add("أدخل رمز التحصيل.", Severity.Warning);
+            return;
+        }
+        _busy = true;
+        var (ok, error) = await Api.ConfirmCashAsync(_payment.PaymentId, _cashCode);
+        _busy = false;
+        if (!ok)
+        {
+            Snackbar.Add(error ?? "فشل تأكيد التحصيل.", Severity.Error);
+            return;
+        }
+        _payment.Status = PaymentStatus.Success;
+        _payment.PaidAt ??= DateTime.UtcNow;
+        _changed = true;
+        Snackbar.Add("تم تأكيد التحصيل.", Severity.Success);
+    }
+
+    private void Close() => MudDialog.Close(DialogResult.Ok(_changed));
+}

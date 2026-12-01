@@ -1,0 +1,579 @@
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Engineering" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل المزوّد</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@Provider.Name" Subtitle="@($"مزوّد رقم #{Provider.ProviderId}")" Initials="@Initials">
+            <Chips>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@StatusFormat.AvailabilityIcon(Provider.IsProviderAvailable)"
+                         Color="@StatusFormat.AvailabilityColor(Provider.IsProviderAvailable)">
+                    @StatusFormat.AvailabilityLabel(Provider.IsProviderAvailable)
+                </MudChip>
+                @if (Provider.IsUserActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشط</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوف</MudChip>
+                }
+                @if (!_loading)
+                {
+                    <MudTooltip Text="المزوّد يُعدّ موثّقًا عندما يملك 3 مستندات على الأقل وكلها مقبولة">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Icon="@(IsVerified ? Icons.Material.Filled.Verified : Icons.Material.Filled.GppMaybe)"
+                                 Color="@(IsVerified ? Color.Success : Color.Default)">
+                            @(IsVerified ? "موثّق" : "غير موثّق")
+                        </MudChip>
+                    </MudTooltip>
+                }
+            </Chips>
+        </DialogHeader>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+        }
+
+        @if (!Provider.IsUserActive)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-4">
+                حساب هذا المزوّد موقوف — لا يستطيع تسجيل الدخول أو استقبال الطلبات.
+            </MudAlert>
+        }
+
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">البريد الإلكتروني</MudText>
+                <MudText Typo="Typo.body1">@Provider.Email</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">الرقم القومي</MudText>
+                <MudText Typo="Typo.body1">
+                    <span class="numeric-value">@(string.IsNullOrWhiteSpace(Provider.NationalNumber) ? "—" : Provider.NationalNumber)</span>
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">التقييم</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (Provider.TotalReviewCount is > 0)
+                    {
+                        <text>@((Provider.AverageRating ?? 0).ToString("0.0")) ★ (@Provider.TotalReviewCount تقييم)</text>
+                    }
+                    else
+                    {
+                        <text>—</text>
+                    }
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">تاريخ التسجيل</MudText>
+                <MudText Typo="Typo.body1">@Provider.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">آخر تحديث</MudText>
+                <MudText Typo="Typo.body1">@(Provider.UpdatedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">معرّف المستخدم</MudText>
+                <MudText Typo="Typo.body1"><span class="numeric-value">#@Provider.UserId</span></MudText>
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">المحفظة</MudText>
+        @if (_loading)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">جارٍ التحقق من المحفظة...</MudText>
+        }
+        else if (_wallet is null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد محفظة لهذا المزوّد.</MudText>
+        }
+        else
+        {
+            <div class="wallet-summary">
+                <div class="d-flex align-center gap-3">
+                    <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" Size="Size.Large" />
+                    <div>
+                        <MudText Typo="Typo.subtitle1" Class="wallet-balance">@StatusFormat.MoneyExact(_wallet.Balance)</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            محفظة <span dir="ltr">#@_wallet.WalletId</span> ·
+                            @(_wallet.TransactionCount == 0 ? "لا حركات" : $"{_wallet.TransactionCount} حركة")
+                        </MudText>
+                    </div>
+                </div>
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    @if (_wallet.IsActive)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشطة</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوفة</MudChip>
+                    }
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.OpenInNew" OnClick="OpenWalletAsync">
+                        تفاصيل المحفظة
+                    </MudButton>
+                </div>
+            </div>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">التخصصات (@Provider.Categories.Count)</MudText>
+        @if (Provider.Categories.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد تخصصات مسجّلة.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>الفئة</th>
+                        <th>سنوات الخبرة</th>
+                        <th>الوصف</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Provider.Categories)
+                    {
+                        <tr>
+                            <td>@c.Name</td>
+                            <td><span class="numeric-value">@c.YearsOfExperience</span></td>
+                            <td class="mud-text-secondary">@(string.IsNullOrWhiteSpace(c.Description) ? "—" : c.Description)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">أرقام الهاتف (@_phones.Count)</MudText>
+        @if (_phones.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد أرقام هاتف مسجّلة.</MudText>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var p in _phones)
+                {
+                    <span class="phone-badge">@(string.IsNullOrWhiteSpace(p.PhoneNumber) ? "—" : p.PhoneNumber)</span>
+                }
+            </div>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <div class="d-flex align-center gap-2 mb-2 flex-wrap">
+            <MudText Typo="Typo.subtitle1" Style="font-weight:700;">المستندات المقبولة (@_documents.Count)</MudText>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="@(_pendingDocuments.Count > 0 ? Color.Warning : Color.Default)"
+                       StartIcon="@Icons.Material.Filled.PendingActions"
+                       OnClick="ShowPendingDocumentsAsync" Disabled="_busy" Class="mr-auto">
+                المستندات المعلّقة (@_pendingDocuments.Count)
+            </MudButton>
+        </div>
+
+        @if (_documentsLoadFailed)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-2">
+                تعذّر تحميل بعض المستندات من الخادم. راجع سجل الخادم (قد يكون نوع مستند قديمًا غير معروف للنظام).
+            </MudAlert>
+        }
+
+        @if (_documents.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد مستندات مقبولة.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>النوع</th>
+                        <th>الحالة</th>
+                        <th>بواسطة</th>
+                        <th>الملف</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in _documents)
+                    {
+                        <tr>
+                            <td>@StatusFormat.DocumentTypeLabel(d.Type)</td>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@StatusFormat.DocumentStatusColor(d.Status)">
+                                    @StatusFormat.DocumentStatusLabel(d.Status)
+                                </MudChip>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(d.AdminName))
+                                {
+                                    @d.AdminName
+                                }
+                                else if (d.ChangedBy > 0)
+                                {
+                                    <span class="numeric-value">#@d.ChangedBy</span>
+                                }
+                                else
+                                {
+                                    <span class="mud-text-secondary">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(d.DocumentUrl) && d.DocumentUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <MudLink Href="@d.DocumentUrl" Target="_blank">عرض الملف</MudLink>
+                                }
+                                else
+                                {
+                                    <span class="mud-text-secondary">@(string.IsNullOrWhiteSpace(d.DocumentUrl) ? "—" : d.DocumentUrl)</span>
+                                }
+                            </td>
+                            <td>
+                                <MudTooltip Text="طلب إعادة رفع المستند من المزوّد">
+                                    <span>
+                                        <MudIconButton Icon="@Icons.Material.Filled.FileUpload" Size="Size.Small" Color="Color.Info"
+                                                       Disabled="@(_busy || d.Status != DocumentStatus.Approved)"
+                                                       OnClick="@(() => RequestReUploadAsync(d))" />
+                                    </span>
+                                </MudTooltip>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">طلبات المزوّد (@_orders.Count)</MudText>
+        @if (_orders.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لم ينفّذ هذا المزوّد أي طلبات بعد.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الفئة</th>
+                        <th>الحالة</th>
+                        <th>التاريخ</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in _orders)
+                    {
+                        <tr>
+                            <td><span class="numeric-value">@o.OrderId</span></td>
+                            <td>@o.Name</td>
+                            <td><OrderStatusChip Status="o.Status" /></td>
+                            <td>@o.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd")</td>
+                            <td>
+                                <MudTooltip Text="تفاصيل الطلب">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                                                   OnClick="@(() => ShowOrderDetailsAsync(o))" />
+                                </MudTooltip>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">سجل طلب الانضمام (@_applicationHistory.Count)</MudText>
+        @if (_applicationHistory.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا يوجد سجل مراجعة لهذا المزوّد.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>الحالة</th>
+                        <th>ملاحظات</th>
+                        <th>بواسطة</th>
+                        <th>التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in _applicationHistory.OrderByDescending(x => x.ChangedAt))
+                    {
+                        <tr>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@StatusFormat.ApplicationColor(h.Status)">
+                                    @StatusFormat.ApplicationLabel(h.Status)
+                                </MudChip>
+                            </td>
+                            <td class="mud-text-secondary">@(string.IsNullOrWhiteSpace(h.Notes) ? "—" : h.Notes)</td>
+                            <td>@(string.IsNullOrWhiteSpace(h.AdminName) ? $"#{h.ChangedBy}" : h.AdminName)</td>
+                            <td>@h.ChangedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">سجل حالة المزوّد (@_statusHistory.Count)</MudText>
+        @if (_statusHistory.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا يوجد سجل لتغيّر حالة المزوّد.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>الحالة</th>
+                        <th>ملاحظات</th>
+                        <th>بواسطة</th>
+                        <th>التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in _statusHistory.OrderByDescending(x => x.ChangedAt))
+                    {
+                        <tr>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@StatusFormat.ProviderStatusColor(h.Status)">
+                                    @StatusFormat.ProviderStatusLabel(h.Status)
+                                </MudChip>
+                            </td>
+                            <td class="mud-text-secondary">@(string.IsNullOrWhiteSpace(h.Notes) ? "—" : h.Notes)</td>
+                            <td>@(string.IsNullOrWhiteSpace(h.AdminName) ? $"#{h.ChangedBy}" : h.AdminName)</td>
+                            <td>@h.ChangedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(_changed)))">إغلاق</MudButton>
+
+        @if (Provider.IsUserActive)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.PauseCircleOutline"
+                       OnClick="@(() => ChangeActivationAsync(false))" Disabled="_busy">إيقاف الحساب</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.PlayCircleOutline"
+                       OnClick="@(() => ChangeActivationAsync(true))" Disabled="_busy">إعادة التنشيط</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public ProviderAdminDto Provider { get; set; } = default!;
+
+    private List<UserPhoneDto> _phones = new();
+    private List<ProviderDocumentDto> _documents = new();      // المقبولة فقط
+    private List<ProviderDocumentDto> _pendingDocuments = new(); // بانتظار المراجعة/مرفوضة/منتهية/تحتاج إعادة رفع
+    private bool _documentsLoadFailed;
+    private List<ApplicationHistoryDto> _applicationHistory = new();
+    private List<ProviderStatusHistoryDto> _statusHistory = new();
+    private List<OrderDto> _orders = new();
+    private WalletDto? _wallet;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _changed;
+
+    private string Initials
+    {
+        get
+        {
+            var a = string.IsNullOrWhiteSpace(Provider.FirstName) ? "?" : Provider.FirstName[..1];
+            var b = string.IsNullOrWhiteSpace(Provider.LastName) ? "" : Provider.LastName[..1];
+            return (a + b).ToUpperInvariant();
+        }
+    }
+
+    /// <summary>قاعدة النطاق الجديدة: 3 مستندات على الأقل وكلها مقبولة.</summary>
+    private bool IsVerified => !_loading && (_documents.Count + _pendingDocuments.Count) >= 3 && _pendingDocuments.Count == 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // المستندات: نداء واحد يجمع القائمتين ويُبلّغ عن فشل حقيقي (404 = لا مستندات مقبولة، ليس خطأً)
+        await LoadDocumentsAsync();
+
+        var phones = Api.GetUserPhonesAsync(Provider.UserId);
+        var history = Api.GetProviderApplicationHistoryAsync(Provider.ProviderId);
+        var statusHistory = Api.GetProviderStatusHistoryAsync(Provider.ProviderId);
+        var orders = Api.GetProviderOrdersAsync(Provider.ProviderId);
+        var wallets = Api.GetWalletsAsync();
+        await Task.WhenAll(phones, history, statusHistory, orders, wallets);
+
+        _phones = phones.Result;
+        _applicationHistory = history.Result;
+        _statusHistory = statusHistory.Result;
+        _orders = orders.Result;
+        _wallet = wallets.Result.FirstOrDefault(w => w.UserId == Provider.UserId);
+        _loading = false;
+    }
+
+    /// <summary>يفتح نافذة المحفظة (الحركات + الإيداع/الخصم + التجميد) ويعكس أي تغيير هنا.</summary>
+    private async Task OpenWalletAsync()
+    {
+        if (_wallet is null) return;
+
+        var parameters = new DialogParameters
+        {
+            { nameof(WalletDetailsDialog.Wallet), _wallet }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<WalletDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            var wallets = await Api.GetWalletsAsync();
+            _wallet = wallets.FirstOrDefault(w => w.UserId == Provider.UserId);
+            _changed = true;
+        }
+    }
+
+    /// <summary>يحمّل قائمتي المستندات (المقبولة / غير المقبولة) ويحدّث علم فشل التحميل.</summary>
+    private async Task LoadDocumentsAsync()
+    {
+        var summary = await Api.GetProviderDocumentsSummaryAsync(Provider.ProviderId);
+        _documents = summary.Approved;
+        _pendingDocuments = summary.NotApproved;
+        _documentsLoadFailed = !summary.Ok;
+    }
+
+    /// <summary>يفتح نافذة المستندات المعلّقة (غير المقبولة) ويحدّث القوائم بعد أي إجراء.</summary>
+    private async Task ShowPendingDocumentsAsync()
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(PendingDocumentsDialog.ProviderId)] = Provider.ProviderId,
+            [nameof(PendingDocumentsDialog.ProviderName)] = Provider.Name,
+            [nameof(PendingDocumentsDialog.Documents)] = _pendingDocuments
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<PendingDocumentsDialog>(null, parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            _changed = true;
+            await ReloadDocumentsAsync();
+        }
+    }
+
+    /// <summary>يعيد تحميل قائمتي المستندات (المقبولة وغير المقبولة).</summary>
+    private Task ReloadDocumentsAsync() => LoadDocumentsAsync();
+
+    /// <summary>طلب إعادة رفع مستند مقبول (ينتقل تلقائيًّا إلى قائمة المستندات المعلّقة).</summary>
+    private async Task RequestReUploadAsync(ProviderDocumentDto document)
+    {
+        var confirmed = await ConfirmAsync(
+            "تأكيد الإجراء",
+            $"هل تريد طلب إعادة رفع مستند «{StatusFormat.DocumentTypeLabel(document.Type)}» من المزوّد «{Provider.Name}»؟ سيُطلب منه رفع المستند من جديد.",
+            "طلب إعادة الرفع",
+            Color.Info);
+        if (!confirmed) return;
+
+        _busy = true;
+        var ok = await Api.ChangeDocumentStatusAsync(document.DocumentId, DocumentStatus.ReUploadRequired);
+        if (ok)
+        {
+            _changed = true;
+            await ReloadDocumentsAsync();
+            Snackbar.Add("تم طلب إعادة رفع المستند بنجاح.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add("تعذّر طلب إعادة رفع المستند: " + Api.LastError, Severity.Error);
+        }
+        _busy = false;
+    }
+
+    /// <summary>يفتح نافذة تفاصيل الطلب الكاملة (العميل، العنوان، الوصف، الصور، العروض).</summary>
+    private async Task ShowOrderDetailsAsync(OrderDto order)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(OrderDetailsDialog.Order)] = order
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        await DialogService.ShowAsync<OrderDetailsDialog>(null, parameters, options);
+    }
+
+    private async Task ChangeActivationAsync(bool activate)
+    {
+        var actionText = activate ? "إعادة التنشيط" : "إيقاف الحساب";
+        var question = activate
+            ? $"هل تريد إعادة تنشيط حساب «{Provider.Name}»؟"
+            : $"هل تريد إيقاف حساب «{Provider.Name}»؟";
+        var confirmed = await ConfirmAsync(
+            "تأكيد الإجراء",
+            question,
+            actionText,
+            activate ? Color.Success : Color.Warning);
+        if (!confirmed) return;
+
+        _busy = true;
+        var ok = activate
+            ? await Api.ActivateUserAsync(Provider.UserId)
+            : await Api.DeactivateUserAsync(Provider.UserId);
+
+        if (ok)
+        {
+            Provider.IsUserActive = activate;
+            _changed = true;
+            Snackbar.Add(activate ? "تمت إعادة تنشيط الحساب بنجاح." : "تم إيقاف الحساب بنجاح.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add((activate ? "تعذّرت إعادة تنشيط الحساب: " : "تعذّر إيقاف الحساب: ") + Api.LastError, Severity.Error);
+        }
+        _busy = false;
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirmText, Color color)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(ConfirmDialog.Title)] = title,
+            [nameof(ConfirmDialog.Message)] = message,
+            [nameof(ConfirmDialog.ConfirmText)] = confirmText,
+            [nameof(ConfirmDialog.CancelText)] = "إلغاء",
+            [nameof(ConfirmDialog.ConfirmColor)] = color
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: true };
+    }
+}

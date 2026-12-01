@@ -1,0 +1,260 @@
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.RateReview" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل التقييم</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@($"تقييم #{Review.ReviewId}")"
+                      Subtitle="@($"الطلب #{Review.OrderId}")"
+                      Initials="@ReviewFormat.Initials(Review.ReviewerFirstName, Review.ReviewerLastName)">
+            <Chips>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@ReviewFormat.RatingColor(Review.Rating)"
+                         Icon="@Icons.Material.Filled.Star">
+                    @ReviewFormat.RatingLabel(Review.Rating)
+                </MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@ReviewFormat.DirectionColor(Review.Direction)"
+                         Icon="@ReviewFormat.DirectionIcon(Review.Direction)">
+                    @ReviewFormat.DirectionLabel(Review.Direction)
+                </MudChip>
+                @if (Review.IsDeleted)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error">محذوف</MudChip>
+                }
+                @if (Review.IsEdited)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">معدّل</MudChip>
+                }
+            </Chips>
+        </DialogHeader>
+
+        <MudPaper Elevation="0" Class="review-rating-panel mb-4">
+            <div class="d-flex align-center justify-space-between flex-wrap gap-3">
+                <div>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">تقييم المراجِع</MudText>
+                    <div class="review-stars">@ReviewFormat.RatingStars(Review.Rating)</div>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@ReviewFormat.RatingLabel(Review.Rating)</MudText>
+                </div>
+                @if (Review.IsLowRating)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-0">
+                        تقييم منخفض — يحتاج مراجعة.
+                    </MudAlert>
+                }
+            </div>
+        </MudPaper>
+
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">المراجِع</MudText>
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    <MudText Typo="Typo.body1">@Review.ReviewerName</MudText>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@ReviewFormat.UserRoleColor(Review.ReviewerType)">
+                        @ReviewFormat.UserRoleLabel(Review.ReviewerType)
+                    </MudChip>
+                </div>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Review.ReviewerEmail</MudText>
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">المستهدَف</MudText>
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    <MudText Typo="Typo.body1">@Review.RevieweeName</MudText>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@ReviewFormat.UserRoleColor(Review.RevieweeType)">
+                        @ReviewFormat.UserRoleLabel(Review.RevieweeType)
+                    </MudChip>
+                </div>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Review.RevieweeEmail</MudText>
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">نوع التقييم</MudText>
+                <MudText Typo="Typo.body1">@ReviewFormat.DirectionLongLabel(Review.Direction)</MudText>
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">الطلب</MudText>
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    <span class="id-badge">#@Review.OrderId</span>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.ReceiptLong"
+                               OnClick="OpenOrderDetailsAsync" Disabled="_orderBusy">
+                        عرض تفاصيل الطلب
+                    </MudButton>
+                </div>
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">قيمة الاتفاق</MudText>
+                <MudText Typo="Typo.body1" Class="wallet-balance">@StatusFormat.MoneyExact(Review.OrderAgreedAmount)</MudText>
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">تاريخ التقييم</MudText>
+                <MudText Typo="Typo.body1">@Review.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</MudText>
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">آخر تحديث</MudText>
+                <MudText Typo="Typo.body1">@(Review.UpdatedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—")</MudText>
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">حالة التقييم</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (Review.IsDeleted)
+                    {
+                        <text>محذوف</text>
+                    }
+                    else if (Review.IsEdited)
+                    {
+                        <text>منشور ومعدّل</text>
+                    }
+                    else
+                    {
+                        <text>منشور</text>
+                    }
+                </MudText>
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">التعليق</MudText>
+        @if (string.IsNullOrWhiteSpace(Review.Comment))
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لم يكتب المراجِع تعليقًا.</MudText>
+        }
+        else
+        {
+            <MudPaper Elevation="0" Class="review-comment">
+                <MudText Typo="Typo.body1" Style="white-space:pre-wrap;">@Review.Comment</MudText>
+            </MudPaper>
+        }
+
+        @if (Review.IsDeleted)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mt-4">
+                حُذف هذا التقييم في @(Review.DeletedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—").
+                يمكن استعادته ليعود للظهور في التطبيق.
+            </MudAlert>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(false)))">إغلاق</MudButton>
+
+        @if (Review.IsDeleted)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.RestoreFromTrash"
+                       OnClick="RestoreAsync" Disabled="_busy">استعادة التقييم</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error"
+                       StartIcon="@Icons.Material.Filled.Delete"
+                       OnClick="DeleteAsync" Disabled="_busy">حذف التقييم</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public AdminReviewDto Review { get; set; } = default!;
+
+    private bool _busy;
+    private bool _orderBusy;
+
+    private async Task OpenOrderDetailsAsync()
+    {
+        _orderBusy = true;
+        var order = await Api.GetOrderAsync(Review.OrderId);
+        _orderBusy = false;
+
+        if (order is null)
+        {
+            Snackbar.Add("تعذّر تحميل تفاصيل الطلب: " + Api.LastError, Severity.Error);
+            return;
+        }
+
+        var parameters = new DialogParameters
+        {
+            [nameof(OrderDetailsDialog.Order)] = order
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        await DialogService.ShowAsync<OrderDetailsDialog>(null, parameters, options);
+    }
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await ConfirmAsync(
+            "حذف التقييم",
+            $"هل تريد حذف تقييم «{Review.ReviewerName}» لـ «{Review.RevieweeName}»؟ سيُخفى من التطبيق ويمكن استعادته لاحقًا.",
+            "حذف",
+            Color.Error);
+        if (!confirmed) return;
+
+        _busy = true;
+        var result = await Api.DeleteReviewAsync(Review.ReviewId);
+        _busy = false;
+
+        if (!result.Ok)
+        {
+            Snackbar.Add("تعذّر حذف التقييم: " + result.Error, Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("تم حذف التقييم.", Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private async Task RestoreAsync()
+    {
+        var confirmed = await ConfirmAsync(
+            "استعادة التقييم",
+            $"هل تريد استعادة تقييم «{Review.ReviewerName}» لـ «{Review.RevieweeName}»؟",
+            "استعادة",
+            Color.Success);
+        if (!confirmed) return;
+
+        _busy = true;
+        var result = await Api.RestoreReviewAsync(Review.ReviewId);
+        _busy = false;
+
+        if (!result.Ok)
+        {
+            Snackbar.Add("تعذّرت استعادة التقييم: " + result.Error, Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("تمت استعادة التقييم.", Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirmText, Color color)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(ConfirmDialog.Title)] = title,
+            [nameof(ConfirmDialog.Message)] = message,
+            [nameof(ConfirmDialog.ConfirmText)] = confirmText,
+            [nameof(ConfirmDialog.CancelText)] = "إلغاء",
+            [nameof(ConfirmDialog.ConfirmColor)] = color
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: true };
+    }
+}

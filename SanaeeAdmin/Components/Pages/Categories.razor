@@ -1,0 +1,387 @@
+﻿@page "/categories"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>الفئات • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="الفئات" Subtitle="إدارة تصنيفات الخدمات وفئاتها الفرعية">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بالاسم أو الوصف..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="350" OnDebounceIntervalElapsed="ApplyFilter"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+        <MudSelect T="string" Value="_levelFilter" ValueChanged="OnLevelChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="المستوى" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("root")">فئات رئيسية</MudSelectItem>
+            <MudSelectItem T="string" Value="@("child")">فئات فرعية</MudSelectItem>
+        </MudSelect>
+        <MudSelect T="string" Value="_statusFilter" ValueChanged="OnStatusChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الحالة" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("active")">نشطة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("frozen")">موقوفة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("deleted")">محذوفة</MudSelectItem>
+        </MudSelect>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenCreateAsync">إضافة فئة</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        تعذّر تحميل الفئات من الواجهة الخلفية (API). تأكد من تشغيل الخادم.
+        @if (!string.IsNullOrWhiteSpace(Api.LastError))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1 mud-text-secondary">@Api.LastError</MudText>
+        }
+    </MudAlert>
+}
+
+<div class="stat-row mb-4">
+    <StatCard Title="إجمالي الفئات" Value="@_live.Count.ToString("N0")" Icon="@Icons.Material.Filled.Category" Color="Color.Primary" />
+    <StatCard Title="فئات رئيسية" Value="@_live.Count(c => c.ParentCategoryId is null).ToString("N0")" Icon="@Icons.Material.Filled.AccountTree" Color="Color.Info" />
+    <StatCard Title="فئات فرعية" Value="@_live.Count(c => c.ParentCategoryId is not null).ToString("N0")" Icon="@Icons.Material.Filled.SubdirectoryArrowLeft" Color="Color.Secondary" />
+    <StatCard Title="فئات موقوفة" Value="@_live.Count(c => !c.IsActive).ToString("N0")" Icon="@Icons.Material.Filled.PauseCircle" Color="Color.Warning" />
+    <StatCard Title="فئات محذوفة" Value="@_all.Count(c => c.IsDeleted).ToString("N0")" Icon="@Icons.Material.Filled.DeleteSweep" Color="Color.Error" Caption="يمكن استعادتها" />
+</div>
+
+<MudPaper Elevation="0" Class="stat-card">
+    <MudTable Items="_filtered" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Md" Loading="_loading" Class="orders-table">
+        <HeaderContent>
+            <MudTh>الفئة</MudTh>
+            <MudTh>الفئة الأم</MudTh>
+            <MudTh>الوصف</MudTh>
+            <MudTh>فئات فرعية</MudTh>
+            <MudTh>المزوّدون</MudTh>
+            <MudTh>الحالة</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="c">
+            <MudTd DataLabel="الفئة">
+                <div class="d-flex align-center gap-2">
+                    @if (IsChild(c))
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.SubdirectoryArrowLeft" Size="Size.Small"
+                                 Class="mud-text-secondary" Style="margin-inline-start:12px;" />
+                    }
+                    <CategoryAvatar Category="c" Color="@(c.IsDeleted || !c.IsActive ? Color.Default : Color.Primary)" />
+                    <span class="@(c.IsDeleted ? "deleted-name" : string.Empty)" style="font-weight:600;">@c.Name</span>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">#@c.CategoryId</MudText>
+                </div>
+            </MudTd>
+            <MudTd DataLabel="الفئة الأم">
+                @if (IsChild(c))
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">
+                        @(string.IsNullOrWhiteSpace(c.ParentCategoryName) ? $"#{c.ParentCategoryId}" : c.ParentCategoryName)
+                    </MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary">فئة رئيسية</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="الوصف">
+                @if (string.IsNullOrWhiteSpace(c.Description))
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else
+                {
+                    <MudTooltip Text="@c.Description">
+                        <span>@Truncate(c.Description, 55)</span>
+                    </MudTooltip>
+                }
+            </MudTd>
+            <MudTd DataLabel="فئات فرعية">
+                @if (IsChild(c))
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else if (ChildCount(c) > 0)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">@ChildCount(c)</MudChip>
+                }
+                else
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+            </MudTd>
+            <MudTd DataLabel="المزوّدون">
+                @if (ProviderCount(c.CategoryId) > 0)
+                {
+                    <MudTooltip Text="عدد المزوّدين المهنيين المرتبطين بهذه الفئة مباشرة">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">
+                            @ProviderCount(c.CategoryId)
+                        </MudChip>
+                    </MudTooltip>
+                }
+                else
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+            </MudTd>
+            <MudTd DataLabel="الحالة">
+                @if (c.IsDeleted)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error">محذوفة</MudChip>
+                }
+                else if (c.IsActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشطة</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوفة</MudChip>
+                }
+            </MudTd>
+            <MudTd>
+                @if (c.IsDeleted)
+                {
+                    <MudTooltip Text="استعادة الفئة">
+                        <MudIconButton Icon="@Icons.Material.Filled.RestoreFromTrash" Size="Size.Small" Color="Color.Success"
+                                       OnClick="@(() => RestoreAsync(c))" />
+                    </MudTooltip>
+                }
+                else
+                {
+                    <MudTooltip Text="التفاصيل">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                                       OnClick="@(() => OpenDetailsAsync(c))" />
+                    </MudTooltip>
+                    <MudTooltip Text="تعديل">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                                       OnClick="@(() => OpenEditAsync(c))" />
+                    </MudTooltip>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary">لا توجد فئات مطابقة.</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="عدد الصفوف"
+                           InfoFormat="{first_item}-{last_item} من {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<CategoryDto> _all = new();
+    private List<CategoryDto> _live = new();
+    private List<CategoryDto> _filtered = new();
+    private List<ProviderListItemDto> _providers = new();
+    private Dictionary<int, int> _providerCounts = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _search;
+    private string _levelFilter = "all";
+    private string _statusFilter = "all";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+
+        var categoriesTask = Api.GetAdminCategoriesAsync();
+        var providersTask = Api.GetProviderListAsync();
+        await Task.WhenAll(categoriesTask, providersTask);
+
+        _all = SortHierarchically(categoriesTask.Result);
+        _live = _all.Where(c => !c.IsDeleted).ToList();
+        _loadFailed = _all.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError);
+        _providers = providersTask.Result;
+
+        _providerCounts = new Dictionary<int, int>();
+        foreach (var provider in _providers)
+        {
+            foreach (var category in provider.Categories)
+            {
+                _providerCounts[category.CategoryId] = _providerCounts.TryGetValue(category.CategoryId, out var current)
+                    ? current + 1
+                    : 1;
+            }
+        }
+
+        ApplyFilterCore();
+        _loading = false;
+    }
+
+    /// <summary>ترتيب هرمي: كل فئة رئيسية تليها فئاتها الفرعية مباشرةً، ثم المحذوفة في النهاية.</summary>
+    private static List<CategoryDto> SortHierarchically(List<CategoryDto> source)
+    {
+        var live = source.Where(c => !c.IsDeleted).ToList();
+        var ordered = new List<CategoryDto>();
+        var roots = live.Where(c => c.ParentCategoryId is null).OrderBy(c => c.Name).ToList();
+        var rootIds = roots.Select(r => r.CategoryId).ToHashSet();
+
+        foreach (var root in roots)
+        {
+            ordered.Add(root);
+            ordered.AddRange(live
+                .Where(c => c.ParentCategoryId == root.CategoryId)
+                .OrderBy(c => c.Name));
+        }
+
+        // فئات يتيمة (فئتها الأم محذوفة) حتى لا تختفي من القائمة
+        ordered.AddRange(live
+            .Where(c => c.ParentCategoryId is not null && !rootIds.Contains(c.ParentCategoryId!.Value))
+            .OrderBy(c => c.Name));
+
+        // المحذوفة (حذف ناعم) تُعرض فقط عند اختيار فلتر «محذوفة»، وتُرتّب في النهاية
+        ordered.AddRange(source.Where(c => c.IsDeleted).OrderBy(c => c.Name));
+
+        return ordered;
+    }
+
+    private void ApplyFilter() => ApplyFilterCore();
+
+    private void ApplyFilterCore()
+    {
+        IEnumerable<CategoryDto> query = _all;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var q = _search.Trim();
+            query = query.Where(c =>
+                c.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                (c.Description ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                c.CategoryId.ToString().Contains(q) ||
+                (c.ParentCategoryName ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase));
+        }
+
+        query = _levelFilter switch
+        {
+            "root" => query.Where(c => c.ParentCategoryId is null),
+            "child" => query.Where(c => c.ParentCategoryId is not null),
+            _ => query
+        };
+
+        query = _statusFilter switch
+        {
+            "active" => query.Where(c => !c.IsDeleted && c.IsActive),
+            "frozen" => query.Where(c => !c.IsDeleted && !c.IsActive),
+            "deleted" => query.Where(c => c.IsDeleted),
+            _ => query
+        };
+
+        _filtered = query.ToList();
+    }
+
+    private void OnLevelChanged(string value)
+    {
+        _levelFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private void OnStatusChanged(string value)
+    {
+        _statusFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private static bool IsChild(CategoryDto category) => category.ParentCategoryId is not null;
+
+    private int ChildCount(CategoryDto category)
+        => _live.Count(c => c.ParentCategoryId == category.CategoryId);
+
+    private int ProviderCount(int categoryId)
+        => _providerCounts.TryGetValue(categoryId, out var count) ? count : 0;
+
+    private static string Truncate(string? value, int max)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "—";
+        var text = value.Trim();
+        return text.Length <= max ? text : text[..max] + "…";
+    }
+
+    private async Task OpenDetailsAsync(CategoryDto category)
+    {
+        var parameters = new DialogParameters
+        {
+            { "Category", category },
+            { "AllCategories", _live },
+            { "Providers", _providers }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<CategoryDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+            await LoadAsync();
+    }
+
+    private async Task OpenEditAsync(CategoryDto category)
+    {
+        var parameters = new DialogParameters
+        {
+            { "Category", category },
+            { "AllCategories", _live }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<CategoryFormDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            Snackbar.Add("تم تحديث الفئة بنجاح.", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task OpenCreateAsync()
+    {
+        var parameters = new DialogParameters
+        {
+            { "Category", null },
+            { "AllCategories", _live }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<CategoryFormDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            Snackbar.Add("تمت إضافة الفئة بنجاح.", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private async Task RestoreAsync(CategoryDto category)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(ConfirmDialog.Title)] = "استعادة الفئة",
+            [nameof(ConfirmDialog.Message)] = $"هل تريد استعادة فئة «{category.Name}»؟ ستعود إلى قائمة الفئات كما كانت (نشطة أو موقوفة).",
+            [nameof(ConfirmDialog.ConfirmText)] = "استعادة",
+            [nameof(ConfirmDialog.CancelText)] = "إلغاء",
+            [nameof(ConfirmDialog.ConfirmColor)] = Color.Success
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: true }) return;
+
+        var restored = await Api.RestoreCategoryAsync(category.CategoryId);
+        if (restored.Ok)
+        {
+            Snackbar.Add($"تمت استعادة فئة «{category.Name}» بنجاح.", Severity.Success);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add("تعذّرت استعادة الفئة: " + restored.Error, Severity.Error);
+        }
+    }
+}
+

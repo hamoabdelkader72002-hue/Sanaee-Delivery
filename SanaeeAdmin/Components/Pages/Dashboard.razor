@@ -1,0 +1,143 @@
+﻿@page "/"
+@inject AdminApiClient Api
+
+<PageTitle>لوحة المعلومات • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="لوحة المعلومات" Subtitle="نظرة عامة على الطلبات والمزوّدين والعملاء">
+    <Actions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadAsync" Disabled="_loading">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <div class="d-flex justify-center py-12">
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+    </div>
+}
+else if (_data is null)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">
+        تعذّر تحميل البيانات من الواجهة الخلفية (API). تأكد من تشغيل الخادم على العنوان الصحيح.
+    </MudAlert>
+    @if (!string.IsNullOrWhiteSpace(Api.LastError))
+    {
+        <MudText Typo="Typo.caption" Class="mt-2 mud-text-secondary">@Api.LastError</MudText>
+    }
+}
+else
+{
+    <MudGrid Spacing="3">
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="إجمالي الطلبات" Value="@_data.TotalOrders.ToString("N0")" Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Primary" /></MudItem>
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="بانتظار العروض" Value="@_data.OpenOrders.ToString("N0")" Icon="@Icons.Material.Filled.HourglassEmpty" Color="Color.Warning" /></MudItem>
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="قيد التنفيذ" Value="@_data.InProgressOrders.ToString("N0")" Icon="@Icons.Material.Filled.Build" Color="Color.Info" /></MudItem>
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="مكتملة" Value="@_data.CompletedOrders.ToString("N0")" Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" /></MudItem>
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="ملغاة" Value="@_data.CancelledOrders.ToString("N0")" Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" /></MudItem>
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="المزوّدون" Value="@_data.TotalProviders.ToString("N0")" Caption="@($"متاح الآن: {_data.OnlineProviders}")" Icon="@Icons.Material.Filled.Engineering" Color="Color.Tertiary" /></MudItem>
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="العملاء" Value="@_data.TotalCustomers.ToString("N0")" Icon="@Icons.Material.Filled.People" Color="Color.Secondary" /></MudItem>
+        <MudItem xs="12" sm="6" md="3"><StatCard Title="التزامات المحافظ" Value="@StatusFormat.Money(_data.WalletLiability)" Caption="@($"محصّل: {StatusFormat.Money(_data.CollectedPayments)}")" Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" /></MudItem>
+    </MudGrid>
+
+    <MudGrid Spacing="3" Class="mt-1">
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-4 h-100 stat-card">
+                <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-3">توزيع الطلبات حسب الحالة</MudText>
+                @foreach (var entry in _data.OrdersByStatus)
+                {
+                    <div class="mb-3">
+                        <div class="d-flex align-center justify-space-between mb-1">
+                            <div class="d-flex align-center gap-2">
+                                <MudIcon Icon="@StatusFormat.OrderIcon(entry.Key)" Color="@StatusFormat.OrderColor(entry.Key)" Size="Size.Small" />
+                                <MudText Typo="Typo.body2">@StatusFormat.OrderLabel(entry.Key)</MudText>
+                            </div>
+                            <MudText Typo="Typo.body2" Style="font-weight:700;">@entry.Value</MudText>
+                        </div>
+                        <MudProgressLinear Color="@StatusFormat.OrderColor(entry.Key)" Value="@Percent(entry.Value)" Rounded="true" Style="height:8px;" />
+                    </div>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-4 h-100 stat-card">
+                <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-3">أعلى الفئات طلبًا</MudText>
+                @if (_data.OrdersByCategory.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد بيانات كافية.</MudText>
+                }
+                else
+                {
+                    @foreach (var c in _data.OrdersByCategory)
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex align-center justify-space-between mb-1">
+                                <MudText Typo="Typo.body2">@c.Category</MudText>
+                                <MudText Typo="Typo.body2" Style="font-weight:700;">@c.Count</MudText>
+                            </div>
+                            <MudProgressLinear Color="Color.Secondary" Value="@Percent(c.Count)" Rounded="true" Style="height:8px;" />
+                        </div>
+                    }
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Elevation="0" Class="pa-4 mt-3 stat-card">
+        <div class="d-flex align-center justify-space-between mb-2">
+            <MudText Typo="Typo.subtitle1" Style="font-weight:700;">أحدث الطلبات</MudText>
+            <MudButton Href="/orders" EndIcon="@Icons.Material.Filled.ArrowBack" Color="Color.Primary" Size="Size.Small">كل الطلبات</MudButton>
+        </div>
+        <MudSimpleTable Hover="true" Dense="true">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>العميل</th>
+                    <th>الفئة</th>
+                    <th>الحالة</th>
+                    <th>التاريخ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in _data.RecentOrders)
+                {
+                    <tr>
+                        <td>@o.OrderId</td>
+                        <td>@o.CustomerName</td>
+                        <td>@o.Name</td>
+                        <td><OrderStatusChip Status="o.Status" /></td>
+                        <td>@o.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+}
+
+@code {
+    private DashboardData? _data;
+    private bool _loading = true;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            _data = await Api.GetDashboardAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private double Percent(int value)
+    {
+        var total = _data?.TotalOrders ?? 0;
+        return total <= 0 ? 0 : Math.Round(value * 100.0 / total, 1);
+    }
+}
+

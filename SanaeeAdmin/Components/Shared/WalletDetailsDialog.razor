@@ -1,0 +1,279 @@
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل المحفظة</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@OwnerName" Subtitle="@Subtitle" Initials="@Initials">
+            <Chips>
+                @if (_wallet.IsActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشطة</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوفة</MudChip>
+                }
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Default">
+                    @_transactions.Count حركة
+                </MudChip>
+            </Chips>
+        </DialogHeader>
+
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">الرصيد الحالي</MudText>
+        <MudText Typo="Typo.h4" Style="font-weight:700;" Class="mb-3">@StatusFormat.MoneyExact(_wallet.Balance)</MudText>
+
+        <MudGrid>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">رقم المحفظة</MudText>
+                <MudText Typo="Typo.body1"><span dir="ltr">#@_wallet.WalletId</span></MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">تاريخ الإنشاء</MudText>
+                <MudText Typo="Typo.body1">
+                    @(IsDefaultDate(_wallet.CreatedAt) ? "—" : _wallet.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm"))
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">آخر تحديث</MudText>
+                <MudText Typo="Typo.body1">
+                    @(_wallet.UpdatedAt is null ? "—" : _wallet.UpdatedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm"))
+                </MudText>
+            </MudItem>
+        </MudGrid>
+
+        @if (!_wallet.IsActive)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mt-3">
+                هذه المحفظة موقوفة: لا يمكن الإيداع فيها أو السحب منها، ويجب إعادة تفعيلها أولًا.
+            </MudAlert>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <div class="d-flex align-center justify-space-between mb-2">
+            <MudText Typo="Typo.subtitle1" Style="font-weight:700;">الحركات المالية</MudText>
+            <MudIconButton Icon="@Icons.Material.Filled.Refresh" Size="Size.Small" Color="Color.Primary"
+                           OnClick="LoadTransactionsAsync" Disabled="_loadingTransactions" />
+        </div>
+
+        @if (_loadingTransactions)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+        }
+        else if (_transactions.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد حركات على هذه المحفظة بعد.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>النوع</th>
+                        <th>البيان</th>
+                        <th>المبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in _transactions)
+                    {
+                        <tr>
+                            <td style="white-space:nowrap;">
+                                @(IsDefaultDate(t.CreatedAt) ? "—" : t.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm"))
+                            </td>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@StatusFormat.TransactionTypeColor(t.Type)">
+                                    @StatusFormat.TransactionTypeLabel(t.Type)
+                                </MudChip>
+                            </td>
+                            <td>@t.Description</td>
+                            <td dir="ltr" style="text-align:left; white-space:nowrap;">
+                                <span class="@AmountClass(t.Type)">
+                                    @AmountPrefix(t.Type)@StatusFormat.MoneyExact(t.Amount)
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Close">إغلاق</MudButton>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="DepositAsync" Disabled="@(_busy || !_wallet.IsActive)">إيداع</MudButton>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Remove"
+                   OnClick="WithdrawAsync" Disabled="@(_busy || !_wallet.IsActive)">خصم</MudButton>
+
+        @if (_wallet.IsActive)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Warning" StartIcon="@Icons.Material.Filled.PauseCircleOutline"
+                       OnClick="@(() => ChangeStatusAsync(false))" Disabled="_busy">تجميد المحفظة</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.PlayCircleOutline"
+                       OnClick="@(() => ChangeStatusAsync(true))" Disabled="_busy">إعادة التفعيل</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public WalletDto Wallet { get; set; } = default!;
+
+    private WalletDto _wallet = default!;
+    private List<WalletTransactionDto> _transactions = new();
+    private bool _loadingTransactions = true;
+    private bool _busy;
+    private bool _changed;
+
+    private string OwnerName => string.IsNullOrWhiteSpace(_wallet.OwnerName) ? "مستخدم غير معروف" : _wallet.OwnerName;
+
+    private string Subtitle => string.IsNullOrWhiteSpace(_wallet.Email)
+        ? $"محفظة #{_wallet.WalletId}"
+        : $"{_wallet.Email} · محفظة #{_wallet.WalletId}";
+
+    private string Initials
+    {
+        get
+        {
+            var first = _wallet.FirstName.Trim();
+            var last = _wallet.LastName.Trim();
+
+            if (first.Length > 0 && last.Length > 0)
+                return $"{char.ToUpperInvariant(first[0])}{char.ToUpperInvariant(last[0])}";
+
+            if (first.Length > 0) return char.ToUpperInvariant(first[0]).ToString();
+
+            return _wallet.WalletId.ToString();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _wallet = Wallet;
+        await LoadTransactionsAsync();
+    }
+
+    private async Task LoadTransactionsAsync()
+    {
+        _loadingTransactions = true;
+        var data = await Api.GetWalletTransactionsAsync(_wallet.WalletId);
+        _transactions = data.OrderByDescending(t => t.CreatedAt).ToList();
+        _loadingTransactions = false;
+    }
+
+    private static bool IsDefaultDate(DateTime value) => value.Year < 2000;
+
+    private static string AmountClass(TransactionType type)
+        => StatusFormat.IsCredit(type) ? "amount-credit"
+         : StatusFormat.IsDebit(type) ? "amount-debit"
+         : "wallet-balance";
+
+    private static string AmountPrefix(TransactionType type)
+        => StatusFormat.IsCredit(type) ? "+"
+         : StatusFormat.IsDebit(type) ? "−"
+         : string.Empty;
+
+    private async Task DepositAsync() => await OpenAdjustAsync(true);
+
+    private async Task WithdrawAsync() => await OpenAdjustAsync(false);
+
+    private async Task OpenAdjustAsync(bool deposit)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(WalletAdjustDialog.Wallet), _wallet },
+            { nameof(WalletAdjustDialog.Deposit), deposit }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<WalletAdjustDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is not { Canceled: false, Data: WalletAdjustmentInput input }) return;
+
+        _busy = true;
+        var response = await Api.AdjustWalletBalanceAsync(_wallet.WalletId, input.Amount, deposit, input.Note);
+
+        if (response.Ok)
+        {
+            if (response.Balance is decimal balance)
+                _wallet.Balance = balance;
+
+            _wallet.TransactionCount++;
+            _wallet.UpdatedAt = DateTime.UtcNow;
+            _changed = true;
+
+            Snackbar.Add(deposit
+                ? $"تم إيداع {StatusFormat.MoneyExact(input.Amount)} بنجاح."
+                : $"تم خصم {StatusFormat.MoneyExact(input.Amount)} بنجاح.", Severity.Success);
+
+            await LoadTransactionsAsync();
+        }
+        else
+        {
+            Snackbar.Add((deposit ? "تعذّر الإيداع: " : "تعذّر الخصم: ") + response.Error, Severity.Error);
+        }
+
+        _busy = false;
+    }
+
+    private async Task ChangeStatusAsync(bool activate)
+    {
+        var question = activate
+            ? $"هل تريد إعادة تفعيل محفظة «{OwnerName}»؟ سيتمكّن المستخدم من الإيداع والسحب مرة أخرى."
+            : $"هل تريد تجميد محفظة «{OwnerName}»؟ لن يتمكّن المستخدم من الإيداع أو السحب حتى تُفعّل مجددًا.";
+
+        var confirmed = await ConfirmAsync("تأكيد الإجراء", question, activate ? "إعادة التفعيل" : "تجميد",
+            activate ? Color.Success : Color.Warning);
+        if (!confirmed) return;
+
+        _busy = true;
+        var result = await Api.SetWalletStatusAsync(_wallet.WalletId, activate);
+
+        if (result.Ok)
+        {
+            _wallet.IsActive = activate;
+            _changed = true;
+            Snackbar.Add(activate ? "تمت إعادة تفعيل المحفظة." : "تم تجميد المحفظة.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add((activate ? "تعذّرت إعادة التفعيل: " : "تعذّر التجميد: ") + result.Error, Severity.Error);
+        }
+
+        _busy = false;
+    }
+
+    private void Close() => MudDialog.Close(DialogResult.Ok(_changed));
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirmText, Color color)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(ConfirmDialog.Title)] = title,
+            [nameof(ConfirmDialog.Message)] = message,
+            [nameof(ConfirmDialog.ConfirmText)] = confirmText,
+            [nameof(ConfirmDialog.CancelText)] = "إلغاء",
+            [nameof(ConfirmDialog.ConfirmColor)] = color
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: true };
+    }
+}

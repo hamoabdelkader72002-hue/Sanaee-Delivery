@@ -1,0 +1,344 @@
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل العميل</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@Customer.Name" Subtitle="@($"عميل رقم #{Customer.UserId}")" Initials="@Initials">
+            <Chips>
+                @if (Customer.IsDeleted)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error">محذوف</MudChip>
+                }
+                else if (!Customer.IsActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوف</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشط</MudChip>
+                }
+            </Chips>
+        </DialogHeader>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+        }
+
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">البريد الإلكتروني</MudText>
+                <MudText Typo="Typo.body1">@Customer.Email</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">التقييم</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (Customer.TotalReviewCount is > 0)
+                    {
+                        <text>@((Customer.AverageRating ?? 0).ToString("0.0")) ★ (@Customer.TotalReviewCount تقييم)</text>
+                    }
+                    else
+                    {
+                        <text>—</text>
+                    }
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">تاريخ التسجيل</MudText>
+                <MudText Typo="Typo.body1">@Customer.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">آخر تحديث</MudText>
+                <MudText Typo="Typo.body1">@(Customer.UpdatedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">حالة الحساب</MudText>
+                <MudText Typo="Typo.body1">
+                    @if (Customer.IsDeleted)
+                    {
+                        <text>محذوف</text>
+                    }
+                    else if (!Customer.IsActive)
+                    {
+                        <text>موقوف (لا يستطيع تسجيل الدخول)</text>
+                    }
+                    else
+                    {
+                        <text>نشط</text>
+                    }
+                </MudText>
+            </MudItem>
+            @if (Customer.IsDeleted)
+            {
+                <MudItem xs="12">
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true">
+                        تم حذف هذا الحساب في @(Customer.DeletedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—").
+                    </MudAlert>
+                </MudItem>
+            }
+        </MudGrid>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">المحفظة</MudText>
+        @if (_loading)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">جارٍ التحقق من المحفظة...</MudText>
+        }
+        else if (_wallet is null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد محفظة لهذا العميل.</MudText>
+        }
+        else
+        {
+            <div class="wallet-summary">
+                <div class="d-flex align-center gap-3">
+                    <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" Size="Size.Large" />
+                    <div>
+                        <MudText Typo="Typo.subtitle1" Class="wallet-balance">@StatusFormat.MoneyExact(_wallet.Balance)</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            محفظة <span dir="ltr">#@_wallet.WalletId</span> ·
+                            @(_wallet.TransactionCount == 0 ? "لا حركات" : $"{_wallet.TransactionCount} حركة")
+                        </MudText>
+                    </div>
+                </div>
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    @if (_wallet.IsActive)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشطة</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوفة</MudChip>
+                    }
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.OpenInNew" OnClick="OpenWalletAsync">
+                        تفاصيل المحفظة
+                    </MudButton>
+                </div>
+            </div>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">أرقام الهاتف (@_phones.Count)</MudText>
+        @if (_phones.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد أرقام هاتف مسجّلة.</MudText>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var p in _phones)
+                {
+                    <MudChip T="string" Icon="@Icons.Material.Filled.Phone" Variant="Variant.Outlined" Color="Color.Default">
+                        @(string.IsNullOrWhiteSpace(p.PhoneNumber) ? "—" : p.PhoneNumber)
+                    </MudChip>
+                }
+            </div>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">العناوين (@_addresses.Count)</MudText>
+        @if (_addresses.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد عناوين مسجّلة.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>العنوان</th>
+                        <th>المدينة</th>
+                        <th>المنطقة</th>
+                        <th>الشارع</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in _addresses)
+                    {
+                        <tr>
+                            <td>@a.Title</td>
+                            <td>@a.City</td>
+                            <td>@a.Region</td>
+                            <td>@a.Street</td>
+                            <td>
+                                @if (a.IsDefault)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary">افتراضي</MudChip>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">طلبات العميل (@_orders.Count)</MudText>
+        @if (_orders.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد طلبات لهذا العميل.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الفئة</th>
+                        <th>الحالة</th>
+                        <th>التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in _orders)
+                    {
+                        <tr>
+                            <td>@o.OrderId</td>
+                            <td>@o.Name</td>
+                            <td><OrderStatusChip Status="o.Status" /></td>
+                            <td>@o.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd")</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(_changed)))">إغلاق</MudButton>
+        @if (!Customer.IsDeleted)
+        {
+            @if (Customer.IsActive)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.PauseCircleOutline"
+                           OnClick="@(() => ChangeActivationAsync(false))" Disabled="_busy">إيقاف الحساب</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.PlayCircleOutline"
+                           OnClick="@(() => ChangeActivationAsync(true))" Disabled="_busy">إعادة التنشيط</MudButton>
+            }
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public UserDto Customer { get; set; } = default!;
+
+    private List<UserPhoneDto> _phones = new();
+    private List<AddressDto> _addresses = new();
+    private List<OrderDto> _orders = new();
+    private WalletDto? _wallet;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _changed;
+
+    private string Initials
+    {
+        get
+        {
+            var a = string.IsNullOrWhiteSpace(Customer.FirstName) ? "?" : Customer.FirstName[..1];
+            var b = string.IsNullOrWhiteSpace(Customer.LastName) ? "" : Customer.LastName[..1];
+            return (a + b).ToUpperInvariant();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var phones = Api.GetUserPhonesAsync(Customer.UserId);
+        var addresses = Api.GetUserAddressesAsync(Customer.UserId);
+        var orders = Api.GetOrdersForUserAsync(Customer.UserId);
+        var wallets = Api.GetWalletsAsync();
+        await Task.WhenAll(phones, addresses, orders, wallets);
+
+        _phones = phones.Result;
+        _addresses = addresses.Result;
+        _orders = orders.Result;
+        _wallet = wallets.Result.FirstOrDefault(w => w.UserId == Customer.UserId);
+        _loading = false;
+    }
+
+    private async Task OpenWalletAsync()
+    {
+        if (_wallet is null) return;
+
+        var parameters = new DialogParameters
+        {
+            { nameof(WalletDetailsDialog.Wallet), _wallet }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<WalletDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            // أي إيداع/سحب/تجميد داخل نافذة المحفظة يجب أن ينعكس هنا وفي قائمة العملاء.
+            var wallets = await Api.GetWalletsAsync();
+            _wallet = wallets.FirstOrDefault(w => w.UserId == Customer.UserId);
+            _changed = true;
+        }
+    }
+
+    private async Task ChangeActivationAsync(bool activate)
+    {
+        var actionText = activate ? "إعادة التنشيط" : "إيقاف الحساب";
+        var question = activate
+            ? $"هل تريد إعادة تنشيط حساب «{Customer.Name}»؟"
+            : $"هل تريد إيقاف حساب «{Customer.Name}»؟";
+        var confirmed = await ConfirmAsync(
+            "تأكيد الإجراء",
+            question,
+            actionText,
+            activate ? Color.Success : Color.Warning);
+        if (!confirmed) return;
+
+        _busy = true;
+        var ok = activate
+            ? await Api.ActivateUserAsync(Customer.UserId)
+            : await Api.DeactivateUserAsync(Customer.UserId);
+
+        if (ok)
+        {
+            Customer.IsActive = activate;
+            Snackbar.Add(activate ? "تمت إعادة تنشيط الحساب بنجاح." : "تم إيقاف الحساب بنجاح.", Severity.Success);
+            _changed = true;
+        }
+        else
+        {
+            Snackbar.Add((activate ? "تعذّرت إعادة تنشيط الحساب: " : "تعذّر إيقاف الحساب: ") + Api.LastError, Severity.Error);
+        }
+        _busy = false;
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirmText, Color color)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(ConfirmDialog.Title)] = title,
+            [nameof(ConfirmDialog.Message)] = message,
+            [nameof(ConfirmDialog.ConfirmText)] = confirmText,
+            [nameof(ConfirmDialog.CancelText)] = "إلغاء",
+            [nameof(ConfirmDialog.ConfirmColor)] = color
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: true };
+    }
+}

@@ -1,0 +1,23 @@
+<MudPaper Elevation="0" Class="pa-4 h-100 stat-card">
+    <div class="d-flex align-start justify-space-between">
+        <div>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary text-uppercase">@Title</MudText>
+            <MudText Typo="Typo.h5" Class="mt-1" Style="font-weight:700;">@Value</MudText>
+            @if (!string.IsNullOrWhiteSpace(Caption))
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Caption</MudText>
+            }
+        </div>
+        <MudAvatar Color="@Color" Variant="Variant.Filled" Size="Size.Large" Style="border-radius:14px;">
+            <MudIcon Icon="@Icon" />
+        </MudAvatar>
+    </div>
+</MudPaper>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public string Icon { get; set; } = Icons.Material.Filled.Insights;
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+}

@@ -1,0 +1,305 @@
+﻿@page "/payments"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>المدفوعات • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="المدفوعات" Subtitle="التحصيل ومراجعة عمليات الدفع">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.ReportProblem"
+                   Href="/payment-complaints">شكاوى الدفع</MudButton>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بالاسم أو المرجع أو رقم العملية..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="300" OnDebounceIntervalElapsed="ApplyFilter"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+
+        <MudSelect T="string" Value="_statusFilter" ValueChanged="OnStatusChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الحالة" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("pending")">معلّقة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("success")">ناجحة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("failed")">فاشلة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("refunded")">مستردة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("disputed")">نزاعات</MudSelectItem>
+        </MudSelect>
+
+        <MudSelect T="string" Value="_typeFilter" ValueChanged="OnTypeChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="النوع" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("order")">دفع طلب</MudSelectItem>
+            <MudSelectItem T="string" Value="@("topup")">شحن محفظة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("subscription")">رسوم اشتراك</MudSelectItem>
+        </MudSelect>
+
+        <MudSelect T="string" Value="_methodFilter" ValueChanged="OnMethodChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="وسيلة الدفع" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("cash")">نقدًا</MudSelectItem>
+            <MudSelectItem T="string" Value="@("card")">بطاقة بنكية</MudSelectItem>
+            <MudSelectItem T="string" Value="@("wallet")">المحفظة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("fawry")">فوري</MudSelectItem>
+            <MudSelectItem T="string" Value="@("vodafone")">فودافون كاش</MudSelectItem>
+        </MudSelect>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="RefreshAsync" Disabled="_loading">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        تعذّر تحميل المدفوعات من الواجهة الخلفية (API). تأكد من تشغيل الخادم.
+        @if (!string.IsNullOrWhiteSpace(Api.LastError))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1 mud-text-secondary">@Api.LastError</MudText>
+        }
+    </MudAlert>
+}
+
+<div class="stat-row mb-4">
+    <StatCard Title="إجمالي المحصّل" Value="@StatusFormat.MoneyExact(Collected)" Icon="@Icons.Material.Filled.Savings" Color="Color.Primary" Caption="من العمليات الناجحة فقط" />
+    <StatCard Title="عمولة المنصة (10%)" Value="@StatusFormat.MoneyExact(Commission)" Icon="@Icons.Material.Filled.AccountBalance" Color="Color.Info" Caption="من دفعات الطلبات الناجحة" />
+    <StatCard Title="عدد العمليات" Value="@_all.Count.ToString("N0")" Icon="@Icons.Material.Filled.Receipt" Color="Color.Info" Caption="@($"{FailedCount:N0} فاشلة")" />
+    <StatCard Title="بانتظار التحصيل" Value="@PendingCount.ToString("N0")" Icon="@Icons.Material.Filled.HourglassEmpty" Color="Color.Warning" Caption="@StatusFormat.MoneyExact(PendingAmount)" />
+    <StatCard Title="نزاعات مفتوحة" Value="@DisputedCount.ToString("N0")" Icon="@Icons.Material.Filled.Gavel" Color="Color.Error" Caption="@StatusFormat.MoneyExact(DisputedAmount)" />
+    <StatCard Title="مستردة" Value="@RefundedCount.ToString("N0")" Icon="@Icons.Material.Filled.Undo" Color="Color.Default" Caption="@StatusFormat.MoneyExact(RefundedAmount)" />
+</div>
+
+<MudPaper Elevation="0" Class="stat-card">
+    <MudTable Items="_filtered" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Md" Loading="_loading" Class="orders-table">
+        <HeaderContent>
+            <MudTh>العميل</MudTh>
+            <MudTh>المبلغ</MudTh>
+            <MudTh>النوع</MudTh>
+            <MudTh>الوسيلة</MudTh>
+            <MudTh>المرجع</MudTh>
+            <MudTh>الحالة</MudTh>
+            <MudTh>التاريخ</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="p">
+            <MudTd DataLabel="العميل">
+                <div class="d-flex align-center gap-2">
+                    <MudAvatar Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">@Initials(p)</MudAvatar>
+                    <div class="d-flex flex-column">
+                        <span style="font-weight:600;">@OwnerName(p)</span>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            <span class="numeric-value">#@p.PaymentId</span>
+                            @if (p.OrderId is not null)
+                            {
+                                <span> · طلب <span class="numeric-value">#@p.OrderId</span></span>
+                            }
+                        </MudText>
+                    </div>
+                </div>
+            </MudTd>
+            <MudTd DataLabel="المبلغ">
+                <span class="wallet-balance">@StatusFormat.MoneyExact(p.Amount)</span>
+            </MudTd>
+            <MudTd DataLabel="النوع">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">
+                    @StatusFormat.PaymentTypeLabel(p.Type)
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="الوسيلة">
+                <div class="d-flex align-center gap-1">
+                    <MudIcon Icon="@StatusFormat.MethodIcon(p.Method)" Size="Size.Small" Color="Color.Default" />
+                    <span>@StatusFormat.MethodLabel(p.Method)</span>
+                </div>
+            </MudTd>
+            <MudTd DataLabel="المرجع">
+                @if (string.IsNullOrWhiteSpace(p.TransactionReference))
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else
+                {
+                    <span class="ref-badge" title="@p.TransactionReference">@p.TransactionReference</span>
+                }
+            </MudTd>
+            <MudTd DataLabel="الحالة">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@StatusFormat.PaymentStatusIcon(p.Status)"
+                         Color="@StatusFormat.PaymentColor(p.Status)">
+                    @StatusFormat.PaymentLabel(p.Status)
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="التاريخ">
+                @DisplayDate(p)
+            </MudTd>
+            <MudTd>
+                <MudTooltip Text="تفاصيل العملية">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                                   OnClick="@(() => OpenDetailsAsync(p))" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary">لا توجد عمليات دفع مطابقة.</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="عدد الصفوف"
+                           InfoFormat="{first_item}-{last_item} من {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<PaymentDto> _all = new();
+    private List<PaymentDto> _filtered = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _search;
+    private string _statusFilter = "all";
+    private string _typeFilter = "all";
+    private string _methodFilter = "all";
+
+    private decimal Collected => _all.Where(p => p.Status == PaymentStatus.Success).Sum(p => p.Amount);
+    private int SuccessCount => _all.Count(p => p.Status == PaymentStatus.Success);
+    private int PendingCount => _all.Count(p => p.Status == PaymentStatus.Pending);
+    private decimal PendingAmount => _all.Where(p => p.Status == PaymentStatus.Pending).Sum(p => p.Amount);
+    private int FailedCount => _all.Count(p => p.Status == PaymentStatus.Failed);
+    private int DisputedCount => _all.Count(p => p.Status == PaymentStatus.Disputed);
+    private decimal DisputedAmount => _all.Where(p => p.Status == PaymentStatus.Disputed).Sum(p => p.Amount);
+    private int RefundedCount => _all.Count(p => p.Status == PaymentStatus.Refunded);
+    private decimal RefundedAmount => _all.Where(p => p.Status == PaymentStatus.Refunded).Sum(p => p.Amount);
+    private decimal Commission => _all
+        .Where(p => p.Status == PaymentStatus.Success && p.Type == PaymentType.OrderPayment)
+        .Sum(p => p.Commission);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+
+        var data = await Api.GetPaymentsAsync();
+        _loadFailed = data.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError);
+
+        _all = data
+            .OrderByDescending(SortDate)
+            .ThenByDescending(p => p.PaymentId)
+            .ToList();
+
+        ApplyFilterCore();
+        _loading = false;
+    }
+
+    private async Task RefreshAsync()
+    {
+        await LoadAsync();
+        Snackbar.Add("تم تحديث قائمة المدفوعات.", Severity.Info);
+    }
+
+    private void ApplyFilter() => ApplyFilterCore();
+
+    private void ApplyFilterCore()
+    {
+        IEnumerable<PaymentDto> query = _all;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var q = _search.Trim();
+            query = query.Where(p =>
+                OwnerName(p).Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                (p.TransactionReference?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                p.PaymentId.ToString().Contains(q) ||
+                (p.OrderId?.ToString().Contains(q) ?? false));
+        }
+
+        query = _statusFilter switch
+        {
+            "pending" => query.Where(p => p.Status == PaymentStatus.Pending),
+            "success" => query.Where(p => p.Status == PaymentStatus.Success),
+            "failed" => query.Where(p => p.Status == PaymentStatus.Failed),
+            "refunded" => query.Where(p => p.Status == PaymentStatus.Refunded),
+            "disputed" => query.Where(p => p.Status == PaymentStatus.Disputed),
+            _ => query
+        };
+
+        query = _typeFilter switch
+        {
+            "order" => query.Where(p => p.Type == PaymentType.OrderPayment),
+            "topup" => query.Where(p => p.Type == PaymentType.WalletTopUp),
+            "subscription" => query.Where(p => p.Type == PaymentType.SubscriptionFee),
+            _ => query
+        };
+
+        query = _methodFilter switch
+        {
+            "cash" => query.Where(p => p.Method == PaymentMethod.Cash),
+            "card" => query.Where(p => p.Method == PaymentMethod.CreditCard),
+            "wallet" => query.Where(p => p.Method == PaymentMethod.Wallet),
+            "fawry" => query.Where(p => p.Method == PaymentMethod.Fawry),
+            "vodafone" => query.Where(p => p.Method == PaymentMethod.VodafoneCash),
+            _ => query
+        };
+
+        _filtered = query.ToList();
+    }
+
+    private void OnStatusChanged(string value)
+    {
+        _statusFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private void OnTypeChanged(string value)
+    {
+        _typeFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private void OnMethodChanged(string value)
+    {
+        _methodFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private static DateTime SortDate(PaymentDto p)
+        => p.PaidAt ?? (p.CreatedAt.Year > 2000 ? p.CreatedAt : DateTime.MinValue);
+
+    private static string DisplayDate(PaymentDto p)
+    {
+        var date = p.PaidAt ?? (p.CreatedAt.Year > 2000 ? p.CreatedAt : null);
+        return date is null ? "—" : date.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+    }
+
+    private static string OwnerName(PaymentDto p)
+        => string.IsNullOrWhiteSpace(p.User) ? "مستخدم غير معروف" : p.User;
+
+    private static string Initials(PaymentDto p)
+    {
+        var first = p.FirstName.Trim();
+        var last = p.LastName.Trim();
+
+        if (first.Length > 0 && last.Length > 0)
+            return $"{char.ToUpperInvariant(first[0])}{char.ToUpperInvariant(last[0])}";
+
+        if (first.Length > 0) return char.ToUpperInvariant(first[0]).ToString();
+
+        return p.UserId.ToString();
+    }
+
+    private async Task OpenDetailsAsync(PaymentDto payment)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(PaymentDetailsDialog.Payment), payment }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<PaymentDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+            await LoadAsync();
+    }
+}
+

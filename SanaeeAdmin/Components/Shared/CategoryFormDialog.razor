@@ -1,0 +1,218 @@
+@inject AdminApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.AddCircle)" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@(IsEdit ? "تعديل الفئة" : "إضافة فئة جديدة")</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        @if (IsEdit && Category is not null)
+        {
+            <DialogHeader Name="@Category.Name" Subtitle="@($"فئة رقم #{Category.CategoryId}")" Initials="@Initial" />
+            <MudDivider Class="my-4" />
+        }
+
+        <MudTextField @bind-Value="_name" @bind-Value:after="ClearError"
+                      Label="اسم الفئة" Required="true" MaxLength="100" Counter="100"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-4" />
+
+        <MudTextField @bind-Value="_description" @bind-Value:after="ClearError"
+                      Label="الوصف (اختياري)" Lines="3" MaxLength="500" Counter="500"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-4" />
+
+        <MudTextField @bind-Value="_iconUrl" @bind-Value:after="OnIconChanged"
+                      Label="رابط الأيقونة (اختياري)" Placeholder="https://example.com/icons/category.png"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+
+        @if (!string.IsNullOrWhiteSpace(_iconUrl))
+        {
+            <div class="d-flex align-center gap-3 mb-2">
+                @if (IconIsWeb)
+                {
+                    <MudAvatar Size="Size.Large" Variant="Variant.Filled" Style="overflow:hidden;">
+                        @if (_iconImageFailed)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.BrokenImage" />
+                        }
+                        else
+                        {
+                            <img src="@_iconUrl.Trim()" alt="معاينة الأيقونة"
+                                 style="width:100%;height:100%;object-fit:cover;" @onerror="OnPreviewError" />
+                        }
+                    </MudAvatar>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        @(_iconImageFailed ? "تعذّر تحميل الصورة من هذا الرابط." : "معاينة الأيقونة")
+                    </MudText>
+                }
+                else if (IconIsLocal)
+                {
+                    <MudAvatar Size="Size.Large" Variant="Variant.Outlined"
+                               Color="@(IconFileExists ? Color.Success : Color.Error)">
+                        <MudIcon Icon="@(IconFileExists ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.ErrorOutline)" />
+                    </MudAvatar>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        @(IconFileExists
+                            ? "مسار محلي صالح: ستظهر الأيقونة للفئة بعد الحفظ."
+                            : "لا يوجد ملف صورة بهذا المسار (أو أن الامتداد غير مدعوم).")
+                    </MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        أدخل رابطًا يبدأ بـ https:// أو مسار ملف كامل مثل E:\icons\category.png
+                    </MudText>
+                }
+            </div>
+        }
+
+        @* القيمة 0 تعني «بلا فئة أم» لأن MudSelect يتجاهل القيمة null *@
+        <MudSelect T="int" @bind-Value="_parentSelection" Label="الفئة الأم"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+            <MudSelectItem T="int" Value="0">بلا (فئة رئيسية)</MudSelectItem>
+            @foreach (var option in ParentOptions)
+            {
+                <MudSelectItem T="int" Value="@option.CategoryId">@option.Name</MudSelectItem>
+            }
+        </MudSelect>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-4">@_error</MudAlert>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Disabled="_busy">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_busy">
+            @(IsEdit ? "حفظ التغييرات" : "إضافة الفئة")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>الفئة المطلوب تعديلها، أو null عند الإضافة.</summary>
+    [Parameter] public CategoryDto? Category { get; set; }
+
+    /// <summary>كل الفئات (لبناء قائمة «الفئة الأم» مع استثناء الفئة نفسها وأبنائها).</summary>
+    [Parameter] public List<CategoryDto> AllCategories { get; set; } = new();
+
+    private string _name = string.Empty;
+    private string? _description;
+    private string? _iconUrl;
+    private int _parentSelection;
+    private string? _error;
+    private bool _busy;
+    private bool _iconImageFailed;
+
+    private bool IsEdit => Category is not null;
+
+    private string Initial
+    {
+        get
+        {
+            var name = Category?.Name;
+            return string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+        }
+    }
+
+    /// <summary>الفئات المتاحة كفئة أم: كل الفئات عدا الفئة نفسها وأبنائها (منعًا للدوران).</summary>
+    private List<CategoryDto> ParentOptions
+    {
+        get
+        {
+            if (Category is null) return AllCategories.Where(c => !c.IsDeleted).OrderBy(c => c.Name).ToList();
+
+            var excluded = new HashSet<int> { Category.CategoryId };
+            var queue = new Queue<int>(excluded);
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var child in AllCategories.Where(c => c.ParentCategoryId == current))
+                {
+                    if (excluded.Add(child.CategoryId))
+                        queue.Enqueue(child.CategoryId);
+                }
+            }
+
+            return AllCategories
+                .Where(c => !c.IsDeleted && !excluded.Contains(c.CategoryId))
+                .OrderBy(c => c.Name)
+                .ToList();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (Category is null) return;
+
+        _name = Category.Name;
+        _description = Category.Description;
+        _iconUrl = Category.IconUrl;
+        _parentSelection = Category.ParentCategoryId ?? 0;
+    }
+
+    private void ClearError()
+    {
+        if (!string.IsNullOrWhiteSpace(_error)) _error = null;
+    }
+
+    private bool IconIsWeb => CategoryIconResolver.IsWebUrl(_iconUrl);
+
+    private bool IconIsLocal => !IconIsWeb && CategoryIconResolver.IsLocalPath(_iconUrl);
+
+    private bool IconFileExists => IconIsLocal && CategoryIconResolver.LocalFileIsUsable(_iconUrl!.Trim());
+
+    private void OnIconChanged()
+    {
+        _iconImageFailed = false;
+        ClearError();
+    }
+
+    private void OnPreviewError() => _iconImageFailed = true;
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            _error = "اسم الفئة مطلوب.";
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+
+        var name = _name.Trim();
+        var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
+        var iconUrl = string.IsNullOrWhiteSpace(_iconUrl) ? null : _iconUrl.Trim();
+        int? parentId = _parentSelection == 0 ? null : _parentSelection;
+
+        if (IsEdit)
+        {
+            var result = await Api.UpdateCategoryAsync(Category!.CategoryId, name, description, iconUrl, parentId);
+            if (!result.Ok)
+            {
+                _error = "تعذّر حفظ التغييرات: " + result.Error;
+                _busy = false;
+                return;
+            }
+        }
+        else
+        {
+            var result = await Api.CreateCategoryAsync(name, description, iconUrl, parentId);
+            if (!result.Ok)
+            {
+                _error = "تعذّرت إضافة الفئة: " + result.Error;
+                _busy = false;
+                return;
+            }
+        }
+
+        _busy = false;
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

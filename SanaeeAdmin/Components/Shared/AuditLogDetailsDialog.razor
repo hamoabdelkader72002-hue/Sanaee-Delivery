@@ -1,0 +1,176 @@
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.History" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل سجل التدقيق</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@($"سجل #{Log.LogId}")"
+                      Subtitle="@($"{AuditFormat.EntityLabel(Log.EntityName)} #{Log.EntityId}")"
+                      Initials="@Log.LogId.ToString()">
+            <Chips>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@AuditFormat.ActionIcon(Log.Action)"
+                         Color="@AuditFormat.ActionColor(Log.Action)">
+                    @AuditFormat.ActionLabel(Log.Action)
+                </MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@AuditFormat.EntityIcon(Log.EntityName)"
+                         Color="@AuditFormat.EntityColor(Log.EntityName)">
+                    @AuditFormat.EntityLabel(Log.EntityName)
+                </MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@AuditFormat.ActorTypeIcon(Log.IsSelfAction, Log.PerformedByType)"
+                         Color="@AuditFormat.ActorTypeColor(Log.IsSelfAction, Log.PerformedByType)">
+                    @AuditFormat.ActorTypeLabel(Log.IsSelfAction, Log.PerformedByType)
+                </MudChip>
+            </Chips>
+        </DialogHeader>
+
+        <div class="audit-facts">
+            <div class="audit-column">
+                <div class="audit-fact">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">الإجراء</MudText>
+                    <div class="audit-fact-value">
+                        <MudIcon Icon="@AuditFormat.ActionIcon(Log.Action)"
+                                 Color="@AuditFormat.ActionColor(Log.Action)" Size="Size.Small" />
+                        <MudText Typo="Typo.body1">@AuditFormat.ActionLabel(Log.Action)</MudText>
+                    </div>
+                </div>
+
+                <div class="audit-fact">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">نوع الإجراء</MudText>
+                    <div class="audit-fact-value">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Icon="@AuditFormat.ActorTypeIcon(Log.IsSelfAction, Log.PerformedByType)"
+                                 Color="@AuditFormat.ActorTypeColor(Log.IsSelfAction, Log.PerformedByType)">
+                            @AuditFormat.ActorTypeLabel(Log.IsSelfAction, Log.PerformedByType)
+                        </MudChip>
+                    </div>
+                </div>
+
+                <div class="audit-fact">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">التاريخ والوقت</MudText>
+                    <MudText Typo="Typo.body1">@Log.CreatedDate.ToLocalTime().ToString("yyyy/MM/dd HH:mm:ss")</MudText>
+
+                    <div class="audit-ua-block">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">المتصفح / الجهاز</MudText>
+                        <MudText Typo="Typo.body2" Class="audit-user-agent">
+                            @(string.IsNullOrWhiteSpace(Log.UserAgent) ? "—" : Log.UserAgent)
+                        </MudText>
+                    </div>
+                </div>
+            </div>
+
+            <div class="audit-column">
+                <div class="audit-fact">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">الكيان</MudText>
+                    <div class="audit-fact-value">
+                        <MudIcon Icon="@AuditFormat.EntityIcon(Log.EntityName)"
+                                 Color="@AuditFormat.EntityColor(Log.EntityName)" Size="Size.Small" />
+                        <MudText Typo="Typo.body1">
+                            @AuditFormat.EntityLabel(Log.EntityName)
+                            <span class="numeric-value">#@Log.EntityId</span>
+                        </MudText>
+                    </div>
+                </div>
+
+                <div class="audit-fact">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">المنفّذ</MudText>
+                    <div class="audit-fact-value">
+                        <MudAvatar Size="Size.Small" Variant="Variant.Filled"
+                                   Color="@AuditFormat.UserRoleColor(Log.PerformedByType)">
+                            @AuditFormat.Initials(Log.PerformedByFirstName, Log.PerformedByLastName, Log.PerformedById)
+                        </MudAvatar>
+                        <div class="d-flex flex-column" style="min-width:0;">
+                            <span style="font-weight:600;">@Log.PerformedByName</span>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                @(string.IsNullOrWhiteSpace(Log.PerformedByEmail) ? "—" : Log.PerformedByEmail)
+                            </MudText>
+                        </div>
+                    </div>
+                    <div class="audit-fact-value">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Color="@AuditFormat.UserRoleColor(Log.PerformedByType)">
+                            @AuditFormat.UserRoleLabel(Log.PerformedByType)
+                        </MudChip>
+                        @if (Log.PerformedByIsDeleted)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error">محذوف</MudChip>
+                        }
+                        else if (!Log.PerformedByIsActive)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">غير نشط</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشط</MudChip>
+                        }
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            <span class="numeric-value">#@Log.PerformedById</span>
+                        </MudText>
+                    </div>
+                </div>
+
+                <div class="audit-fact">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">عنوان IP</MudText>
+                    @if (string.IsNullOrWhiteSpace(Log.IpAddress))
+                    {
+                        <MudText Typo="Typo.body1">—</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            لم يُسجّل عنوان IP لهذا الإجراء.
+                        </MudText>
+                    }
+                    else
+                    {
+                        <div class="audit-fact-value">
+                            <MudText Typo="Typo.body1">
+                                <span class="numeric-value">@Log.IpAddress</span>
+                            </MudText>
+                            @if (AuditFormat.IsLoopbackIp(Log.IpAddress))
+                            {
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">
+                                    اتصال محلي
+                                </MudChip>
+                            }
+                        </div>
+                        @if (AuditFormat.IsLoopbackIp(Log.IpAddress))
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                @AuditFormat.IpAddressHint(Log.IpAddress)
+                            </MudText>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">السبب / الملاحظات</MudText>
+        @if (string.IsNullOrWhiteSpace(Log.Reason))
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا يوجد سبب مسجّل لهذا الإجراء.</MudText>
+        }
+        else
+        {
+            <MudPaper Elevation="0" Class="audit-reason">
+                <MudText Typo="Typo.body1" Style="white-space:pre-wrap;">@Log.Reason</MudText>
+            </MudPaper>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Close">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public AuditLogDto Log { get; set; } = default!;
+
+    private void Close() => MudDialog.Close();
+}

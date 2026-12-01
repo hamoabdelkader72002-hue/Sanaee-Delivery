@@ -1,0 +1,112 @@
+@inject IDialogService DialogService
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@(Deposit ? Icons.Material.Filled.AddCircleOutline : Icons.Material.Filled.RemoveCircleOutline)"
+                     Color="@(Deposit ? Color.Success : Color.Warning)" />
+            <MudText Typo="Typo.h6">@(Deposit ? "إيداع في المحفظة" : "خصم من المحفظة")</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@OwnerName" Subtitle="@($"محفظة #{Wallet.WalletId}")" Initials="@Initials" />
+
+        <div class="d-flex align-center justify-space-between mb-3">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">الرصيد الحالي</MudText>
+            <MudText Typo="Typo.subtitle1" Style="font-weight:700;">@StatusFormat.MoneyExact(Wallet.Balance)</MudText>
+        </div>
+
+        @if (Deposit)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                يُضاف المبلغ إلى رصيد المستخدم فورًا، وتُسجَّل حركة إدارية في المحفظة.
+            </MudAlert>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                يُخصم المبلغ من رصيد المستخدم فورًا، ولا يمكن أن يتجاوز الرصيد الحالي.
+            </MudAlert>
+        }
+
+        <MudNumericField T="decimal" @bind-Value="_amount" Label="المبلغ"
+                         Variant="Variant.Outlined" Margin="Margin.Dense"
+                         Min="0" Format="N2" Culture="@System.Globalization.CultureInfo.InvariantCulture"
+                         Adornment="Adornment.End" AdornmentText="ج.م"
+                         Immediate="true" />
+
+        <div class="d-flex align-center gap-2 flex-wrap mt-2 mb-3">
+            @foreach (var preset in Presets)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default"
+                         OnClick="@(() => _amount = preset)">@preset.ToString("N0")</MudChip>
+            }
+        </div>
+
+        <MudTextField @bind-Value="_note" Label="ملاحظة (اختياري)" Placeholder="سبب الإجراء..."
+                      Variant="Variant.Outlined" Margin="Margin.Dense"
+                      MaxLength="200" Counter="200" Lines="2" Immediate="true" />
+
+        @if (!string.IsNullOrWhiteSpace(Error))
+        {
+            <MudText Typo="Typo.caption" Color="Color.Error" Class="mt-2">@Error</MudText>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="@(Deposit ? Color.Success : Color.Warning)"
+                   StartIcon="@(Deposit ? Icons.Material.Filled.Add : Icons.Material.Filled.Remove)"
+                   OnClick="Confirm" Disabled="@(Error is not null)">
+            @(Deposit ? "تأكيد الإيداع" : "تأكيد الخصم")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public WalletDto Wallet { get; set; } = default!;
+    [Parameter] public bool Deposit { get; set; } = true;
+
+    private static readonly decimal[] Presets = { 100, 250, 500, 1000 };
+    private decimal _amount;
+    private string? _note;
+
+    private string OwnerName => string.IsNullOrWhiteSpace(Wallet.OwnerName) ? "مستخدم غير معروف" : Wallet.OwnerName;
+
+    private string Initials
+    {
+        get
+        {
+            var first = Wallet.FirstName.Trim();
+            var last = Wallet.LastName.Trim();
+
+            if (first.Length > 0 && last.Length > 0)
+                return $"{char.ToUpperInvariant(first[0])}{char.ToUpperInvariant(last[0])}";
+
+            if (first.Length > 0) return char.ToUpperInvariant(first[0]).ToString();
+
+            return Wallet.WalletId.ToString();
+        }
+    }
+
+    private string? Error
+    {
+        get
+        {
+            if (_amount <= 0) return "أدخل مبلغًا أكبر من صفر.";
+            if (!Deposit && _amount > Wallet.Balance) return $"المبلغ أكبر من الرصيد المتاح ({StatusFormat.MoneyExact(Wallet.Balance)}).";
+            return null;
+        }
+    }
+
+    private void Confirm()
+    {
+        if (Error is not null) return;
+
+        var note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
+        MudDialog.Close(DialogResult.Ok(new WalletAdjustmentInput(_amount, note)));
+    }
+}

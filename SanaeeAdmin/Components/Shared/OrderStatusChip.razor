@@ -1,0 +1,9 @@
+<MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+         Color="@StatusFormat.OrderColor(Status)"
+         Icon="@StatusFormat.OrderIcon(Status)">
+    @StatusFormat.OrderLabel(Status)
+</MudChip>
+
+@code {
+    [Parameter] public OrderStatus Status { get; set; }
+}

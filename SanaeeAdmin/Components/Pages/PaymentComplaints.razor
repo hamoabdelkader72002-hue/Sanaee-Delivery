@@ -1,0 +1,160 @@
+﻿@page "/payment-complaints"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>شكاوى الدفع • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="شكاوى الدفع النقدي" Subtitle="شكاوى إدارية بعد تأكيد التحصيل — بدون أي أثر مالي">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بسبب الشكوى أو اسم العميل..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="300" OnDebounceIntervalElapsed="SearchAsync"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+        <MudSelect T="PaymentComplaintStatus?" Value="_status" ValueChanged="OnStatusChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Clearable="true"
+                   Label="الحالة" Class="status-filter">
+            <MudSelectItem T="PaymentComplaintStatus?" Value="@((PaymentComplaintStatus?)PaymentComplaintStatus.Open)">مفتوحة</MudSelectItem>
+            <MudSelectItem T="PaymentComplaintStatus?" Value="@((PaymentComplaintStatus?)PaymentComplaintStatus.Resolved)">مغلقة</MudSelectItem>
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-3" />
+}
+
+<MudPaper Elevation="1">
+    <MudTable Items="_items" Hover="true" Dense="true" Elevation="0" Loading="_loading">
+        <HeaderContent>
+            <MudTh>#</MudTh>
+            <MudTh>الدفعة / الطلب</MudTh>
+            <MudTh>العميل</MudTh>
+            <MudTh>المبلغ</MudTh>
+            <MudTh>سبب الشكوى</MudTh>
+            <MudTh>الحالة</MudTh>
+            <MudTh>التاريخ</MudTh>
+            <MudTh>الإجراء</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="#">@context.ComplaintId</MudTd>
+            <MudTd DataLabel="الدفعة">
+                <div class="d-flex flex-column">
+                    <span>دفعة #@context.PaymentId</span>
+                    <span class="mud-text-secondary" style="font-size:12px;">@(context.OrderId is null ? "-" : $"طلب #{context.OrderId}")</span>
+                </div>
+            </MudTd>
+            <MudTd DataLabel="العميل">@context.UserName</MudTd>
+            <MudTd DataLabel="المبلغ">@StatusFormat.MoneyExact(context.PaymentAmount)</MudTd>
+            <MudTd DataLabel="السبب" Style="max-width:320px; white-space:normal;">@context.Reason</MudTd>
+            <MudTd DataLabel="الحالة">
+                <MudChip T="string" Size="Size.Small" Color="@StatusColor(context.Status)" Variant="Variant.Outlined">
+                    @StatusLabel(context.Status)
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="التاريخ">@context.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</MudTd>
+            <MudTd DataLabel="الإجراء">
+                @if (context.Status == PaymentComplaintStatus.Open)
+                {
+                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
+                               OnClick="@(() => ResolveAsync(context))">إغلاق</MudButton>
+                }
+                else
+                {
+                    <span class="mud-text-secondary">@context.ResolvedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</span>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-4">لا توجد شكاوى مطابقة.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+<div class="d-flex align-center justify-space-between mt-3">
+    <MudText Typo="Typo.caption" Class="mud-text-secondary">إجمالي: @_total</MudText>
+    <div class="d-flex gap-2">
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(_page <= 1)" OnClick="PrevAsync">السابق</MudButton>
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(_page * _pageSize >= _total)" OnClick="NextAsync">التالي</MudButton>
+    </div>
+</div>
+
+@code {
+    private List<PaymentComplaintDto> _items = new();
+    private bool _loading = true;
+    private string? _search;
+    private PaymentComplaintStatus? _status;
+    private int _page = 1;
+    private const int _pageSize = 20;
+    private int _total;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var result = await Api.GetPaymentComplaintsAsync(_page, _pageSize, _status, _search);
+        _items = result.Items.ToList();
+        _total = result.TotalCount;
+        _loading = false;
+    }
+
+    private async Task SearchAsync()
+    {
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task OnStatusChanged(PaymentComplaintStatus? status)
+    {
+        _status = status;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task PrevAsync()
+    {
+        if (_page <= 1) return;
+        _page--;
+        await LoadAsync();
+    }
+
+    private async Task NextAsync()
+    {
+        if (_page * _pageSize >= _total) return;
+        _page++;
+        await LoadAsync();
+    }
+
+    private async Task ResolveAsync(PaymentComplaintDto complaint)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(ConfirmDialog.Title), "إغلاق الشكوى" },
+            { nameof(ConfirmDialog.Message), $"سيتم إغلاق شكوى الدفعة #{complaint.PaymentId} بدون أي حركة مالية. هل تريد المتابعة؟" },
+            { nameof(ConfirmDialog.ConfirmText), "إغلاق" },
+            { nameof(ConfirmDialog.CancelText), "إلغاء" },
+            { nameof(ConfirmDialog.ConfirmColor), Color.Success }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("", parameters, options);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: true }) return;
+
+        var (ok, error) = await Api.ResolvePaymentComplaintAsync(complaint.ComplaintId, null);
+        if (!ok)
+        {
+            Snackbar.Add(error ?? "تعذر إغلاق الشكوى.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("تم إغلاق الشكوى بدون أثر مالي.", Severity.Success);
+        await LoadAsync();
+    }
+
+    private static string StatusLabel(PaymentComplaintStatus status) => status == PaymentComplaintStatus.Open ? "مفتوحة" : "مغلقة";
+
+    private static Color StatusColor(PaymentComplaintStatus status) => status == PaymentComplaintStatus.Open ? Color.Warning : Color.Success;
+}

@@ -1,0 +1,209 @@
+﻿@page "/wallets"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>المحافظ • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="المحافظ" Subtitle="أرصدة المستخدمين وحركاتها المالية">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بالاسم أو البريد أو رقم المحفظة..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="300" OnDebounceIntervalElapsed="ApplyFilter"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+        <MudSelect T="string" Value="_statusFilter" ValueChanged="OnStatusChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الحالة" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("active")">نشطة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("frozen")">موقوفة</MudSelectItem>
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="RefreshAsync" Disabled="_loading">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        تعذّر تحميل المحافظ من الواجهة الخلفية (API). تأكد من تشغيل الخادم.
+        @if (!string.IsNullOrWhiteSpace(Api.LastError))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1 mud-text-secondary">@Api.LastError</MudText>
+        }
+    </MudAlert>
+}
+
+<div class="stat-row mb-4">
+    <StatCard Title="إجمالي الأرصدة" Value="@StatusFormat.MoneyExact(TotalBalance)" Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" Caption="التزامات المنصة تجاه المستخدمين" />
+    <StatCard Title="عدد المحافظ" Value="@_all.Count.ToString("N0")" Icon="@Icons.Material.Filled.Wallet" Color="Color.Info" />
+    <StatCard Title="محافظ نشطة" Value="@ActiveCount.ToString("N0")" Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" />
+    <StatCard Title="محافظ موقوفة" Value="@FrozenCount.ToString("N0")" Icon="@Icons.Material.Filled.PauseCircle" Color="Color.Warning" Caption="لا يمكن الإيداع/السحب منها" />
+    <StatCard Title="إجمالي الحركات" Value="@TotalTransactions.ToString("N0")" Icon="@Icons.Material.Filled.SwapVert" Color="Color.Secondary" />
+</div>
+
+<MudPaper Elevation="0" Class="stat-card">
+    <MudTable Items="_filtered" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Md" Loading="_loading" Class="orders-table">
+        <HeaderContent>
+            <MudTh>الصاحب</MudTh>
+            <MudTh>المحفظة</MudTh>
+            <MudTh>الرصيد</MudTh>
+            <MudTh>الحركات</MudTh>
+            <MudTh>آخر تحديث</MudTh>
+            <MudTh>الحالة</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="w">
+            <MudTd DataLabel="الصاحب">
+                <div class="d-flex align-center gap-2">
+                    <MudAvatar Size="Size.Small" Color="@(w.IsActive ? Color.Primary : Color.Default)" Variant="Variant.Filled">@Initials(w)</MudAvatar>
+                    <div class="d-flex flex-column">
+                        <span style="font-weight:600;">@(string.IsNullOrWhiteSpace(w.OwnerName) ? "مستخدم غير معروف" : w.OwnerName)</span>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@w.Email</MudText>
+                    </div>
+                </div>
+            </MudTd>
+            <MudTd DataLabel="المحفظة">
+                <span class="id-badge">#@w.WalletId</span>
+            </MudTd>
+            <MudTd DataLabel="الرصيد">
+                <span class="wallet-balance">@StatusFormat.MoneyExact(w.Balance)</span>
+            </MudTd>
+            <MudTd DataLabel="الحركات">
+                @if (w.TransactionCount == 0)
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">@w.TransactionCount</MudChip>
+                }
+            </MudTd>
+            <MudTd DataLabel="آخر تحديث">
+                @(w.UpdatedAt is null ? "—" : w.UpdatedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm"))
+            </MudTd>
+            <MudTd DataLabel="الحالة">
+                @if (w.IsActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشطة</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوفة</MudChip>
+                }
+            </MudTd>
+            <MudTd>
+                <MudTooltip Text="تفاصيل المحفظة والحركات">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                                   OnClick="@(() => OpenDetailsAsync(w))" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary">لا توجد محافظ مطابقة.</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="عدد الصفوف"
+                           InfoFormat="{first_item}-{last_item} من {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<WalletDto> _all = new();
+    private List<WalletDto> _filtered = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _search;
+    private string _statusFilter = "all";
+
+    private decimal TotalBalance => _all.Sum(w => w.Balance);
+    private int ActiveCount => _all.Count(w => w.IsActive);
+    private int FrozenCount => _all.Count(w => !w.IsActive);
+    private int TotalTransactions => _all.Sum(w => w.TransactionCount);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+
+        var data = await Api.GetWalletsAsync();
+        _loadFailed = data.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError);
+
+        _all = data
+            .OrderByDescending(w => w.Balance)
+            .ThenBy(w => w.WalletId)
+            .ToList();
+
+        ApplyFilterCore();
+        _loading = false;
+    }
+
+    private async Task RefreshAsync()
+    {
+        await LoadAsync();
+        Snackbar.Add("تم تحديث قائمة المحافظ.", Severity.Info);
+    }
+
+    private void ApplyFilter() => ApplyFilterCore();
+
+    private void ApplyFilterCore()
+    {
+        IEnumerable<WalletDto> query = _all;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var q = _search.Trim();
+            query = query.Where(w =>
+                w.OwnerName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                w.Email.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                w.WalletId.ToString().Contains(q));
+        }
+
+        query = _statusFilter switch
+        {
+            "active" => query.Where(w => w.IsActive),
+            "frozen" => query.Where(w => !w.IsActive),
+            _ => query
+        };
+
+        _filtered = query.ToList();
+    }
+
+    private void OnStatusChanged(string value)
+    {
+        _statusFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private static string Initials(WalletDto wallet)
+    {
+        var first = wallet.FirstName.Trim();
+        var last = wallet.LastName.Trim();
+
+        if (first.Length > 0 && last.Length > 0)
+            return $"{char.ToUpperInvariant(first[0])}{char.ToUpperInvariant(last[0])}";
+
+        if (first.Length > 0) return char.ToUpperInvariant(first[0]).ToString();
+
+        return wallet.WalletId.ToString();
+    }
+
+    private async Task OpenDetailsAsync(WalletDto wallet)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(WalletDetailsDialog.Wallet), wallet }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<WalletDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+            await LoadAsync();
+    }
+}
+

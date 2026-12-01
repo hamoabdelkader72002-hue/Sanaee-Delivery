@@ -1,0 +1,383 @@
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل الفئة</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <DialogHeader Name="@_category.Name" Subtitle="@($"فئة رقم #{_category.CategoryId}")" Initials="@Initial" ImageSrc="@IconSrc">
+            <Chips>
+                @if (_category.IsActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشطة</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوفة</MudChip>
+                }
+
+                @if (_category.ParentCategoryId is null)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary">فئة رئيسية</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Info">فئة فرعية</MudChip>
+                }
+            </Chips>
+        </DialogHeader>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+        }
+
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">الفئة الأم</MudText>
+                <MudText Typo="Typo.body1">
+                    @(string.IsNullOrWhiteSpace(_category.ParentCategoryName) ? "—" : _category.ParentCategoryName)
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">الفئات الفرعية المباشرة</MudText>
+                <MudText Typo="Typo.body1">@Children.Count</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">المزوّدون المرتبطون بهذه الفئة</MudText>
+                <MudText Typo="Typo.body1">@CategoryProviders.Count</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">رابط الأيقونة</MudText>
+                @if (string.IsNullOrWhiteSpace(_category.IconUrl))
+                {
+                    <MudText Typo="Typo.body1">—</MudText>
+                }
+                else if (CategoryIconResolver.IsWebUrl(_category.IconUrl))
+                {
+                    <MudText Typo="Typo.body1">
+                        <a href="@_category.IconUrl" target="_blank" rel="noopener" dir="ltr">@_category.IconUrl</a>
+                    </MudText>
+                }
+                else
+                {
+                    @* مسار ملف على جهاز الخادم: لا يصلح كرابط في المتصفح *@
+                    <MudText Typo="Typo.body1" Style="word-break:break-all;"><span dir="ltr">@_category.IconUrl</span></MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        @(IconSrc is null ? "الملف غير موجود على الخادم — يُعرض الحرف الأول بدلًا من الأيقونة." : "ملف محلي على الخادم — تُعرض أيقونته أعلاه.")
+                    </MudText>
+                }
+            </MudItem>
+            <MudItem xs="12">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">الوصف</MudText>
+                <MudText Typo="Typo.body1">
+                    @(string.IsNullOrWhiteSpace(_category.Description) ? "—" : _category.Description)
+                </MudText>
+            </MudItem>
+        </MudGrid>
+
+        @if (!_category.IsActive)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mt-4">
+                هذه الفئة موقوفة: لا تظهر للعملاء عند إنشاء الطلبات الجديدة.
+            </MudAlert>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">الفئات الفرعية (@Children.Count)</MudText>
+        @if (Children.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد فئات فرعية.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الاسم</th>
+                        <th>المزوّدون</th>
+                        <th>الحالة</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var child in Children)
+                    {
+                        <tr>
+                            <td>@child.CategoryId</td>
+                            <td>@child.Name</td>
+                            <td>@ProviderCountOf(child.CategoryId)</td>
+                            <td>
+                                @if (child.IsActive)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشطة</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوفة</MudChip>
+                                }
+                            </td>
+                            <td>
+                                <MudTooltip Text="تفاصيل الفئة الفرعية">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                                                   OnClick="@(() => OpenChildAsync(child))" />
+                                </MudTooltip>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.subtitle1" Style="font-weight:700;" Class="mb-2">
+            المزوّدون المرتبطون بهذه الفئة (@CategoryProviders.Count)
+        </MudText>
+        @if (CategoryProviders.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">لا يوجد مزوّدون مرتبطون بهذه الفئة مباشرة.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>المزوّد</th>
+                        <th>التوثيق</th>
+                        <th>التوفّر</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var provider in CategoryProviders)
+                    {
+                        <tr>
+                            <td>@provider.ProviderId</td>
+                            <td>@provider.FullName</td>
+                            <td>
+                                @if (provider.Verified)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">موثّق</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">غير موثّق</MudChip>
+                                }
+                            </td>
+                            <td>
+                                @if (provider.IsProviderAvailable)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">متاح</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">غير متاح</MudChip>
+                                }
+                            </td>
+                            <td>
+                                @if (provider.IsUserActive)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشط</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوف</MudChip>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(_changed)))">إغلاق</MudButton>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit"
+                   OnClick="EditAsync" Disabled="_busy">تعديل</MudButton>
+
+        @if (_category.IsActive)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Filled.PauseCircleOutline"
+                       OnClick="@(() => ChangeActivationAsync(false))" Disabled="_busy">إيقاف الفئة</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.PlayCircleOutline"
+                       OnClick="@(() => ChangeActivationAsync(true))" Disabled="_busy">إعادة التنشيط</MudButton>
+        }
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteOutline"
+                   OnClick="DeleteAsync" Disabled="_busy">حذف</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public CategoryDto Category { get; set; } = default!;
+    [Parameter] public List<CategoryDto> AllCategories { get; set; } = new();
+    [Parameter] public List<ProviderListItemDto> Providers { get; set; } = new();
+
+    private CategoryDto _category = default!;
+    private List<CategoryDto> _all = new();
+    private bool _loading = true;
+    private bool _busy;
+    private bool _changed;
+
+    private string Initial => string.IsNullOrWhiteSpace(_category.Name) ? "?" : _category.Name.Trim()[..1].ToUpperInvariant();
+
+    /// <summary>رابط أيقونة الفئة إن كانت متاحة.</summary>
+    private string? IconSrc => CategoryIconResolver.Resolve(_category);
+
+    private List<CategoryDto> Children
+        => _all.Where(c => c.ParentCategoryId == _category.CategoryId).OrderBy(c => c.Name).ToList();
+
+    private List<ProviderListItemDto> CategoryProviders
+        => Providers.Where(p => p.Categories.Any(c => c.CategoryId == _category.CategoryId)).ToList();
+
+    protected override Task OnInitializedAsync()
+    {
+        _category = Category;
+        _all = AllCategories;
+        _loading = false;
+        return Task.CompletedTask;
+    }
+
+    private int ProviderCountOf(int categoryId)
+        => Providers.Count(p => p.Categories.Any(c => c.CategoryId == categoryId));
+
+    /// <summary>يعيد قراءة القائمة من الخادم بعد أي تغيير (تعديل/تنشيط/إضافة فرعية) لتبقى البيانات صحيحة.</summary>
+    private async Task RefreshAsync()
+    {
+        var fresh = await Api.GetCategoriesAsync();
+        _all = fresh;
+        _category = fresh.FirstOrDefault(c => c.CategoryId == _category.CategoryId) ?? _category;
+    }
+
+    private async Task EditAsync()
+    {
+        var parameters = new DialogParameters
+        {
+            { "Category", _category },
+            { "AllCategories", _all }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<CategoryFormDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            await RefreshAsync();
+            _changed = true;
+            Snackbar.Add("تم تحديث الفئة بنجاح.", Severity.Success);
+        }
+    }
+
+    private async Task OpenChildAsync(CategoryDto child)
+    {
+        var parameters = new DialogParameters
+        {
+            { "Category", child },
+            { "AllCategories", _all },
+            { "Providers", Providers }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<CategoryDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            await RefreshAsync();
+            _changed = true;
+        }
+    }
+
+    private async Task ChangeActivationAsync(bool activate)
+    {
+        var actionText = activate ? "إعادة التنشيط" : "إيقاف الفئة";
+        var question = activate
+            ? $"هل تريد إعادة تنشيط فئة «{_category.Name}»؟ ستظهر للعملاء عند إنشاء الطلبات."
+            : $"هل تريد إيقاف فئة «{_category.Name}»؟ لن تظهر للعملاء في الطلبات الجديدة.";
+
+        var confirmed = await ConfirmAsync("تأكيد الإجراء", question, actionText,
+            activate ? Color.Success : Color.Warning);
+        if (!confirmed) return;
+
+        _busy = true;
+        var result = activate
+            ? await Api.ActivateCategoryAsync(_category.CategoryId)
+            : await Api.DeactivateCategoryAsync(_category.CategoryId);
+
+        if (result.Ok)
+        {
+            _category.IsActive = activate;
+            _changed = true;
+            Snackbar.Add(activate ? "تمت إعادة تنشيط الفئة بنجاح." : "تم إيقاف الفئة بنجاح.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add((activate ? "تعذّرت إعادة التنشيط: " : "تعذّر الإيقاف: ") + result.Error, Severity.Error);
+        }
+
+        _busy = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        var childCount = Children.Count;
+        var providerCount = CategoryProviders.Count;
+
+        var warnings = new List<string>();
+        if (childCount > 0) warnings.Add($"مرتبطة بها {childCount} فئة فرعية (ستبقى دون فئة أم).");
+        if (providerCount > 0) warnings.Add($"يعمل بها {providerCount} مزوّد.");
+
+        var message = $"هل تريد حذف فئة «{_category.Name}»؟";
+        if (warnings.Count > 0)
+            message += " تنبيه: " + string.Join(" و", warnings);
+
+        var confirmed = await ConfirmAsync("تأكيد الحذف", message, "حذف", Color.Error);
+        if (!confirmed) return;
+
+        _busy = true;
+        var result = await Api.DeleteCategoryAsync(_category.CategoryId);
+
+        if (result.Ok)
+        {
+            _busy = false;
+            Snackbar.Add("تم حذف الفئة. يمكنك استعادتها من فلتر «محذوفة».", Severity.Success);
+            MudDialog.Close(DialogResult.Ok(true));
+            return;
+        }
+
+        Snackbar.Add("تعذّر حذف الفئة: " + result.Error, Severity.Error);
+        _busy = false;
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirmText, Color color)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(ConfirmDialog.Title)] = title,
+            [nameof(ConfirmDialog.Message)] = message,
+            [nameof(ConfirmDialog.ConfirmText)] = confirmText,
+            [nameof(ConfirmDialog.CancelText)] = "إلغاء",
+            [nameof(ConfirmDialog.ConfirmColor)] = color
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: true };
+    }
+}

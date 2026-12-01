@@ -1,0 +1,32 @@
+@* أيقونة الفئة: تُعرض الصورة إن كان الرابط يعمل، وإلا يُعرض الحرف الأول.
+   الاحتياط يتم بـ onerror داخل المتصفح (لا يعتمد على دائرة Blazor) لأن الصورة قد تفشل
+   قبل اتصال الدائرة، فتُخفى الصورة ويظهر الحرف بدلًا منها. *@
+@if (_src is not null)
+{
+    <MudAvatar Size="@Size" Variant="Variant.Filled" Color="@Color" Class="@Class" Style="overflow:hidden;">
+        <img src="@_src" alt="@Name" style="width:100%;height:100%;object-fit:cover;"
+             onerror="this.style.display='none'; var f=this.nextElementSibling; if(f){f.style.display='flex';}" />
+        <span class="avatar-letter" style="display:none;">@Initial</span>
+    </MudAvatar>
+}
+else
+{
+    <MudAvatar Size="@Size" Variant="Variant.Filled" Color="@Color" Class="@Class">@Initial</MudAvatar>
+}
+
+@code {
+    /// <summary>الفئة التي تُعرض أيقونتها.</summary>
+    [Parameter, EditorRequired] public CategoryDto Category { get; set; } = default!;
+
+    [Parameter] public Size Size { get; set; } = Size.Small;
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+    [Parameter] public string? Class { get; set; }
+
+    private string? _src;
+
+    private string Name => Category?.Name ?? string.Empty;
+
+    private string Initial => string.IsNullOrWhiteSpace(Name) ? "?" : Name.Trim()[..1].ToUpperInvariant();
+
+    protected override void OnParametersSet() => _src = CategoryIconResolver.Resolve(Category);
+}

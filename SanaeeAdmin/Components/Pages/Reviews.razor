@@ -1,0 +1,393 @@
+﻿@page "/reviews"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>التقييمات • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="التقييمات" Subtitle="مراجعة تقييمات العملاء والمزوّدين وإدارة المحتوى غير المناسب">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بالاسم أو التعليق أو رقم الطلب..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="300" OnDebounceIntervalElapsed="ApplyFilter"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+
+        <MudSelect T="string" Value="_ratingFilter" ValueChanged="OnRatingChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="التقييم" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("5")">5 نجوم</MudSelectItem>
+            <MudSelectItem T="string" Value="@("4")">4 نجوم</MudSelectItem>
+            <MudSelectItem T="string" Value="@("3")">3 نجوم</MudSelectItem>
+            <MudSelectItem T="string" Value="@("2")">نجمتان</MudSelectItem>
+            <MudSelectItem T="string" Value="@("1")">نجمة واحدة</MudSelectItem>
+        </MudSelect>
+
+        <MudSelect T="string" Value="_directionFilter" ValueChanged="OnDirectionChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الاتجاه" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("customer")">عميل ← مزوّد</MudSelectItem>
+            <MudSelectItem T="string" Value="@("provider")">مزوّد ← عميل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("unknown")">غير محدد</MudSelectItem>
+        </MudSelect>
+
+        <MudSelect T="string" Value="_statusFilter" ValueChanged="OnStatusChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الحالة" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("published")">منشورة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("edited")">معدّلة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("deleted")">محذوفة</MudSelectItem>
+        </MudSelect>
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="RefreshAsync" Disabled="_loading">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        تعذّر تحميل التقييمات من الواجهة الخلفية (API). تأكد من تشغيل الخادم.
+        @if (!string.IsNullOrWhiteSpace(Api.LastError))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1 mud-text-secondary">@Api.LastError</MudText>
+        }
+    </MudAlert>
+}
+
+<div class="stat-row mb-4">
+    <StatCard Title="إجمالي التقييمات" Value="@_all.Count.ToString("N0")" Icon="@Icons.Material.Filled.RateReview" Color="Color.Primary" />
+    <StatCard Title="متوسط التقييم" Value="@AverageRatingText" Icon="@Icons.Material.Filled.Star" Color="Color.Warning"
+              Caption="@($"{_live.Count:N0} تقييم منشور")" />
+    <StatCard Title="تقييمات 5 نجوم" Value="@FiveStarCount.ToString("N0")" Icon="@Icons.Material.Filled.WorkspacePremium" Color="Color.Success" />
+    <StatCard Title="تقييمات منخفضة" Value="@LowRatingCount.ToString("N0")" Icon="@Icons.Material.Filled.TrendingDown" Color="Color.Error" Caption="نجمة أو نجمتان" />
+    <StatCard Title="محذوفة" Value="@DeletedCount.ToString("N0")" Icon="@Icons.Material.Filled.DeleteSweep" Color="Color.Default" Caption="يمكن استعادتها" />
+</div>
+
+<MudPaper Elevation="0" Class="stat-card">
+    <MudTable Items="_filtered" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Md" Loading="_loading" Class="orders-table">
+        <HeaderContent>
+            <MudTh>التقييم</MudTh>
+            <MudTh>المراجِع</MudTh>
+            <MudTh>المستهدَف</MudTh>
+            <MudTh>الاتجاه</MudTh>
+            <MudTh>الطلب</MudTh>
+            <MudTh>التعليق</MudTh>
+            <MudTh>التاريخ</MudTh>
+            <MudTh>الحالة</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="r">
+            <MudTd DataLabel="التقييم">
+                <div class="d-flex flex-column">
+                    <span class="review-stars-inline">@ReviewFormat.RatingStars(r.Rating)</span>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@ReviewFormat.RatingLabel(r.Rating)</MudText>
+                </div>
+            </MudTd>
+
+            <MudTd DataLabel="المراجِع">
+                <div class="d-flex align-center gap-2">
+                    <MudAvatar Size="Size.Small" Color="@ReviewFormat.UserRoleColor(r.ReviewerType)" Variant="Variant.Filled">
+                        @ReviewFormat.Initials(r.ReviewerFirstName, r.ReviewerLastName)
+                    </MudAvatar>
+                    <div class="d-flex flex-column">
+                        <span style="font-weight:600;">@OwnerName(r.ReviewerName)</span>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            @ReviewFormat.UserRoleLabel(r.ReviewerType) · <span class="numeric-value">#@r.ReviewerId</span>
+                        </MudText>
+                    </div>
+                </div>
+            </MudTd>
+
+            <MudTd DataLabel="المستهدَف">
+                <div class="d-flex align-center gap-2">
+                    <MudAvatar Size="Size.Small" Color="@ReviewFormat.UserRoleColor(r.RevieweeType)" Variant="Variant.Outlined">
+                        @ReviewFormat.Initials(r.RevieweeFirstName, r.RevieweeLastName)
+                    </MudAvatar>
+                    <div class="d-flex flex-column">
+                        <span style="font-weight:600;">@OwnerName(r.RevieweeName)</span>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            @ReviewFormat.UserRoleLabel(r.RevieweeType) · <span class="numeric-value">#@r.RevieweeId</span>
+                        </MudText>
+                    </div>
+                </div>
+            </MudTd>
+
+            <MudTd DataLabel="الاتجاه">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@ReviewFormat.DirectionColor(r.Direction)"
+                         Icon="@ReviewFormat.DirectionIcon(r.Direction)">
+                    @ReviewFormat.DirectionLabel(r.Direction)
+                </MudChip>
+            </MudTd>
+
+            <MudTd DataLabel="الطلب">
+                <span class="id-badge">#@r.OrderId</span>
+            </MudTd>
+
+            <MudTd DataLabel="التعليق">
+                @if (string.IsNullOrWhiteSpace(r.Comment))
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else
+                {
+                    <MudTooltip Text="@r.Comment">
+                        <span>@Truncate(r.Comment, 52)</span>
+                    </MudTooltip>
+                }
+            </MudTd>
+
+            <MudTd DataLabel="التاريخ">
+                @DisplayDate(r)
+            </MudTd>
+
+            <MudTd DataLabel="الحالة">
+                @if (r.IsDeleted)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error">محذوف</MudChip>
+                }
+                else if (r.IsEdited)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">معدّل</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">منشور</MudChip>
+                }
+            </MudTd>
+
+            <MudTd>
+                <MudTooltip Text="تفاصيل التقييم">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                                   OnClick="@(() => OpenDetailsAsync(r))" />
+                </MudTooltip>
+
+                @if (r.IsDeleted)
+                {
+                    <MudTooltip Text="استعادة التقييم">
+                        <MudIconButton Icon="@Icons.Material.Filled.RestoreFromTrash" Size="Size.Small" Color="Color.Success"
+                                       OnClick="@(() => RestoreAsync(r))" Disabled="_busy" />
+                    </MudTooltip>
+                }
+                else
+                {
+                    <MudTooltip Text="حذف التقييم">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                       OnClick="@(() => DeleteAsync(r))" Disabled="_busy" />
+                    </MudTooltip>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary">لا توجد تقييمات مطابقة.</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="عدد الصفوف"
+                           InfoFormat="{first_item}-{last_item} من {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<AdminReviewDto> _all = new();
+    private List<AdminReviewDto> _live = new();
+    private List<AdminReviewDto> _filtered = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private bool _busy;
+    private string? _search;
+    private string _ratingFilter = "all";
+    private string _directionFilter = "all";
+    private string _statusFilter = "all";
+
+    private string AverageRatingText => _live.Count == 0 ? "—" : _live.Average(r => r.Rating).ToString("0.0");
+    private int FiveStarCount => _live.Count(r => r.Rating == 5);
+    private int LowRatingCount => _live.Count(r => r.IsLowRating);
+    private int DeletedCount => _all.Count(r => r.IsDeleted);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+
+        var data = await Api.GetReviewsAsync();
+        _loadFailed = data.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError);
+
+        _all = data
+            .OrderByDescending(SortDate)
+            .ThenByDescending(r => r.ReviewId)
+            .ToList();
+
+        _live = _all.Where(r => !r.IsDeleted).ToList();
+        ApplyFilterCore();
+        _loading = false;
+    }
+
+    private async Task RefreshAsync()
+    {
+        await LoadAsync();
+        Snackbar.Add("تم تحديث قائمة التقييمات.", Severity.Info);
+    }
+
+    private void ApplyFilter() => ApplyFilterCore();
+
+    private void ApplyFilterCore()
+    {
+        IEnumerable<AdminReviewDto> query = _all;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var q = _search.Trim();
+            query = query.Where(r =>
+                r.ReviewerName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                r.RevieweeName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                (r.Comment ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                r.ReviewerEmail.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                r.RevieweeEmail.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                r.ReviewId.ToString().Contains(q) ||
+                r.OrderId.ToString().Contains(q));
+        }
+
+        if (_ratingFilter != "all" && int.TryParse(_ratingFilter, out var rating))
+            query = query.Where(r => r.Rating == rating);
+
+        query = _directionFilter switch
+        {
+            "customer" => query.Where(r => r.Direction == "CustomerToProvider"),
+            "provider" => query.Where(r => r.Direction == "ProviderToCustomer"),
+            "unknown" => query.Where(r => r.Direction == "Unknown"),
+            _ => query
+        };
+
+        query = _statusFilter switch
+        {
+            "published" => query.Where(r => !r.IsDeleted && !r.IsEdited),
+            "edited" => query.Where(r => !r.IsDeleted && r.IsEdited),
+            "deleted" => query.Where(r => r.IsDeleted),
+            _ => query
+        };
+
+        _filtered = query.ToList();
+    }
+
+    private void OnRatingChanged(string value)
+    {
+        _ratingFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private void OnDirectionChanged(string value)
+    {
+        _directionFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private void OnStatusChanged(string value)
+    {
+        _statusFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private static DateTime SortDate(AdminReviewDto review)
+        => review.CreatedAt.Year > 1900 ? review.CreatedAt : DateTime.MinValue;
+
+    private static string DisplayDate(AdminReviewDto review)
+        => review.CreatedAt.Year > 1900
+            ? review.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+            : "—";
+
+    private static string OwnerName(string? name)
+        => string.IsNullOrWhiteSpace(name) ? "مستخدم غير معروف" : name;
+
+    private static string Truncate(string? value, int max)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "—";
+        var text = value.Trim();
+        return text.Length <= max ? text : text[..max] + "…";
+    }
+
+    private async Task OpenDetailsAsync(AdminReviewDto review)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(ReviewDetailsDialog.Review), review }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ReviewDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+            await LoadAsync();
+    }
+
+    private async Task DeleteAsync(AdminReviewDto review)
+    {
+        var confirmed = await ConfirmAsync(
+            "حذف التقييم",
+            $"هل تريد حذف تقييم «{review.ReviewerName}» لـ «{review.RevieweeName}»؟ سيُخفى من التطبيق ويمكن استعادته لاحقًا.",
+            "حذف",
+            Color.Error);
+        if (!confirmed) return;
+
+        _busy = true;
+        var result = await Api.DeleteReviewAsync(review.ReviewId);
+        _busy = false;
+
+        if (result.Ok)
+        {
+            Snackbar.Add("تم حذف التقييم.", Severity.Success);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add("تعذّر حذف التقييم: " + result.Error, Severity.Error);
+        }
+    }
+
+    private async Task RestoreAsync(AdminReviewDto review)
+    {
+        var confirmed = await ConfirmAsync(
+            "استعادة التقييم",
+            $"هل تريد استعادة تقييم «{review.ReviewerName}» لـ «{review.RevieweeName}»؟",
+            "استعادة",
+            Color.Success);
+        if (!confirmed) return;
+
+        _busy = true;
+        var result = await Api.RestoreReviewAsync(review.ReviewId);
+        _busy = false;
+
+        if (result.Ok)
+        {
+            Snackbar.Add("تمت استعادة التقييم.", Severity.Success);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add("تعذّرت استعادة التقييم: " + result.Error, Severity.Error);
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirmText, Color color)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(ConfirmDialog.Title)] = title,
+            [nameof(ConfirmDialog.Message)] = message,
+            [nameof(ConfirmDialog.ConfirmText)] = confirmText,
+            [nameof(ConfirmDialog.CancelText)] = "إلغاء",
+            [nameof(ConfirmDialog.ConfirmColor)] = color
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: true };
+    }
+}
+

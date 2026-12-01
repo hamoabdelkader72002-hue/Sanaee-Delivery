@@ -1,0 +1,136 @@
+﻿@page "/reconciliation"
+@inject AdminApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>التسوية • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="التسوية المالية" Subtitle="المدفوعات، أرباح المزوّدين، العهدة النقدية، العمولات والمحافظ">
+    <Actions>
+        <MudDatePicker @bind-Date="_fromDate" Label="من تاريخ" Variant="Variant.Outlined" Margin="Margin.Dense" Class="date-filter" />
+        <MudDatePicker @bind-Date="_toDate" Label="إلى تاريخ" Variant="Variant.Outlined" Margin="Margin.Dense" Class="date-filter" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" Disabled="_loading">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-3" />
+}
+else if (_data is null)
+{
+    <MudAlert Severity="Severity.Error">تعذر تحميل بيانات التسوية. @Api.LastError</MudAlert>
+}
+else
+{
+    <MudGrid Class="mb-3">
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="إجمالي المدفوعات" Value="@StatusFormat.MoneyExact(_data.TotalPaymentAmount)" Icon="@Icons.Material.Filled.Payments" Color="Color.Primary" Caption="@($"{_data.TotalPayments} عملية")" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="مدفوعات ناجحة" Value="@StatusFormat.MoneyExact(_data.SuccessfulPaymentAmount)" Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Caption="@($"{_data.SuccessfulPayments} عملية")" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="مدفوعات معلّقة" Value="@StatusFormat.MoneyExact(_data.PendingPaymentAmount)" Icon="@Icons.Material.Filled.Schedule" Color="Color.Warning" Caption="@($"{_data.PendingPayments} عملية")" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="مدفوعات متنازع عليها" Value="@StatusFormat.MoneyExact(_data.DisputedPaymentAmount)" Icon="@Icons.Material.Filled.Gavel" Color="Color.Error" Caption="@($"{_data.DisputedPayments} عملية")" />
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-3">
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="مدفوعات مستردة" Value="@StatusFormat.MoneyExact(_data.RefundedPaymentAmount)" Icon="@Icons.Material.Filled.Undo" Color="Color.Info" Caption="@($"{_data.RefundedPayments} عملية")" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="ناجحة غير مسوّاة" Value="@StatusFormat.MoneyExact(_data.UnsettledSuccessfulAmount)" Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Caption="@($"{_data.UnsettledSuccessfulPayments} عملية")" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="إجمالي أرباح المزوّدين" Value="@StatusFormat.MoneyExact(_data.GrossProviderEarnings)" Icon="@Icons.Material.Filled.Engineering" Color="Color.Success" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="عهدة نقدية بيد الفنيين" Value="@StatusFormat.MoneyExact(_data.CashCollectedByProvider)" Icon="@Icons.Material.Filled.Money" Color="Color.Warning" Caption="مبالغ قبضها الفنيون نقدًا" />
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-3">
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="عكس أرباح المزوّدين" Value="@StatusFormat.MoneyExact(_data.ProviderEarningsReversed)" Icon="@Icons.Material.Filled.Undo" Color="Color.Error" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="صافي أرباح المزوّدين" Value="@StatusFormat.MoneyExact(_data.NetProviderEarnings)" Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Success" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="صافي عمولة المنصة" Value="@StatusFormat.MoneyExact(_data.PlatformCommission)" Icon="@Icons.Material.Filled.Percent" Color="Color.Dark" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="عكس عمولة المنصة" Value="@StatusFormat.MoneyExact(_data.PlatformCommissionReversed)" Icon="@Icons.Material.Filled.Undo" Color="Color.Info" />
+        </MudItem>
+    </MudGrid>
+
+    <div class="grid g2" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudText Typo="Typo.h6" Class="mb-2">ملخص المدفوعات</MudText>
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead>
+                    <tr><th>الحالة</th><th>العدد</th><th>المبلغ</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>معلّقة</td><td>@_data.PendingPayments</td><td>@StatusFormat.MoneyExact(_data.PendingPaymentAmount)</td></tr>
+                    <tr><td>ناجحة</td><td>@_data.SuccessfulPayments</td><td>@StatusFormat.MoneyExact(_data.SuccessfulPaymentAmount)</td></tr>
+                    <tr><td>فاشلة</td><td>@_data.FailedPayments</td><td>@StatusFormat.MoneyExact(_data.FailedPaymentAmount)</td></tr>
+                    <tr><td>مستردة</td><td>@_data.RefundedPayments</td><td>@StatusFormat.MoneyExact(_data.RefundedPaymentAmount)</td></tr>
+                    <tr><td>متنازع عليها</td><td>@_data.DisputedPayments</td><td>@StatusFormat.MoneyExact(_data.DisputedPaymentAmount)</td></tr>
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+
+        <MudPaper Class="pa-4" Elevation="1">
+            <MudText Typo="Typo.h6" Class="mb-2">حركات المحافظ</MudText>
+            <MudSimpleTable Dense="true" Hover="true">
+                <tbody>
+                    <tr><td>إيداعات المحافظ</td><td>@StatusFormat.MoneyExact(_data.WalletDeposits)</td></tr>
+                    <tr><td>سحوبات المحافظ</td><td>@StatusFormat.MoneyExact(_data.WalletWithdrawals)</td></tr>
+                    <tr><td>استردادات المحافظ</td><td>@StatusFormat.MoneyExact(_data.WalletRefunds)</td></tr>
+                    <tr><td>مدفوعات الطلبات من المحافظ</td><td>@StatusFormat.MoneyExact(_data.WalletOrderPayments)</td></tr>
+                    <tr><td>تعديلات إدارية</td><td>@StatusFormat.MoneyExact(_data.AdminAdjustments)</td></tr>
+                    <tr><td>غرامات المزوّدين</td><td>@StatusFormat.MoneyExact(_data.ProviderPenalties)</td></tr>
+                </tbody>
+            </MudSimpleTable>
+        </MudPaper>
+    </div>
+
+    <MudPaper Class="pa-4 mt-4" Elevation="1">
+        <MudText Typo="Typo.h6" Class="mb-2">صحة المحافظ</MudText>
+        <MudSimpleTable Dense="true">
+            <tbody>
+                <tr><td>إجمالي المحافظ</td><td>@_data.TotalWallets</td></tr>
+                <tr><td>إجمالي أرصدة المحافظ</td><td>@StatusFormat.MoneyExact(_data.TotalWalletBalance)</td></tr>
+                <tr><td>محافظ مزوّدين سالبة</td><td>@_data.NegativeProviderWallets</td></tr>
+                <tr><td>إجمالي الأرصدة السالبة للمزوّدين</td><td>@StatusFormat.MoneyExact(_data.NegativeProviderBalance)</td></tr>
+            </tbody>
+        </MudSimpleTable>
+        @if (!string.IsNullOrWhiteSpace(_data.NegativeBalancePolicy))
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@_data.NegativeBalancePolicy</MudAlert>
+        }
+        <MudText Typo="Typo.caption" Class="mt-3 mud-text-secondary">تم الإنشاء في @_data.GeneratedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</MudText>
+    </MudPaper>
+}
+
+@code {
+    private FinancialReconciliationDto? _data;
+    private bool _loading = true;
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _data = await Api.GetReconciliationAsync(_fromDate, _toDate);
+        _loading = false;
+        if (_data is null && Api.LastError is not null)
+            Snackbar.Add(Api.LastError, Severity.Error);
+    }
+}

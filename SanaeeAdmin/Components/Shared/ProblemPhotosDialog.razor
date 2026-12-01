@@ -1,0 +1,83 @@
+@inject PhotoResolver Resolver
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.PhotoCamera" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">صور المشكلة</MudText>
+            @if (_photos.Count > 0)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary">@_photos.Count</MudChip>
+            }
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        @if (_photos.Count == 0)
+        {
+            <div class="d-flex flex-column align-center justify-center pa-6">
+                <MudIcon Icon="@Icons.Material.Filled.ImageNotSupported" Size="Size.Large" Class="mud-text-secondary mb-2" />
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">لا توجد صور مرفقة مع هذا الطلب.</MudText>
+            </div>
+        }
+        else
+        {
+            <MudGrid>
+                @foreach (var photo in _photos)
+                {
+                    <MudItem xs="12" sm="@(_photos.Count == 1 ? 12 : 6)">
+                        <MudPaper Outlined="true" Class="pa-2 photo-card">
+                            @if (photo.HasImage && !_broken.Contains(photo.Raw))
+                            {
+                                <img src="@photo.Source" class="problem-photo" alt="صورة المشكلة"
+                                     @onerror="@(() => MarkBroken(photo.Raw))" />
+                            }
+                            else
+                            {
+                                <div class="photo-fallback">
+                                    <MudIcon Icon="@Icons.Material.Filled.BrokenImage" Size="Size.Large" />
+                                    <MudText Typo="Typo.body2">تعذّر عرض الصورة</MudText>
+                                    <MudText Typo="Typo.caption" Class="photo-raw" title="@photo.Raw">@photo.Raw</MudText>
+                                </div>
+                            }
+                            @if (photo.Kind == PhotoKind.Url)
+                            {
+                                <div class="d-flex justify-center mt-2">
+                                    <MudButton Href="@photo.Source" Target="_blank" Size="Size.Small"
+                                               Variant="Variant.Text" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.OpenInNew">فتح الصورة في نافذة جديدة</MudButton>
+                                </div>
+                            }
+                        </MudPaper>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => MudDialog.Close())">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>روابط/مسارات الصور كما وردت من الـ API.</summary>
+    [Parameter] public List<string> Photos { get; set; } = new();
+
+    private readonly List<PhotoItem> _photos = new();
+    private readonly HashSet<string> _broken = new();
+
+    protected override void OnInitialized()
+    {
+        foreach (var raw in Photos)
+            _photos.Add(Resolver.Resolve(raw));
+    }
+
+    private void MarkBroken(string raw)
+    {
+        _broken.Add(raw);
+        StateHasChanged();
+    }
+}

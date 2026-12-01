@@ -1,0 +1,118 @@
+@inject AdminApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.AddCircle)" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@(IsEdit ? "تعديل سبب الإلغاء" : "إضافة سبب إلغاء")</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        @if (IsEdit && Reason is not null)
+        {
+            <MudAlert Severity="@(Reason.IsActive ? Severity.Success : Severity.Warning)"
+                      Variant="Variant.Outlined" Dense="true" Class="mb-4">
+                الحالة الحالية: @(Reason.IsActive ? "نشط" : "موقوف") — يمكن تغييرها من قائمة الأسباب.
+            </MudAlert>
+        }
+
+        <MudTextField @bind-Value="_text" @bind-Value:after="ClearError"
+                      Label="نص سبب الإلغاء" Required="true" Lines="3"
+                      MaxLength="250" Counter="250"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-4" />
+
+        <MudSelect T="UserType" @bind-Value="_applicableTo" Label="موجّه إلى"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+            <MudSelectItem T="UserType" Value="UserType.Customer">العملاء</MudSelectItem>
+            <MudSelectItem T="UserType" Value="UserType.Provider">المزوّدون</MudSelectItem>
+            <MudSelectItem T="UserType" Value="UserType.Admin">الإدارة</MudSelectItem>
+        </MudSelect>
+
+        <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
+            سيظهر هذا النص للفئة المحددة عند اختيار سبب إلغاء الطلب.
+        </MudText>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-4">@_error</MudAlert>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())" Disabled="_busy">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_busy">
+            @(IsEdit ? "حفظ التغييرات" : "إضافة السبب")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>السبب المطلوب تعديله، أو null عند الإضافة.</summary>
+    [Parameter] public CancelationReasonDto? Reason { get; set; }
+
+    private string _text = string.Empty;
+    private UserType _applicableTo = UserType.Customer;
+    private string? _error;
+    private bool _busy;
+
+    private bool IsEdit => Reason is not null;
+
+    protected override void OnInitialized()
+    {
+        if (Reason is null) return;
+
+        _text = Reason.Text;
+        _applicableTo = Reason.ApplicableTo;
+    }
+
+    private void ClearError()
+    {
+        if (!string.IsNullOrWhiteSpace(_error)) _error = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_text))
+        {
+            _error = "نص سبب الإلغاء مطلوب.";
+            return;
+        }
+
+        var text = _text.Trim();
+        if (text.Length > 250)
+        {
+            _error = "نص السبب يجب ألا يتجاوز 250 حرفًا.";
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+
+        if (IsEdit)
+        {
+            var result = await Api.UpdateCancelReasonAsync(Reason!.ReasonId, text, _applicableTo);
+            if (!result.Ok)
+            {
+                _error = "تعذّر حفظ التغييرات: " + result.Error;
+                _busy = false;
+                return;
+            }
+        }
+        else
+        {
+            var result = await Api.CreateCancelReasonAsync(text, _applicableTo);
+            if (!result.Ok)
+            {
+                _error = "تعذّرت إضافة السبب: " + result.Error;
+                _busy = false;
+                return;
+            }
+        }
+
+        _busy = false;
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

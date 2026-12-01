@@ -1,0 +1,54 @@
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@(Approve ? Icons.Material.Filled.Verified : Icons.Material.Filled.Block)"
+                     Color="@(Approve ? Color.Success : Color.Error)" />
+            <MudText Typo="Typo.h6">@(Approve ? "اعتماد التحصيل النقدي" : "رفض التحصيل النقدي")</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-1">
+            العملية <span class="numeric-value">#@PaymentId</span> بمبلغ
+            <strong>@StatusFormat.MoneyExact(Amount)</strong>.
+        </MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary mb-3">
+            @(Approve
+                ? "سيتم اعتماد الدفع لصالح المزوّد وتسوية أرباحه بعد خصم عمولة المنصة."
+                : "سيتم رفض التحصيل وتعليم العملية كفاشلة، وسيُبلَّغ الطرفان بالقرار.")
+        </MudText>
+
+        @if (!string.IsNullOrWhiteSpace(DisputeReason))
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                <strong>سبب اعتراض العميل:</strong> @DisputeReason
+            </MudAlert>
+        }
+
+        <MudTextField @bind-Value="_note" Label="ملاحظات القرار (اختياري)"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3"
+                      MaxLength="500" HelperText="تُسجَّل مع قرار الإدارة." />
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="@(Approve ? Color.Success : Color.Error)"
+                   StartIcon="@(Approve ? Icons.Material.Filled.Check : Icons.Material.Filled.Close)"
+                   OnClick="Confirm">
+            @(Approve ? "اعتماد الدفع" : "رفض التحصيل")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int PaymentId { get; set; }
+    [Parameter] public decimal Amount { get; set; }
+    [Parameter] public bool Approve { get; set; }
+    [Parameter] public string? DisputeReason { get; set; }
+
+    private string? _note;
+
+    private void Confirm() => MudDialog.Close(DialogResult.Ok(_note?.Trim()));
+}

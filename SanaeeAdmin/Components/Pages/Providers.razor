@@ -1,0 +1,341 @@
+﻿@page "/providers"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>المزوّدون • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="المزوّدون" Subtitle="عرض وإدارة حسابات مزوّدي الخدمة">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بالاسم أو البريد أو الهاتف أو الرقم القومي أو التخصص..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="350" OnDebounceIntervalElapsed="ApplyFilter"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+        <MudSelect T="string" Value="_availabilityFilter" ValueChanged="OnAvailabilityChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="التوفّر" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("available")">متاح</MudSelectItem>
+            <MudSelectItem T="string" Value="@("unavailable")">غير متاح</MudSelectItem>
+        </MudSelect>
+        <MudSelect T="string" Value="_statusFilter" ValueChanged="OnStatusChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الحالة" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("active")">نشط</MudSelectItem>
+            <MudSelectItem T="string" Value="@("frozen")">موقوف</MudSelectItem>
+        </MudSelect>
+        <MudSelect T="string" Value="_verifyFilter" ValueChanged="OnVerifyChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="التوثيق" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("verified")">موثّق</MudSelectItem>
+            <MudSelectItem T="string" Value="@("unverified")">غير موثّق</MudSelectItem>
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        تعذّر تحميل المزوّدين من الواجهة الخلفية (API). تأكد من تشغيل الخادم.
+        @if (!string.IsNullOrWhiteSpace(Api.LastError))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1 mud-text-secondary">@Api.LastError</MudText>
+        }
+    </MudAlert>
+}
+
+<div class="stat-row mb-4">
+    <StatCard Title="إجمالي المزوّدين" Value="@_all.Count.ToString("N0")" Icon="@Icons.Material.Filled.Engineering" Color="Color.Primary" />
+    <StatCard Title="متاحون الآن" Value="@_all.Count(p => p.IsProviderAvailable).ToString("N0")" Icon="@Icons.Material.Filled.OnlinePrediction" Color="Color.Success" />
+    <StatCard Title="غير متاحين" Value="@_all.Count(p => !p.IsProviderAvailable).ToString("N0")" Icon="@Icons.Material.Filled.DoNotDisturb" Color="Color.Info" />
+    <StatCard Title="حسابات موقوفة" Value="@_all.Count(p => !p.IsUserActive).ToString("N0")" Icon="@Icons.Material.Filled.PauseCircle" Color="Color.Warning" />
+    <StatCard Title="غير موثّقين" Value="@_all.Count(p => !p.Verified).ToString("N0")" Icon="@Icons.Material.Filled.GppMaybe" Color="Color.Secondary" />
+</div>
+
+<MudPaper Elevation="0" Class="stat-card">
+    <MudTable Items="_filtered" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Md" Loading="_loading" Class="orders-table">
+        <HeaderContent>
+            <MudTh>المزوّد</MudTh>
+            <MudTh>البريد الإلكتروني</MudTh>
+            <MudTh>الرقم القومي</MudTh>
+            <MudTh>التخصصات</MudTh>
+            <MudTh>التوثيق</MudTh>
+            <MudTh>التوفّر</MudTh>
+            <MudTh>الحالة</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="p">
+            <MudTd DataLabel="المزوّد">
+                <div class="d-flex align-center gap-2">
+                    <MudAvatar Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">@Initials(p)</MudAvatar>
+                    <div class="d-flex flex-column">
+                        <span>@p.Name</span>
+                        <span class="d-inline-flex align-center mud-text-secondary" style="font-size:.75rem;line-height:1.4;">
+                            <span dir="ltr">#@p.ProviderId</span>
+                            @if (p.TotalReviewCount is > 0)
+                            {
+                                <span class="mx-1">•</span>
+                                <MudIcon Icon="@Icons.Material.Filled.Star" Color="Color.Warning" Style="font-size:.85rem;" />
+                                <span class="mr-1">@((p.AverageRating ?? 0).ToString("0.0"))</span>
+                                <span>(@p.TotalReviewCount)</span>
+                            }
+                        </span>
+                    </div>
+                </div>
+            </MudTd>
+            <MudTd DataLabel="البريد الإلكتروني">@p.Email</MudTd>
+            <MudTd DataLabel="الرقم القومي">
+                @if (string.IsNullOrWhiteSpace(p.NationalNumber))
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else
+                {
+                    <span class="numeric-value" dir="ltr">@p.NationalNumber</span>
+                }
+            </MudTd>
+            <MudTd DataLabel="التخصصات">
+                @if (p.Categories.Count == 0)
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else
+                {
+                    <div class="chips-cell">
+                        @foreach (var c in p.Categories.Take(2))
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default">@c.Name</MudChip>
+                        }
+                        @if (p.Categories.Count > 2)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary">+@(p.Categories.Count - 2)</MudChip>
+                        }
+                    </div>
+                }
+            </MudTd>
+            <MudTd DataLabel="التوثيق">
+                <MudTooltip Text="@VerificationTooltip(p.Verified)">
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Icon="@(p.Verified ? Icons.Material.Filled.Verified : Icons.Material.Filled.GppMaybe)"
+                             Color="@(p.Verified ? Color.Success : Color.Warning)">
+                        @(p.Verified ? "موثّق" : "غير موثّق")
+                    </MudChip>
+                </MudTooltip>
+            </MudTd>
+            <MudTd DataLabel="التوفّر">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@StatusFormat.AvailabilityIcon(p.IsProviderAvailable)"
+                         Color="@StatusFormat.AvailabilityColor(p.IsProviderAvailable)">
+                    @StatusFormat.AvailabilityLabel(p.IsProviderAvailable)
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="الحالة">
+                @if (!p.IsUserActive)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning">موقوف</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">نشط</MudChip>
+                }
+            </MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                               OnClick="@(() => OpenDetailsAsync(p))" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary">لا يوجد مزوّدون مطابقون.</MudText>
+            @if (_phoneIndexLoading)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary mt-1">جارٍ البحث في أرقام الهاتف...</MudText>
+            }
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="عدد الصفوف"
+                           InfoFormat="{first_item}-{last_item} من {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<ProviderListItemDto> _all = new();
+    private List<ProviderListItemDto> _filtered = new();
+    private Dictionary<int, List<UserPhoneDto>> _phonesByProvider = new();
+    private bool _phoneIndexLoaded;
+    private bool _phoneIndexLoading;
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _search;
+    private string _availabilityFilter = "all";
+    private string _statusFilter = "all";
+    private string _verifyFilter = "all";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+
+        var data = await Api.GetProviderListAsync();
+        _all = data;
+        _loadFailed = data.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError);
+
+        ApplyFilterCore();
+        _loading = false;
+    }
+
+    /// <summary>تلميح عمود «التوثيق» — القيمة تُحسب الآن في الـ API (GetAllProvidersDto.Verified).</summary>
+    private static string VerificationTooltip(bool verified) => verified
+        ? "المزوّد موثّق: يملك 3 مستندات مقبولة على الأقل ولا يوجد أي مستند غير مقبول."
+        : "غير موثّق: المطلوب 3 مستندات مقبولة على الأقل وبدون أي مستند غير مقبول.";
+
+    private void ApplyFilter() => ApplyFilterCore();
+
+    private void ApplyFilterCore()
+    {
+        IEnumerable<ProviderListItemDto> query = _all;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var q = _search.Trim();
+            var qDigits = DigitsOnly(q);
+
+            // البحث برقم الهاتف يحتاج فهرس الأرقام، فنبنيه عند الطلب فقط.
+            if (qDigits.Length >= 5) _ = EnsurePhoneIndexAsync();
+
+            query = query.Where(p =>
+                p.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                p.Email.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                p.NationalNumber.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                p.ProviderId.ToString().Contains(q) ||
+                p.Categories.Any(c => c.Name.Contains(q, StringComparison.OrdinalIgnoreCase)) ||
+                (_phonesByProvider.TryGetValue(p.ProviderId, out var phones) &&
+                 phones.Any(ph => PhoneMatches(ph.PhoneNumber, qDigits))));
+        }
+
+        query = _availabilityFilter switch
+        {
+            "available" => query.Where(p => p.IsProviderAvailable),
+            "unavailable" => query.Where(p => !p.IsProviderAvailable),
+            _ => query
+        };
+
+        query = _statusFilter switch
+        {
+            "active" => query.Where(p => p.IsUserActive),
+            "frozen" => query.Where(p => !p.IsUserActive),
+            _ => query
+        };
+
+        query = _verifyFilter switch
+        {
+            "verified" => query.Where(p => p.Verified),
+            "unverified" => query.Where(p => !p.Verified),
+            _ => query
+        };
+
+        _filtered = query.ToList();
+    }
+
+    /// <summary>
+    /// فهرس أرقام الهاتف لكل مزوّد. قائمة المزوّدين لا تحتوي userId،
+    /// لذا نجلبه مرة واحدة عند أول بحث برقم ثم نُخزّنه.
+    /// </summary>
+    private async Task EnsurePhoneIndexAsync()
+    {
+        if (_phoneIndexLoaded || _phoneIndexLoading) return;
+        _phoneIndexLoading = true;
+        try
+        {
+            var admins = await Api.GetAllProvidersForAdminAsync();
+            var phonesByUser = await Api.GetUserPhonesBatchAsync(admins.Select(a => a.UserId));
+
+            _phonesByProvider = admins.ToDictionary(
+                a => a.ProviderId,
+                a => phonesByUser.TryGetValue(a.UserId, out var phones) ? phones : new List<UserPhoneDto>());
+            _phoneIndexLoaded = true;
+
+            ApplyFilterCore();
+            await InvokeAsync(StateHasChanged);
+        }
+        finally
+        {
+            _phoneIndexLoading = false;
+        }
+    }
+
+    private void OnAvailabilityChanged(string value)
+    {
+        _availabilityFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private void OnStatusChanged(string value)
+    {
+        _statusFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private void OnVerifyChanged(string value)
+    {
+        _verifyFilter = value ?? "all";
+        ApplyFilterCore();
+    }
+
+    private static string DigitsOnly(string? value)
+        => string.IsNullOrEmpty(value) ? string.Empty : new string(value.Where(char.IsDigit).ToArray());
+
+    /// <summary>يوحّد رقم الهاتف (يحذف ‎+‎ ورمز الدولة 20 والصفر المحلي) ليتطابق المحلي مع الدولي.</summary>
+    private static string NormalizePhone(string? value)
+    {
+        var digits = DigitsOnly(value);
+        if (digits.StartsWith("00")) digits = digits[2..];
+        if (digits.StartsWith("20")) digits = digits[2..];
+        if (digits.StartsWith("0")) digits = digits[1..];
+        return digits;
+    }
+
+    private static bool PhoneMatches(string? phone, string queryDigits)
+    {
+        if (queryDigits.Length < 3 || string.IsNullOrWhiteSpace(phone)) return false;
+        var p = NormalizePhone(phone);
+        var q = NormalizePhone(queryDigits);
+        if (p.Length < 3 || q.Length < 3) return false;
+        return p.Contains(q) || q.Contains(p);
+    }
+
+    private static string Initials(ProviderListItemDto p)
+    {
+        var a = string.IsNullOrWhiteSpace(p.FirstName) ? "?" : p.FirstName[..1];
+        var b = string.IsNullOrWhiteSpace(p.LastName) ? "" : p.LastName[..1];
+        return (a + b).ToUpperInvariant();
+    }
+
+    private async Task OpenDetailsAsync(ProviderListItemDto row)
+    {
+        // نافذة التفاصيل تحتاج بيانات كاملة (معرّف المستخدم/المستندات/سجل الحالة).
+        var provider = await Api.GetProviderForAdminAsync(row.ProviderId);
+        if (provider is null)
+        {
+            Snackbar.Add("تعذّر تحميل تفاصيل المزوّد: " + Api.LastError, Severity.Error);
+            return;
+        }
+
+        var parameters = new DialogParameters { { "Provider", provider } };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ProviderDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: true })
+        {
+            await LoadAsync();
+        }
+    }
+}
+

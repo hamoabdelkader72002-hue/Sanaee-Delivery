@@ -1,0 +1,320 @@
+﻿@page "/audit-logs"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>سجل التدقيق • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="سجل التدقيق" Subtitle="تتبّع إجراءات الإدارة والمستخدمين على الكيانات الحساسة">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بالسبب أو المستخدم أو رقم السجل..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="350" OnDebounceIntervalElapsed="ApplyFilterAsync"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+
+        <MudSelect T="string" Value="_entityFilter" ValueChanged="OnEntityChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الكيان" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">كل الكيانات</MudSelectItem>
+            <MudSelectItem T="string" Value="@("User")">المستخدمون</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Wallet")">المحافظ</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Order")">الطلبات</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Payment")">المدفوعات</MudSelectItem>
+            <MudSelectItem T="string" Value="@("OrderAmendment")">تعديلات الاتفاق</MudSelectItem>
+            <MudSelectItem T="string" Value="@("PaymentComplaint")">شكاوى الدفع</MudSelectItem>
+        </MudSelect>
+
+        <MudSelect T="string" Value="_actionFilter" ValueChanged="OnActionChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="الإجراء" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">كل الإجراءات</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Activate")">تفعيل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("DeActivate")">إيقاف</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Delete")">حذف</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Restore")">استعادة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Canellation")">إلغاء</MudSelectItem>
+            <MudSelectItem T="string" Value="@("CashCollected")">تحصيل نقدي</MudSelectItem>
+            <MudSelectItem T="string" Value="@("DisputeResolved")">حسم نزاع</MudSelectItem>
+            <MudSelectItem T="string" Value="@("AmendmentApproved")">اعتماد تعديل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("AmendmentRejected")">رفض تعديل</MudSelectItem>
+            <MudSelectItem T="string" Value="@("PaymentRefunded")">استرداد دفعة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("PaymentCreated")">إنشاء دفعة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("PaymentConfirmed")">تأكيد دفعة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("PaymentFailed")">فشل دفعة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("AdminWalletAdjustment")">تعديل رصيد إداري</MudSelectItem>
+            <MudSelectItem T="string" Value="@("ComplaintOpened")">فتح شكوى</MudSelectItem>
+            <MudSelectItem T="string" Value="@("ComplaintResolved")">إغلاق شكوى</MudSelectItem>
+            <MudSelectItem T="string" Value="@("DocumentStatusChanged")">تغيير حالة مستند</MudSelectItem>
+            <MudSelectItem T="string" Value="@("ProviderPenalized")">غرامة مزوّد</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Update")">تحديث</MudSelectItem>
+        </MudSelect>
+
+        <MudSelect T="string" Value="_actorFilter" ValueChanged="OnActorChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Label="المنفّذ" Class="status-filter">
+            <MudSelectItem T="string" Value="@("all")">كل المنفّذين</MudSelectItem>
+            <MudSelectItem T="string" Value="@("admin")">إجراء إداري</MudSelectItem>
+            <MudSelectItem T="string" Value="@("self")">إجراء ذاتي</MudSelectItem>
+        </MudSelect>
+
+        <MudDateRangePicker DateRange="_dateRange" DateRangeChanged="OnDateRangeChanged"
+                            Label="الفترة" PickerVariant="PickerVariant.Dialog"
+                            Variant="Variant.Outlined" Margin="Margin.Dense" Class="date-filter" />
+
+        <MudButton Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Filled.FilterAltOff"
+                   OnClick="ClearFiltersAsync" Disabled="@(!HasFilters)">مسح</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="RefreshAsync" Disabled="_loading">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        تعذّر تحميل سجل التدقيق من الواجهة الخلفية (API). تأكد من تشغيل الخادم.
+        @if (!string.IsNullOrWhiteSpace(Api.LastError))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1 mud-text-secondary">@Api.LastError</MudText>
+        }
+    </MudAlert>
+}
+
+<div class="stat-row mb-4">
+    <StatCard Title="إجمالي السجلات" Value="@_summary.TotalCount.ToString("N0")"
+              Icon="@Icons.Material.Filled.History" Color="Color.Primary" Caption="حسب الفلاتر الحالية" />
+    <StatCard Title="إجراءات غير ذاتية" Value="@_summary.AdminActions.ToString("N0")"
+              Icon="@Icons.Material.Filled.AdminPanelSettings" Color="Color.Secondary" />
+    <StatCard Title="إجراءات ذاتية" Value="@_summary.SelfActions.ToString("N0")"
+              Icon="@Icons.Material.Filled.Person" Color="Color.Info" />
+    <StatCard Title="آخر 24 ساعة" Value="@_summary.Last24Hours.ToString("N0")"
+              Icon="@Icons.Material.Filled.Schedule" Color="Color.Warning" />
+    <StatCard Title="كيانات مشمولة" Value="@_summary.DistinctEntities.ToString("N0")"
+              Icon="@Icons.Material.Filled.Category" Color="Color.Success" />
+</div>
+
+<MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-3"
+          Style="width: fit-content; max-width: 100%;">
+    سجل التدقيق للقراءة فقط: يُسجّل النظام إجراءات الإدارة والمستخدمين تلقائيًا، ولا يمكن تعديل السجلات أو حذفها من هنا.
+</MudAlert>
+
+<MudPaper Elevation="0" Class="stat-card">
+    <MudTable @ref="_table" ServerData="LoadServerData" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Md" Loading="_loading" Class="orders-table" RowsPerPage="20">
+        <HeaderContent>
+            <MudTh>#</MudTh>
+            <MudTh>الإجراء</MudTh>
+            <MudTh>الكيان</MudTh>
+            <MudTh>المنفّذ</MudTh>
+            <MudTh>السبب</MudTh>
+            <MudTh>النوع</MudTh>
+            <MudTh>التاريخ</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="log">
+            <MudTd DataLabel="رقم السجل">
+                <span class="id-badge">#@log.LogId</span>
+            </MudTd>
+
+            <MudTd DataLabel="الإجراء">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@AuditFormat.ActionIcon(log.Action)"
+                         Color="@AuditFormat.ActionColor(log.Action)">
+                    @AuditFormat.ActionLabel(log.Action)
+                </MudChip>
+            </MudTd>
+
+            <MudTd DataLabel="الكيان">
+                <div class="d-flex align-center gap-2">
+                    <MudIcon Icon="@AuditFormat.EntityIcon(log.EntityName)"
+                             Color="@AuditFormat.EntityColor(log.EntityName)" Size="Size.Small" />
+                    <div class="d-flex flex-column">
+                        <span style="font-weight:600;">@AuditFormat.EntityLabel(log.EntityName)</span>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            <span class="numeric-value">#@log.EntityId</span>
+                        </MudText>
+                    </div>
+                </div>
+            </MudTd>
+
+            <MudTd DataLabel="المنفّذ">
+                <div class="d-flex align-center gap-2">
+                    <MudAvatar Size="Size.Small" Variant="Variant.Filled"
+                               Color="@AuditFormat.UserRoleColor(log.PerformedByType)">
+                        @AuditFormat.Initials(log.PerformedByFirstName, log.PerformedByLastName, log.PerformedById)
+                    </MudAvatar>
+                    <div class="d-flex flex-column" style="min-width:0;">
+                        <span style="font-weight:600;">@log.PerformedByName</span>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            @AuditFormat.UserRoleLabel(log.PerformedByType)
+                            · <span class="numeric-value">#@log.PerformedById</span>
+                        </MudText>
+                    </div>
+                </div>
+            </MudTd>
+
+            <MudTd DataLabel="السبب">
+                @if (string.IsNullOrWhiteSpace(log.Reason))
+                {
+                    <span class="mud-text-secondary">—</span>
+                }
+                else
+                {
+                    <MudTooltip Text="@log.Reason">
+                        <span>@AuditFormat.Truncate(log.Reason, 60)</span>
+                    </MudTooltip>
+                }
+            </MudTd>
+
+            <MudTd DataLabel="النوع">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Icon="@AuditFormat.ActorTypeIcon(log.IsSelfAction, log.PerformedByType)"
+                         Color="@AuditFormat.ActorTypeColor(log.IsSelfAction, log.PerformedByType)">
+                    @AuditFormat.ActorTypeShortLabel(log.IsSelfAction, log.PerformedByType)
+                </MudChip>
+            </MudTd>
+
+            <MudTd DataLabel="التاريخ">
+                @DisplayDate(log)
+            </MudTd>
+
+            <MudTd>
+                <MudTooltip Text="تفاصيل السجل">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                                   OnClick="@(() => OpenDetailsAsync(log))" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary">لا توجد سجلات تدقيق مطابقة.</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 20, 50, 100 }" RowsPerPageString="عدد الصفوف"
+                           InfoFormat="{first_item}-{last_item} من {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private MudTable<AuditLogDto>? _table;
+    private AuditLogSummaryDto _summary = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _search;
+    private string _entityFilter = "all";
+    private string _actionFilter = "all";
+    private string _actorFilter = "all";
+    private DateRange? _dateRange;
+
+    private bool HasFilters =>
+        !string.IsNullOrWhiteSpace(_search) ||
+        _entityFilter != "all" ||
+        _actionFilter != "all" ||
+        _actorFilter != "all" ||
+        _dateRange is not null;
+
+    private async Task<TableData<AuditLogDto>> LoadServerData(TableState state, CancellationToken cancellationToken)
+    {
+        _loading = true;
+        _loadFailed = false;
+
+        var result = await Api.GetAuditLogsAsync(
+            state.Page + 1,
+            state.PageSize,
+            _search,
+            _entityFilter == "all" ? null : _entityFilter,
+            _actionFilter == "all" ? null : _actionFilter,
+            _actorFilter switch
+            {
+                "admin" => false,
+                "self" => true,
+                _ => (bool?)null
+            },
+            _dateRange?.Start,
+            _dateRange?.End);
+
+        _summary = result.Summary ?? new AuditLogSummaryDto();
+        _loadFailed = result.TotalCount == 0 && !string.IsNullOrWhiteSpace(Api.LastError);
+        if (_loadFailed) _summary = new AuditLogSummaryDto();
+
+        _loading = false;
+
+        // الإحصاءات خارج جدول MudTable، لذلك نطلب إعادة عرض الصفحة بعد اكتمال الجلب.
+        await InvokeAsync(StateHasChanged);
+
+        return new TableData<AuditLogDto>
+        {
+            Items = result.Items,
+            TotalItems = result.TotalCount
+        };
+    }
+
+    private async Task ApplyFilterAsync() => await ReloadFirstPageAsync();
+
+    private async Task ReloadFirstPageAsync()
+    {
+        if (_table is null) return;
+
+        if (_table.CurrentPage > 0)
+            _table.NavigateTo(Page.First);
+        else
+            await _table.ReloadServerData();
+    }
+
+    private async Task OnEntityChanged(string? value)
+    {
+        _entityFilter = value ?? "all";
+        await ReloadFirstPageAsync();
+    }
+
+    private async Task OnActionChanged(string? value)
+    {
+        _actionFilter = value ?? "all";
+        await ReloadFirstPageAsync();
+    }
+
+    private async Task OnActorChanged(string? value)
+    {
+        _actorFilter = value ?? "all";
+        await ReloadFirstPageAsync();
+    }
+
+    private async Task OnDateRangeChanged(DateRange? range)
+    {
+        _dateRange = range;
+        await ReloadFirstPageAsync();
+    }
+
+    private async Task ClearFiltersAsync()
+    {
+        _search = null;
+        _entityFilter = "all";
+        _actionFilter = "all";
+        _actorFilter = "all";
+        _dateRange = null;
+        await ReloadFirstPageAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_table is not null)
+            await _table.ReloadServerData();
+
+        Snackbar.Add("تم تحديث سجل التدقيق.", Severity.Info);
+    }
+
+    private static string DisplayDate(AuditLogDto log)
+        => log.CreatedDate.Year > 1900
+            ? log.CreatedDate.ToLocalTime().ToString("yyyy/MM/dd HH:mm")
+            : "—";
+
+    private async Task OpenDetailsAsync(AuditLogDto log)
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(AuditLogDetailsDialog.Log)] = log
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        await DialogService.ShowAsync<AuditLogDetailsDialog>("", parameters, options);
+    }
+}
+

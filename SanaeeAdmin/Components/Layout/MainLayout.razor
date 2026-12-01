@@ -1,0 +1,59 @@
+﻿@inherits LayoutComponentBase
+
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider Theme="@AdminTheme.Theme" @bind-IsDarkMode="_isDark" />
+    <MudPopoverProvider />
+    <MudDialogProvider />
+    <MudSnackbarProvider />
+
+    <MudLayout>
+        <MudAppBar Elevation="0">
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@ToggleDrawer" />
+            <a href="/" class="brand-link d-flex align-center gap-2 mr-1">
+                <MudIcon Icon="@Icons.Material.Filled.Handyman" Size="Size.Medium" />
+                <span class="brand-title">صنايعي دليفري</span>
+            </a>
+            <MudText Typo="Typo.caption" Class="mr-2" Style="opacity:.75;">لوحة الإدارة</MudText>
+            <MudSpacer />
+            <MudIconButton Icon="@(_isDark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                           Color="Color.Inherit" OnClick="@(() => _isDark = !_isDark)" />
+            <MudMenu Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Inherit"
+                     AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
+                <MudMenuItem Icon="@Icons.Material.Filled.Person">مدير النظام</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Filled.Settings">الإعدادات</MudMenuItem>
+            </MudMenu>
+        </MudAppBar>
+
+        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="1" Variant="DrawerVariant.Responsive">
+            <div class="d-flex align-center gap-2 px-4 py-4">
+                <MudAvatar Color="Color.Primary" Style="border-radius:12px;">
+                    <MudIcon Icon="@Icons.Material.Filled.Handyman" />
+                </MudAvatar>
+                <div>
+                    <MudText Typo="Typo.subtitle1" Style="font-weight:700;">صنايعي دليفري</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">إدارة العمليات</MudText>
+                </div>
+            </div>
+            <MudDivider />
+            <NavMenu />
+        </MudDrawer>
+
+        <MudMainContent>
+            <div class="pa-4 pa-md-6">@Body</div>
+        </MudMainContent>
+    </MudLayout>
+
+    <div id="blazor-error-ui" data-nosnippet>
+        حدث خطأ غير متوقع.
+        <a href="." class="reload">إعادة التحميل</a>
+        <span class="dismiss">🗙</span>
+    </div>
+</MudRTLProvider>
+
+@code {
+    private bool _isDark;
+    private bool _drawerOpen = true;
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+}
+

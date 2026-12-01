@@ -1,0 +1,134 @@
+﻿@page "/orders"
+@inject AdminApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>الطلبات • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="الطلبات" Subtitle="إدارة ومتابعة جميع الطلبات">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث برقم الطلب أو اسم العميل أو الفئة..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="350" OnDebounceIntervalElapsed="ApplyFilter"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-field" />
+        <MudSelect T="OrderStatus?" Value="_statusFilter" ValueChanged="OnStatusChanged"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Clearable="true"
+                   Label="الحالة" Class="status-filter">
+            @foreach (var s in Enum.GetValues<OrderStatus>())
+            {
+                <MudSelectItem T="OrderStatus?" Value="@((OrderStatus?)s)">@StatusFormat.OrderLabel(s)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loadFailed)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+        تعذّر تحميل الطلبات من الواجهة الخلفية (API). تأكد من تشغيل الخادم.
+        @if (!string.IsNullOrWhiteSpace(Api.LastError))
+        {
+            <MudText Typo="Typo.caption" Class="mt-1 mud-text-secondary">@Api.LastError</MudText>
+        }
+    </MudAlert>
+}
+
+<MudPaper Elevation="0" Class="stat-card">
+    <MudTable Items="_filtered" Hover="true" Dense="true"
+              Breakpoint="Breakpoint.Md" Loading="_loading" Class="orders-table">
+        <HeaderContent>
+            <MudTh>#</MudTh>
+            <MudTh>العميل</MudTh>
+            <MudTh>الفئة</MudTh>
+            <MudTh>العنوان</MudTh>
+            <MudTh>الحالة</MudTh>
+            <MudTh>التاريخ</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="o">
+            <MudTd DataLabel="#">@o.OrderId</MudTd>
+            <MudTd DataLabel="العميل">@o.CustomerName</MudTd>
+            <MudTd DataLabel="الفئة">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Tertiary">@o.Name</MudChip>
+            </MudTd>
+            <MudTd DataLabel="العنوان">@o.AddressText</MudTd>
+            <MudTd DataLabel="الحالة"><OrderStatusChip Status="o.Status" /></MudTd>
+            <MudTd DataLabel="التاريخ">@o.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary"
+                               OnClick="@(() => OpenDetailsAsync(o))" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="mud-text-secondary">لا توجد طلبات مطابقة.</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new[] { 10, 25, 50, 100 }" RowsPerPageString="عدد الصفوف"
+                           InfoFormat="{first_item}-{last_item} من {all_items}" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<OrderDto> _all = new();
+    private List<OrderDto> _filtered = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _search;
+    private OrderStatus? _statusFilter;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _loadFailed = false;
+        var data = await Api.GetAllOrdersAsync();
+        _loadFailed = data.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError);
+        _all = data;
+        ApplyFilterCore();
+        _loading = false;
+    }
+
+    private void ApplyFilter() => ApplyFilterCore();
+
+    private void ApplyFilterCore()
+    {
+        IEnumerable<OrderDto> query = _all;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var q = _search.Trim();
+            query = query.Where(o =>
+                o.OrderId.ToString().Contains(q) ||
+                o.CustomerName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                o.Name.Contains(q, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (_statusFilter is OrderStatus status)
+            query = query.Where(o => o.Status == status);
+
+        _filtered = query.ToList();
+    }
+
+    private void OnStatusChanged(OrderStatus? status)
+    {
+        _statusFilter = status;
+        ApplyFilterCore();
+    }
+
+    private async Task OpenDetailsAsync(OrderDto order)
+    {
+        var parameters = new DialogParameters { { "Order", order } };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<OrderDetailsDialog>("", parameters, options);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: true })
+        {
+            await LoadAsync();
+        }
+    }
+}
+

@@ -1,0 +1,198 @@
+@inject AdminApiClient Api
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.PendingActions" Color="Color.Warning" />
+            <MudText Typo="Typo.h6">المستندات المعلّقة</MudText>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(_documents.Count > 0 ? Color.Warning : Color.Success)">
+                @_documents.Count
+            </MudChip>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary mb-3">
+            مستندات المزوّد «@ProviderName» التي لم تُقبل بعد — تظهر بحالة «قيد المراجعة» أولًا.
+        </MudText>
+
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-3" />
+        }
+
+        @if (_documents.Count == 0)
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true">
+                لا توجد مستندات معلّقة — كل مستندات هذا المزوّد مقبولة.
+            </MudAlert>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true">
+                <thead>
+                    <tr>
+                        <th>النوع</th>
+                        <th>الحالة</th>
+                        <th>بواسطة</th>
+                        <th>الملف</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Sorted)
+                    {
+                        <tr>
+                            <td>@StatusFormat.DocumentTypeLabel(d.Type)</td>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@StatusFormat.DocumentStatusColor(d.Status)">
+                                    @StatusFormat.DocumentStatusLabel(d.Status)
+                                </MudChip>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(d.AdminName))
+                                {
+                                    @d.AdminName
+                                }
+                                else if (d.ChangedBy > 0)
+                                {
+                                    <span class="numeric-value">#@d.ChangedBy</span>
+                                }
+                                else
+                                {
+                                    <span class="mud-text-secondary">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(d.DocumentUrl) && d.DocumentUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <MudLink Href="@d.DocumentUrl" Target="_blank">عرض الملف</MudLink>
+                                }
+                                else
+                                {
+                                    <span class="mud-text-secondary">@(string.IsNullOrWhiteSpace(d.DocumentUrl) ? "—" : d.DocumentUrl)</span>
+                                }
+                            </td>
+                            <td>
+                                <MudTooltip Text="@(CanAccept(d) ? "قبول المستند" : "القبول متاح للمستندات قيد المراجعة فقط")">
+                                    <span>
+                                        <MudIconButton Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Color="Color.Success"
+                                                       Disabled="@(_busy || !CanAccept(d))"
+                                                       OnClick="@(() => ReviewAsync(d, DocumentStatus.Approved))" />
+                                    </span>
+                                </MudTooltip>
+                                <MudTooltip Text="@(CanReject(d) ? "رفض المستند" : "المستند مرفوض بالفعل")">
+                                    <span>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" Color="Color.Error"
+                                                       Disabled="@(_busy || !CanReject(d))"
+                                                       OnClick="@(() => ReviewAsync(d, DocumentStatus.Rejected))" />
+                                    </span>
+                                </MudTooltip>
+                                <MudTooltip Text="@ReUploadTooltip(d)">
+                                    <span>
+                                        <MudIconButton Icon="@Icons.Material.Filled.FileUpload" Size="Size.Small" Color="Color.Info"
+                                                       Disabled="@(_busy || !CanReUpload(d))"
+                                                       OnClick="@(() => ReviewAsync(d, DocumentStatus.ReUploadRequired))" />
+                                    </span>
+                                </MudTooltip>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2">
+                ملاحظة: حسب قواعد النظام — القبول متاح للمستندات «قيد المراجعة» فقط، والرفض متاح لأي مستند غير مرفوض، وطلب إعادة الرفع متاح للمستندات «قيد المراجعة» فقط (وللمستندات المقبولة من قائمة المستندات المقبولة).
+            </MudText>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(_changed)))">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int ProviderId { get; set; }
+    [Parameter] public string ProviderName { get; set; } = string.Empty;
+    [Parameter] public List<ProviderDocumentDto> Documents { get; set; } = new();
+
+    private List<ProviderDocumentDto> _documents = new();
+    private bool _busy;
+    private bool _changed;
+
+    /// <summary>«قيد المراجعة» أولًا، ثم بقية الحالات، وداخل كل حالة الأقدم أولًا.</summary>
+    private IEnumerable<ProviderDocumentDto> Sorted =>
+        _documents.OrderBy(d => d.Status == DocumentStatus.Pending ? 0 : 1).ThenBy(d => d.DocumentId);
+
+    private static bool CanAccept(ProviderDocumentDto d) => d.Status == DocumentStatus.Pending;
+
+    private static bool CanReject(ProviderDocumentDto d) => d.Status != DocumentStatus.Rejected;
+
+    /// <summary>طلب إعادة الرفع مسموح في النطاق من «قيد المراجعة» أو «مقبول» فقط.</summary>
+    private static bool CanReUpload(ProviderDocumentDto d) => d.Status == DocumentStatus.Pending;
+
+    private static string ReUploadTooltip(ProviderDocumentDto d) => d.Status switch
+    {
+        DocumentStatus.Pending => "طلب إعادة رفع المستند",
+        DocumentStatus.ReUploadRequired => "المستند مطلوب إعادة رفعه بالفعل",
+        DocumentStatus.Rejected => "لا يمكن طلب إعادة رفع مستند مرفوض",
+        DocumentStatus.Expired => "لا يمكن طلب إعادة رفع مستند منتهي",
+        _ => "طلب إعادة رفع المستند"
+    };
+
+    protected override void OnInitialized()
+    {
+        _documents = Documents.ToList();
+    }
+
+    private async Task ReviewAsync(ProviderDocumentDto document, DocumentStatus status)
+    {
+        var label = StatusFormat.DocumentTypeLabel(document.Type);
+
+        var (actionText, successText, question) = status switch
+        {
+            DocumentStatus.Approved => ("قبول", "تم قبول المستند بنجاح.", $"هل تريد قبول مستند «{label}»؟"),
+            DocumentStatus.Rejected => ("رفض", "تم رفض المستند بنجاح.", $"هل تريد رفض مستند «{label}»؟"),
+            DocumentStatus.ReUploadRequired => ("طلب إعادة الرفع", "تم طلب إعادة رفع المستند بنجاح.",
+                $"هل تريد طلب إعادة رفع مستند «{label}»؟ سيظهر للمزوّد كمستند يحتاج إعادة رفع."),
+            _ => ("تغيير حالة", "تم تغيير حالة المستند بنجاح.", $"هل تريد تغيير حالة مستند «{label}»؟")
+        };
+
+        if (status != DocumentStatus.Approved)
+        {
+            var parameters = new DialogParameters
+            {
+                [nameof(ConfirmDialog.Title)] = "تأكيد الإجراء",
+                [nameof(ConfirmDialog.Message)] = question,
+                [nameof(ConfirmDialog.ConfirmText)] = actionText,
+                [nameof(ConfirmDialog.ConfirmColor)] = status == DocumentStatus.Rejected ? Color.Error : Color.Info
+            };
+            var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true };
+            var confirm = await DialogService.ShowAsync<ConfirmDialog>(null, parameters, options);
+            var confirmResult = await confirm.Result;
+            if (confirmResult is not { Canceled: false, Data: true }) return;
+        }
+
+        _busy = true;
+        var ok = await Api.ChangeDocumentStatusAsync(document.DocumentId, status);
+        if (ok)
+        {
+            _changed = true;
+            Snackbar.Add(successText, Severity.Success);
+            _documents = (await Api.GetNotApprovedProviderDocumentsAsync(ProviderId))
+                         .Where(d => d.Status != DocumentStatus.Approved)
+                         .ToList();
+        }
+        else
+        {
+            Snackbar.Add($"تعذّر {actionText} المستند: " + Api.LastError, Severity.Error);
+        }
+        _busy = false;
+    }
+}

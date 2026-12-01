@@ -1,0 +1,136 @@
+@inject AdminApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.LocalOffer" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">تفاصيل العرض</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+        }
+        else if (_detail is null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+                تعذّر تحميل تفاصيل العرض.
+            </MudAlert>
+        }
+        else
+        {
+            <DialogHeader Name="@DisplayName" Subtitle="@($"مزوّد رقم #{_detail.ProviderId}")" Initials="@Initials">
+                <Chips>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             Color="@StatusFormat.OfferColor(_detail.Status)">
+                        @StatusFormat.OfferLabel(_detail.Status)
+                    </MudChip>
+                </Chips>
+            </DialogHeader>
+
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">البريد الإلكتروني</MudText>
+                    <MudText Typo="Typo.body1">@(string.IsNullOrWhiteSpace(_detail.Email) ? "—" : _detail.Email)</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">تقييم المزوّد</MudText>
+                    <MudText Typo="Typo.body1">
+                        @if (_detail.TotalReviewCount is > 0)
+                        {
+                            <text>@((_detail.AverageRating ?? 0).ToString("0.0")) ★ (@_detail.TotalReviewCount تقييم)</text>
+                        }
+                        else
+                        {
+                            <text>لا يوجد تقييم بعد</text>
+                        }
+                    </MudText>
+                </MudItem>
+
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">تكلفة العمالة</MudText>
+                    <MudText Typo="Typo.body1" Class="numeric-value">@StatusFormat.Money(_detail.LaborCost)</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">تكلفة المواد</MudText>
+                    <MudText Typo="Typo.body1" Class="numeric-value">@(_detail.MaterialCost is null ? "—" : StatusFormat.Money(_detail.MaterialCost.Value))</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">إجمالي العرض</MudText>
+                    <MudText Typo="Typo.body1" Style="font-weight:700;" Class="numeric-value">@StatusFormat.Money(_detail.Total)</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">الطلب</MudText>
+                    <MudText Typo="Typo.body1">طلب رقم <span class="numeric-value">#@_detail.OrderId</span></MudText>
+                </MudItem>
+
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">موعد الوصول المقترح</MudText>
+                    <MudText Typo="Typo.body1">@_detail.ArrivalTime.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">تاريخ تقديم العرض</MudText>
+                    <MudText Typo="Typo.body1">@_detail.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">صلاحية العرض</MudText>
+                    <MudText Typo="Typo.body1">
+                        @(_detail.ExpiresAt is null
+                            ? "مفتوح بعد القبول"
+                            : _detail.ExpiresAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm"))
+                    </MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">آخر تحديث</MudText>
+                    <MudText Typo="Typo.body1">@(_detail.UpdatedAt is null ? "—" : _detail.UpdatedAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm"))</MudText>
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">ملاحظات المزوّد</MudText>
+                    <MudText Typo="Typo.body1">@(string.IsNullOrWhiteSpace(_detail.Notes) ? "—" : _detail.Notes)</MudText>
+                </MudItem>
+            </MudGrid>
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(true)))">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int OfferId { get; set; }
+
+    /// <summary>اسم المزوّد كبديل: نقطة /api/Offers/{id} قد لا تُرجع بيانات المزوّد.</summary>
+    [Parameter] public string? ProviderName { get; set; }
+
+    private OfferDetailsDto? _detail;
+    private bool _loading = true;
+
+    private string DisplayName =>
+        _detail is not null && !string.IsNullOrWhiteSpace(_detail.ProviderName)
+            ? _detail.ProviderName
+            : (string.IsNullOrWhiteSpace(ProviderName) ? "—" : ProviderName!);
+
+    private string Initials
+    {
+        get
+        {
+            var parts = DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return "?";
+            var a = parts[0][..1];
+            var b = parts.Length > 1 ? parts[1][..1] : "";
+            return (a + b).ToUpperInvariant();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _detail = await Api.GetOfferAsync(OfferId);
+        _loading = false;
+    }
+}

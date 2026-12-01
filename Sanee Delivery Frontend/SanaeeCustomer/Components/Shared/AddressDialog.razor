@@ -1,0 +1,83 @@
+@namespace SanaeeCustomer.Components.Shared
+@inject CustomerApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">إضافة عنوان</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_request.Title" Label="اسم العنوان" Placeholder="المنزل، العمل..." Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_request.City" Label="المدينة" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_request.Region" Label="المنطقة" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_request.Street" Label="الشارع" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_request.BuildingNumber" Label="رقم المبنى" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_request.ApartmentNumber" Label="رقم الشقة" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_request.Notes" Label="ملاحظات" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudCheckBox @bind-Value="_request.IsDefault" Label="تعيين كعنوان افتراضي" Color="Color.Primary" />
+            </MudItem>
+        </MudGrid>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_busy">حفظ العنوان</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int UserId { get; set; }
+
+    private readonly CreateAddressRequest _request = new();
+    private string? _error;
+    private bool _busy;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_request.Title) ||
+            string.IsNullOrWhiteSpace(_request.City) ||
+            string.IsNullOrWhiteSpace(_request.Region) ||
+            string.IsNullOrWhiteSpace(_request.Street))
+        {
+            _error = "أكمل اسم العنوان والمدينة والمنطقة والشارع.";
+            return;
+        }
+
+        _request.UserId = UserId;
+        _busy = true;
+        var id = await Api.CreateAddressAsync(_request);
+        _busy = false;
+
+        if (id is null)
+        {
+            _error = Api.LastError ?? "تعذر حفظ العنوان.";
+            return;
+        }
+
+        Snackbar.Add("تم حفظ العنوان.", Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

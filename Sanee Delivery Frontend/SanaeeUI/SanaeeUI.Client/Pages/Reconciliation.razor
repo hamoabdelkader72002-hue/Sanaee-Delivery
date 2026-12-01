@@ -1,0 +1,76 @@
+@page "/reconciliation"
+@rendermode InteractiveAuto
+@inject ISanaeeDataService Data
+
+<PageTitle>Sanaee Delivery · Reconciliation</PageTitle>
+
+<PageHeader Title="Financial reconciliation" Subtitle="Payments, provider settlements, commissions and wallet movements" />
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else if (_reconciliation is null)
+{
+    <MudAlert Severity="Severity.Error">Unable to load reconciliation data.</MudAlert>
+}
+else
+{
+    <MudGrid Class="mb-3">
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Total payments" Value="@_reconciliation.TotalPaymentAmount.ToString("N2")" Icon="@Icons.Material.Filled.Payments" Color="Color.Primary" Caption="@_reconciliation.TotalPayments.ToString()" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Successful" Value="@_reconciliation.SuccessfulPaymentAmount.ToString("N2")" Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Caption="@_reconciliation.SuccessfulPayments.ToString()" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Pending" Value="@_reconciliation.PendingPaymentAmount.ToString("N2")" Icon="@Icons.Material.Filled.Schedule" Color="Color.Warning" Caption="@_reconciliation.PendingPayments.ToString()" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Disputed" Value="@_reconciliation.DisputedPaymentAmount.ToString("N2")" Icon="@Icons.Material.Filled.Gavel" Color="Color.Error" Caption="@_reconciliation.DisputedPayments.ToString()" />
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-3">
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Refunded" Value="@_reconciliation.RefundedPaymentAmount.ToString("N2")" Icon="@Icons.Material.Filled.Undo" Color="Color.Info" Caption="@_reconciliation.RefundedPayments.ToString()" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Platform commission" Value="@_reconciliation.TotalPlatformCommission.ToString("N2")" Icon="@Icons.Material.Filled.Percent" Color="Color.Dark" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Provider settlements" Value="@_reconciliation.TotalProviderSettlements.ToString("N2")" Icon="@Icons.Material.Filled.AccountBalance" Color="Color.Success" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Cash held by providers" Value="@_reconciliation.CashCollectedByProvider.ToString("N2")" Icon="@Icons.Material.Filled.Money" Color="Color.Warning" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <StatCard Title="Unsettled successful" Value="@_reconciliation.UnsettledSuccessfulPaymentAmount.ToString("N2")" Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Caption="@_reconciliation.UnsettledSuccessfulPayments.ToString()" />
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudText Typo="Typo.h6" Class="mb-2">Wallets</MudText>
+        <MudSimpleTable Dense="true">
+            <tbody>
+                <tr><td>Total wallet deposits</td><td>@_reconciliation.TotalWalletDeposits.ToString("N2")</td></tr>
+                <tr><td>Total wallet withdrawals</td><td>@_reconciliation.TotalWalletWithdrawals.ToString("N2")</td></tr>
+                <tr><td>Wallet top-up amount</td><td>@_reconciliation.WalletTopUpAmount.ToString("N2")</td></tr>
+                <tr><td>Wallet withdrawal amount</td><td>@_reconciliation.WalletWithdrawalAmount.ToString("N2")</td></tr>
+                <tr><td>Total refunds</td><td>@_reconciliation.TotalRefunds.ToString("N2")</td></tr>
+            </tbody>
+        </MudSimpleTable>
+        <MudText Typo="Typo.caption" Class="mt-3 mud-text-secondary">Generated at @_reconciliation.GeneratedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</MudText>
+    </MudPaper>
+}
+
+@code {
+    private FinancialReconciliation? _reconciliation;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _reconciliation = await Data.GetReconciliationAsync();
+        _loading = false;
+    }
+}

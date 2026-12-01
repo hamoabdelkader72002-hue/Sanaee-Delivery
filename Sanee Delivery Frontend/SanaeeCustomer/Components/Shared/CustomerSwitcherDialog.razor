@@ -1,0 +1,62 @@
+@namespace SanaeeCustomer.Components.Shared
+@inject CustomerApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">تبديل العميل</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="muted mb-3">
+            هذه نافذة تجريبية لاختيار العميل الحالي إلى أن يتم تفعيل تسجيل الدخول.
+        </MudText>
+
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else
+        {
+            <MudSelect T="int?" @bind-Value="_selectedId" Label="العميل" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var customer in _customers)
+                {
+                    <MudSelectItem T="int?" Value="@customer.UserId">
+                        @customer.FullName — @customer.Email
+                    </MudSelectItem>
+                }
+            </MudSelect>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Confirm" Disabled="@(_selectedId is null || _loading)">
+            استخدام هذا العميل
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Inject] private CustomerSession Session { get; set; } = default!;
+
+    private List<CustomerSummary> _customers = new();
+    private int? _selectedId;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _customers = (await Api.GetCustomersAsync()).ToList();
+        _selectedId = _customers.Any(c => c.UserId == Session.UserId)
+            ? Session.UserId
+            : _customers.FirstOrDefault()?.UserId;
+        _loading = false;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm()
+    {
+        if (_selectedId is int id)
+            MudDialog.Close(DialogResult.Ok(id));
+    }
+}

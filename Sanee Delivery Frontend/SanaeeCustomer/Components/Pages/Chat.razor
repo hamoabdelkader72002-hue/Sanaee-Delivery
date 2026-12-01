@@ -1,0 +1,362 @@
+﻿@page "/chat/{OrderId:int}"
+@inject CustomerApiClient Api
+@inject CustomerSession Session
+@inject ISnackbar Snackbar
+
+<PageTitle>محادثة الطلب • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="@($"محادثة الطلب #{OrderId}")" Subtitle="@ChatSubtitle">
+    <Actions>
+        <MudButton Href="@($"/orders/{OrderId}")" Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Filled.ArrowForward">
+            تفاصيل الطلب
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+<MudPaper Class="order-chat-panel pa-4" Elevation="0">
+    <div class="order-chat-parties mb-3">
+        <MudChip T="string" Icon="@Icons.Material.Filled.Person" Size="Size.Small"
+                 Variant="Variant.Outlined" Color="Color.Info">
+            العميل: @CustomerDisplayName
+        </MudChip>
+        <MudChip T="string" Icon="@Icons.Material.Filled.Build" Size="Size.Small"
+                 Variant="Variant.Outlined" Color="Color.Tertiary">
+            الفني: @ProviderDisplayName
+        </MudChip>
+        @if (!_loading && !_failed && _provider is not null)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary align-self-center">
+                @_messages.Count رسالة
+            </MudText>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="order-chat-loading">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Medium" />
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">جاري تحميل المحادثة...</MudText>
+        </div>
+    }
+    else if (_provider is null)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
+            لا يمكن بدء المحادثة قبل قبول عرض من فني.
+        </MudAlert>
+    }
+    else if (_failed)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">
+            تعذر تحميل المحادثة من الخادم.
+            <div class="mt-2">
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error"
+                           StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">
+                    إعادة المحاولة
+                </MudButton>
+            </div>
+        </MudAlert>
+    }
+    else if (_messages.Count == 0)
+    {
+        <div class="order-chat-empty">
+            <MudIcon Icon="@Icons.Material.Filled.Forum" Size="Size.Large" Class="mud-text-secondary" />
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                لا توجد رسائل بعد. ابدأ المحادثة بسؤال الفني عن موعد الوصول.
+            </MudText>
+        </div>
+    }
+    else
+    {
+        <div class="order-chat-thread">
+            @{
+                DateTime? lastDay = null;
+            }
+            @foreach (var message in _messages)
+            {
+                var sentAt = message.SentAt.Kind == DateTimeKind.Utc
+                    ? message.SentAt.ToLocalTime()
+                    : message.SentAt;
+                var day = sentAt.Date;
+                if (lastDay != day)
+                {
+                    <div class="order-chat-day">
+                        <span>@FormatDay(day)</span>
+                    </div>
+                    lastDay = day;
+                }
+
+                var isSystem = message.IsSystemMessage;
+                var isCustomer = !isSystem && message.SenderId == Session.UserId;
+                var isProvider = !isSystem && _provider is not null && message.SenderId == _provider.UserId;
+                var side = isSystem ? "system" : isCustomer ? "customer" : isProvider ? "provider" : "other";
+
+                <div class="order-chat-row @side">
+                    <div class="order-chat-message">
+                        <div class="order-chat-meta">
+                            @if (message.Type != MessageType.Image || isSystem)
+                            {
+                                <span class="order-chat-sender">
+                                    @SenderLabel(message)
+                                    <span class="order-chat-role">(@SenderRole(message))</span>
+                                </span>
+                            }
+                            <span class="order-chat-time">@sentAt.ToString("HH:mm")</span>
+                        </div>
+
+                        <div class="order-chat-bubble">
+                            @if (message.Type == MessageType.Text)
+                            {
+                                <div class="order-chat-text" dir="auto">@TextOrDash(message.Content)</div>
+                            }
+                            else if (message.Type == MessageType.Image)
+                            {
+                                var imageSource = string.IsNullOrWhiteSpace(message.AttachmentUrl) ? null : message.AttachmentUrl;
+                                var imageAlt = string.IsNullOrWhiteSpace(message.Content) ? "صورة مرفقة" : message.Content;
+
+                                @if (imageSource is not null)
+                                {
+                                    <img src="@imageSource" class="order-chat-image" alt="@imageAlt"
+                                         title="اضغط لعرض الصورة" @onclick="() => OpenImage(imageSource, imageAlt)" />
+                                }
+                                else
+                                {
+                                    <div class="order-chat-text mud-text-secondary">تعذر عرض الصورة المرفقة.</div>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(message.Content))
+                                {
+                                    <div class="order-chat-text order-chat-caption" dir="auto">@message.Content</div>
+                                }
+
+                                @if (imageSource is not null)
+                                {
+                                    <MudButton OnClick="() => OpenImage(imageSource, imageAlt)"
+                                               Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.ZoomIn">
+                                        عرض الصورة
+                                    </MudButton>
+                                }
+                            }
+                            else if (message.Type == MessageType.VoiceNote)
+                            {
+                                <div class="order-chat-text" dir="auto">
+                                    رسالة صوتية@(message.DurationInSeconds is int duration ? $" ({FormatDuration(duration)})" : string.Empty)
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(message.Content))
+                                {
+                                    <div class="order-chat-text order-chat-caption" dir="auto">@message.Content</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(message.AttachmentUrl))
+                                {
+                                    <audio class="order-chat-audio" controls src="@message.AttachmentUrl"></audio>
+                                    <MudButton Href="@message.AttachmentUrl" Target="_blank" Size="Size.Small"
+                                               Variant="Variant.Text" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.OpenInNew">
+                                        فتح الرسالة الصوتية
+                                    </MudButton>
+                                }
+                            }
+                            else if (message.Type == MessageType.Location)
+                            {
+                                <div class="order-chat-text" dir="auto">
+                                    <MudIcon Icon="@Icons.Material.Filled.LocationOn" Size="Size.Small" Class="ml-1" />
+                                    @(string.IsNullOrWhiteSpace(message.Content) ? "موقع مشارك" : message.Content)
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(message.AttachmentUrl))
+                                {
+                                    <MudButton Href="@message.AttachmentUrl" Target="_blank" Size="Size.Small"
+                                               Variant="Variant.Text" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.OpenInNew">
+                                        فتح الموقع
+                                    </MudButton>
+                                }
+                            }
+                            else if (message.Type == MessageType.Document)
+                            {
+                                <div class="order-chat-text" dir="auto">
+                                    @(string.IsNullOrWhiteSpace(message.Content) ? "مستند مرفق" : message.Content)
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(message.AttachmentUrl))
+                                {
+                                    <MudButton Href="@message.AttachmentUrl" Target="_blank" Size="Size.Small"
+                                               Variant="Variant.Text" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.OpenInNew">
+                                        فتح المستند
+                                    </MudButton>
+                                }
+                            }
+                            else
+                            {
+                                <div class="order-chat-text" dir="auto">@TextOrDash(message.Content)</div>
+                            }
+                        </div>
+
+                        @if (!isSystem)
+                        {
+                            var readClass = message.ReadAt is not null ? "read" : "unread";
+                            var readTitle = message.ReadAt is not null ? "تمت القراءة" : "لم يتم قراءتها بعد";
+                            <div class="order-chat-footer">
+                                <span class="order-chat-status @readClass" title="@readTitle" aria-label="@readTitle">
+                                    <MudIcon Icon="@Icons.Material.Filled.DoneAll" Size="Size.Small" />
+                                </span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_previewImage))
+        {
+            <div class="order-chat-lightbox" @onclick="CloseImage">
+                <button type="button" class="order-chat-lightbox-close"
+                        @onclick:stopPropagation="true" @onclick="CloseImage" aria-label="إغلاق">
+                    ×
+                </button>
+                <img src="@_previewImage" alt="@_previewAlt" @onclick:stopPropagation="true" />
+            </div>
+        }
+    }
+
+    @if (_provider is not null)
+    {
+        <div class="order-chat-composer">
+            <MudTextField @bind-Value="_newMessage" Label="اكتب رسالة" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Lines="1" MaxLines="4" OnKeyDown="OnKeyDown" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
+                       OnClick="SendAsync" Disabled="@(_sending || string.IsNullOrWhiteSpace(_newMessage))">
+                إرسال
+            </MudButton>
+        </div>
+
+        <div class="d-flex justify-space-between align-center mt-2">
+            <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" Disabled="_loading">
+                تحديث
+            </MudButton>
+            @if (_sending)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">جارٍ الإرسال...</MudText>
+            }
+        </div>
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public int OrderId { get; set; }
+
+    private CustomerOrderDetails? _order;
+    private ProviderAdminInfo? _provider;
+    private List<MessageItem> _messages = new();
+    private string? _newMessage;
+    private bool _loading = true;
+    private bool _sending;
+    private bool _failed;
+    private string? _previewImage;
+    private string? _previewAlt;
+
+    private string ChatSubtitle => _order is null
+        ? string.Empty
+        : $"طلب #{_order.OrderId} — {_order.Name}";
+
+    private string CustomerDisplayName
+    {
+        get
+        {
+            var name = _order is null ? string.Empty : $"{_order.FirstName} {_order.LastName}".Trim();
+            return string.IsNullOrWhiteSpace(name) ? $"عميل #{Session.UserId}" : name;
+        }
+    }
+
+    private string ProviderDisplayName
+        => _provider is null || string.IsNullOrWhiteSpace(_provider.FullName)
+            ? "الفني"
+            : _provider.FullName;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _failed = false;
+
+        _order = await Api.GetOrderAsync(OrderId);
+
+        if (_order?.ProviderId is int providerId)
+            _provider = await Api.GetProviderAsync(providerId);
+
+        if (_provider is not null)
+        {
+            _messages = (await Api.GetMessagesAsync(OrderId)).ToList();
+            if (_messages.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError))
+                _failed = true;
+        }
+
+        _loading = false;
+    }
+
+    private string SenderLabel(MessageItem message)
+    {
+        if (message.IsSystemMessage) return "النظام";
+        if (message.SenderId == Session.UserId) return CustomerDisplayName;
+        if (_provider is not null && message.SenderId == _provider.UserId) return ProviderDisplayName;
+        return "مشارك آخر";
+    }
+
+    private string SenderRole(MessageItem message)
+    {
+        if (message.IsSystemMessage) return "رسالة نظام";
+        if (message.SenderId == Session.UserId) return "العميل";
+        if (_provider is not null && message.SenderId == _provider.UserId) return "الفني";
+        return "مشارك";
+    }
+
+    private async Task SendAsync()
+    {
+        if (_provider is null || string.IsNullOrWhiteSpace(_newMessage)) return;
+
+        _sending = true;
+        var ok = await Api.SendTextAsync(OrderId, Session.UserId, _provider.UserId, _newMessage.Trim());
+        _sending = false;
+
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "تعذر إرسال الرسالة.", Severity.Error);
+            return;
+        }
+
+        _newMessage = null;
+        await LoadAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && !args.ShiftKey)
+            await SendAsync();
+    }
+
+    private static string FormatDay(DateTime date)
+        => date.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("ar-EG"));
+
+    private void OpenImage(string source, string? alt)
+    {
+        _previewImage = source;
+        _previewAlt = string.IsNullOrWhiteSpace(alt) ? "صورة مرفقة" : alt;
+    }
+
+    private void CloseImage()
+    {
+        _previewImage = null;
+        _previewAlt = null;
+    }
+
+    private static string TextOrDash(string? value)
+        => string.IsNullOrWhiteSpace(value) ? "-" : value;
+
+    private static string FormatDuration(int seconds)
+    {
+        var duration = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        return duration.TotalHours >= 1
+            ? duration.ToString(@"h\:mm\:ss")
+            : duration.ToString(@"m\:ss");
+    }
+}

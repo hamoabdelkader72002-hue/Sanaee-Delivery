@@ -1,0 +1,180 @@
+﻿@page "/"
+@inject CustomerApiClient Api
+@inject CustomerSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>الرئيسية • صنايعي دليفري</PageTitle>
+
+<div class="hero">
+    <div style="position:relative;z-index:1;">
+        <div style="font-size:13px;color:rgba(255,255,255,.7);font-weight:700;letter-spacing:.4px;">مرحبًا بك في صنايعي دليفري</div>
+        <h1>@Greeting، @(Session.Profile?.FirstName ?? "عميلنا العزيز") 👋</h1>
+        <p>اطلب فنيًا موثوقًا لخدمتك المنزلية، تابع العروض، وادفع بالطريقة التي تناسبك.</p>
+        <div class="hero-actions">
+            <MudButton Href="/new-order" Variant="Variant.Filled" Color="Color.Warning" StartIcon="@Icons.Material.Filled.AddCircleOutline">
+                اطلب خدمة جديدة
+            </MudButton>
+            <MudButton Href="/orders" Variant="Variant.Outlined" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.ReceiptLong">
+                متابعة طلباتي
+            </MudButton>
+        </div>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-4" />
+}
+else
+{
+    <div class="kpi-grid mt-4">
+        <div class="kpi">
+            <div class="label">إجمالي طلباتي</div>
+            <div class="value">@_orders.Count</div>
+            <div class="hint">كل الطلبات المسجلة</div>
+        </div>
+        <div class="kpi">
+            <div class="label">طلبات نشطة</div>
+            <div class="value">@ActiveCount</div>
+            <div class="hint">بانتظار أو قيد التنفيذ</div>
+        </div>
+        <div class="kpi">
+            <div class="label">طلبات مكتملة</div>
+            <div class="value">@CompletedCount</div>
+            <div class="hint">خدمات تمت بنجاح</div>
+        </div>
+        <div class="kpi">
+            <div class="label">عروض بانتظارك</div>
+            <div class="value">@PendingOrdersCount</div>
+            <div class="hint">طلبات لديها عروض</div>
+        </div>
+    </div>
+
+    <div class="section-head">
+        <div>
+            <h2>اطلب حسب الخدمة</h2>
+            <p>اختر التصنيف المناسب لتبدأ طلبك.</p>
+        </div>
+        <MudButton Href="/new-order" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowBack">عرض الكل</MudButton>
+    </div>
+
+    @if (_categories.Count == 0)
+    {
+        <div class="empty">لا توجد تصنيفات متاحة حاليًا.</div>
+    }
+    else
+    {
+        <div class="category-grid">
+            @foreach (var category in _categories.Take(8))
+            {
+                <div class="category-card" @onclick="@(() => StartOrderAsync(category.CategoryId))">
+                    <div class="category-icon">
+                        @if (CategoryIconResolver.Resolve(category) is string iconUrl)
+                        {
+                            <img src="@iconUrl" alt="@category.Name"
+                                 style="width:36px;height:36px;object-fit:contain;" />
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@CategoryIcon(category.Name)" Size="Size.Large" />
+                        }
+                    </div>
+                    <div class="name">@category.Name</div>
+                    <div class="desc">@(string.IsNullOrWhiteSpace(category.Description) ? "خدمة منزلية" : category.Description)</div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="section-head">
+        <div>
+            <h2>آخر طلباتي</h2>
+            <p>تابع حالة الطلبات والعروض الجديدة.</p>
+        </div>
+        <MudButton Href="/orders" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowBack">كل الطلبات</MudButton>
+    </div>
+
+    @if (_orders.Count == 0)
+    {
+        <div class="empty">
+            <h3 style="margin:0 0 6px;">لا توجد طلبات بعد</h3>
+            <p>ابدأ بطلب خدمتك الأولى وسيصلها الفنيون بعروضهم.</p>
+            <MudButton Href="/new-order" Variant="Variant.Filled" Color="Color.Primary">اطلب الآن</MudButton>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var order in _orders.OrderByDescending(o => o.CreatedAt).Take(4))
+            {
+                <div class="order-card" @onclick="@(() => OpenOrderAsync(order.OrderId))" style="cursor:pointer;">
+                    <div class="order-row">
+                        <div>
+                            <div style="font-weight:800;">@order.Name</div>
+                            <div class="order-meta">
+                                <span>طلب #@order.OrderId</span>
+                                <span>•</span>
+                                <span>@CustomerFormat.TimeAgo(order.CreatedAt)</span>
+                            </div>
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Color="@CustomerFormat.OrderStatusColor(order.Status)"
+                                 Icon="@CustomerFormat.OrderStatusIcon(order.Status)">
+                            @CustomerFormat.OrderStatusLabel(order.Status)
+                        </MudChip>
+                    </div>
+                    <div class="order-desc">@(string.IsNullOrWhiteSpace(order.ProblemDescription) ? "بدون وصف" : order.ProblemDescription)</div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<CategoryItem> _categories = new();
+    private List<CustomerOrder> _orders = new();
+    private bool _loading = true;
+
+    private int ActiveCount => _orders.Count(o => o.Status is OrderStatus.Pending or OrderStatus.OfferAccepted or OrderStatus.InProgress);
+    private int CompletedCount => _orders.Count(o => o.Status == OrderStatus.Completed);
+    private int PendingOrdersCount => _orders.Count(o => o.Status == OrderStatus.Pending);
+
+    private string Greeting
+    {
+        get
+        {
+            var hour = DateTime.Now.Hour;
+            if (hour < 12) return "صباح الخير";
+            if (hour < 18) return "مساء الخير";
+            return "مساء الخير";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var profile = Session.Profile ?? await Api.GetProfileAsync(Session.UserId);
+        if (profile is not null) Session.SetProfile(profile);
+
+        _categories = (await Api.GetCategoriesAsync()).Where(c => c.IsActive).ToList();
+        _orders = (await Api.GetOrdersAsync(Session.UserId)).ToList();
+        _loading = false;
+    }
+
+    private void StartOrderAsync(int categoryId)
+        => Navigation.NavigateTo($"/new-order?categoryId={categoryId}");
+
+    private void OpenOrderAsync(int orderId)
+        => Navigation.NavigateTo($"/orders/{orderId}");
+
+    private static string CategoryIcon(string name)
+    {
+        var text = name.ToLowerInvariant();
+        if (text.Contains("سباك") || text.Contains("مياه")) return Icons.Material.Filled.WaterDrop;
+        if (text.Contains("كهرب")) return Icons.Material.Filled.Bolt;
+        if (text.Contains("تكييف") || text.Contains("تبريد")) return Icons.Material.Filled.AcUnit;
+        if (text.Contains("نجار") || text.Contains("خشب")) return Icons.Material.Filled.Carpenter;
+        if (text.Contains("دهان") || text.Contains("دهانات")) return Icons.Material.Filled.FormatPaint;
+        if (text.Contains("تنظيف")) return Icons.Material.Filled.CleaningServices;
+        if (text.Contains("نقل") || text.Contains("أثاث")) return Icons.Material.Filled.LocalShipping;
+        return Icons.Material.Filled.Handyman;
+    }
+}

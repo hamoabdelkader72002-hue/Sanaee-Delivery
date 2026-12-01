@@ -1,0 +1,261 @@
+@namespace SanaeeCustomer.Components.Shared
+@inject CustomerApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Payments" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">دفع الطلب</MudText>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <div class="d-flex justify-space-between align-center mb-3">
+            <div>
+                <div class="muted" style="font-size:12px;">المبلغ المطلوب</div>
+                <div style="font-size:28px;font-weight:800;color:var(--c-primary);">@CustomerFormat.Money(Amount)</div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(ProviderName))
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default" Icon="@Icons.Material.Filled.Engineering">
+                    @ProviderName
+                </MudChip>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_error</MudAlert>
+        }
+
+        @if (_paidSuccess)
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="mb-3" Icon="@Icons.Material.Filled.CheckCircle">
+                تم تأكيد الدفع بنجاح.
+            </MudAlert>
+
+            @if (_method == PaymentMethod.Cash && _paymentId is int paymentId)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mb-2">هل واجهت مشكلة في الخدمة؟</MudText>
+                <MudTextField @bind-Value="_complaintReason" Label="سبب الشكوى الإدارية" Variant="Variant.Outlined"
+                              Lines="3" Placeholder="اشرح المشكلة وسيتم مراجعتها إداريًا بدون أي حركة مالية..." />
+                <MudButton Variant="Variant.Outlined" Color="Color.Warning" Class="mt-2"
+                           StartIcon="@Icons.Material.Filled.ReportProblem"
+                           OnClick="@(() => SubmitComplaintAsync(paymentId))" Disabled="_busy">
+                    إرسال شكوى إدارية
+                </MudButton>
+            }
+
+            <div class="d-flex justify-end mt-4">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">تم</MudButton>
+            </div>
+        }
+        else if (_paymentId is null)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-2">اختر طريقة الدفع</MudText>
+            <div class="d-flex flex-column gap-2">
+                <div class="category-card" style="text-align:right;padding:14px;cursor:pointer;border-color:@(MethodBorder(PaymentMethod.Cash));"
+                     @onclick="@(() => _method = PaymentMethod.Cash)">
+                    <div class="d-flex align-center gap-2">
+                        <MudIcon Icon="@Icons.Material.Filled.Payments" Color="Color.Primary" />
+                        <div>
+                            <div style="font-weight:700;">الدفع نقدًا عند التنفيذ</div>
+                            <div class="muted" style="font-size:12px;">سيصلك رمز تحصيل لتأكيد استلام الفني للمبلغ.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="category-card" style="text-align:right;padding:14px;cursor:pointer;border-color:@(MethodBorder(PaymentMethod.Wallet));"
+                     @onclick="@(() => _method = PaymentMethod.Wallet)">
+                    <div class="d-flex align-center gap-2">
+                        <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" />
+                        <div>
+                            <div style="font-weight:700;">الدفع من المحفظة</div>
+                            <div class="muted" style="font-size:12px;">يُخصم المبلغ مباشرة من رصيد محفظتك.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-space-between mt-4">
+                <MudButton OnClick="Close">إلغاء</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreatePaymentAsync" Disabled="_busy">
+                    @(_busy ? "جارٍ إنشاء الدفعة..." : "متابعة الدفع")
+                </MudButton>
+            </div>
+        }
+        else if (_cashCode is not null)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mb-2">رمز التحصيل النقدي</MudText>
+            <MudText Typo="Typo.body2" Class="muted mb-3">
+                اقرأ الرمز للفني بعد استلام المبلغ نقدًا. لا تشاركه قبل استلام الخدمة.
+            </MudText>
+
+            <div class="cash-code">
+                <div class="code">@_cashCode.Code</div>
+            </div>
+            <div class="muted text-center mt-2" style="font-size:12px;">
+                صالح حتى @_cashCode.ExpiresAt.ToLocalTime().ToString("dd MMM yyyy - HH:mm")
+            </div>
+
+            <MudTextField @bind-Value="_codeInput" Label="تأكيد الرمز" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Class="mt-3" InputType="InputType.Text" MaxLength="6" />
+            <div class="d-flex gap-2 mt-2">
+                <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="ConfirmCashAsync" Disabled="_busy">
+                    تأكيد التحصيل
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Warning" OnClick="OpenDisputeAsync" Disabled="_busy">
+                    لدي اعتراض
+                </MudButton>
+            </div>
+
+            @if (_showDispute)
+            {
+                <MudTextField @bind-Value="_disputeReason" Label="سبب الاعتراض" Variant="Variant.Outlined"
+                              Lines="2" Class="mt-3" Placeholder="مثال: لم يتم تنفيذ الخدمة كما اتفقنا..." />
+                <MudButton Variant="Variant.Filled" Color="Color.Error" Class="mt-2" OnClick="SubmitDisputeAsync" Disabled="_busy">
+                    إرسال الاعتراض
+                </MudButton>
+            }
+        }
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int OrderId { get; set; }
+    [Parameter] public int UserId { get; set; }
+    [Parameter] public decimal Amount { get; set; }
+    [Parameter] public string? ProviderName { get; set; }
+
+    private PaymentMethod _method = PaymentMethod.Cash;
+    private int? _paymentId;
+    private CashPaymentCode? _cashCode;
+    private string? _codeInput;
+    private string? _error;
+    private bool _busy;
+    private bool _paidSuccess;
+    private bool _showDispute;
+    private string? _disputeReason;
+    private string? _complaintReason;
+
+    private string MethodBorder(PaymentMethod method)
+        => _method == method ? "var(--c-primary)" : "var(--c-line)";
+
+    private async Task CreatePaymentAsync()
+    {
+        _error = null;
+
+        if (Amount <= 0)
+        {
+            _error = "المبلغ غير صالح. اختر عرضًا أولًا.";
+            return;
+        }
+
+        _busy = true;
+        var paymentId = await Api.CreatePaymentAsync(new CreatePaymentRequest
+        {
+            Amount = Amount,
+            Method = _method,
+            Type = "OrderPayment",
+            UserId = UserId,
+            OrderId = OrderId,
+            IdempotencyKey = $"order-{OrderId}-{_method}-{Guid.NewGuid():N}"
+        });
+        _busy = false;
+
+        if (paymentId is null)
+        {
+            _error = Api.LastError ?? "تعذر إنشاء الدفعة.";
+            return;
+        }
+
+        _paymentId = paymentId;
+
+        if (_method == PaymentMethod.Wallet)
+        {
+            _paidSuccess = true;
+            Snackbar.Add("تم خصم المبلغ من المحفظة بنجاح.", Severity.Success);
+            return;
+        }
+
+        _cashCode = await Api.GetCashCodeAsync(paymentId.Value, UserId);
+        if (_cashCode is null)
+            _error = Api.LastError ?? "تم إنشاء الدفعة لكن تعذر جلب رمز التحصيل.";
+    }
+
+    private async Task ConfirmCashAsync()
+    {
+        if (_paymentId is null) return;
+        if (string.IsNullOrWhiteSpace(_codeInput))
+        {
+            _error = "أدخل رمز التحصيل.";
+            return;
+        }
+
+        _busy = true;
+        var ok = await Api.ConfirmCashAsync(_paymentId.Value, _codeInput.Trim());
+        _busy = false;
+
+        if (!ok)
+        {
+            _error = Api.LastError ?? "رمز التحصيل غير صحيح.";
+            return;
+        }
+
+        _paidSuccess = true;
+        _cashCode = null;
+        _codeInput = null;
+        Snackbar.Add("تم تأكيد التحصيل النقدي.", Severity.Success);
+    }
+
+    private void OpenDisputeAsync() => _showDispute = true;
+
+    private async Task SubmitDisputeAsync()
+    {
+        if (_paymentId is null) return;
+        if (string.IsNullOrWhiteSpace(_disputeReason))
+        {
+            _error = "اكتب سبب الاعتراض.";
+            return;
+        }
+
+        _busy = true;
+        var ok = await Api.DisputePaymentAsync(_paymentId.Value, UserId, _disputeReason.Trim());
+        _busy = false;
+
+        if (!ok)
+        {
+            _error = Api.LastError ?? "تعذر إرسال الاعتراض.";
+            return;
+        }
+
+        Snackbar.Add("تم فتح الاعتراض. ستراجعه الإدارة.", Severity.Info);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private async Task SubmitComplaintAsync(int paymentId)
+    {
+        if (string.IsNullOrWhiteSpace(_complaintReason))
+        {
+            _error = "اكتب سبب الشكوى.";
+            return;
+        }
+
+        _busy = true;
+        var ok = await Api.CreateComplaintAsync(paymentId, UserId, _complaintReason.Trim());
+        _busy = false;
+
+        if (!ok)
+        {
+            _error = Api.LastError ?? "تعذر إرسال الشكوى.";
+            return;
+        }
+
+        Snackbar.Add("تم إرسال الشكوى الإدارية. لن يتم خصم أي مبلغ إضافي.", Severity.Success);
+        _complaintReason = null;
+    }
+
+    private void Close() => MudDialog.Close(DialogResult.Ok(true));
+}

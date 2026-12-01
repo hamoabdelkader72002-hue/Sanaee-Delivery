@@ -1,0 +1,133 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject CustomerSession Session
+@inject CustomerApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider Theme="_theme" />
+    <MudPopoverProvider />
+    <MudDialogProvider />
+    <MudSnackbarProvider />
+
+    <MudLayout Class="customer-shell">
+    <MudAppBar Elevation="0" Class="customer-appbar" Dense="false" Fixed="false">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
+
+        <a href="/" class="customer-brand" style="text-decoration:none;color:inherit;">
+            <span class="customer-brand-badge">
+                <MudIcon Icon="@Icons.Material.Filled.Handyman" Size="Size.Small" />
+            </span>
+            <span>
+                <span style="display:block;">صنايعي دليفري</span>
+                <span class="customer-brand-sub">خدمات منزلية موثوقة</span>
+            </span>
+        </a>
+
+        <MudSpacer />
+
+        <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined"
+                 Class="d-none d-sm-flex" Icon="@Icons.Material.Filled.Science">
+            وضع تجريبي
+        </MudChip>
+
+        <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/profile">
+            <MudAvatar Size="Size.Small" Color="Color.Primary" Style="font-weight:800;">
+                @Initials
+            </MudAvatar>
+            <span class="mr-2">@DisplayName</span>
+        </MudButton>
+
+        <MudTooltip Text="تبديل العميل (وضع تجريبي)">
+            <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" Color="Color.Inherit" OnClick="SwitchCustomerAsync" />
+        </MudTooltip>
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Width="264px"
+               Breakpoint="Breakpoint.Md" Variant="@DrawerVariant.Responsive" Class="customer-drawer"
+               Anchor="Anchor.Right">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent Class="customer-main">
+        <div class="customer-container">
+            @Body
+        </div>
+    </MudMainContent>
+    </MudLayout>
+</MudRTLProvider>
+
+@code {
+    private bool _drawerOpen = true;
+
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#0f766e",
+            Secondary = "#d99a1b",
+            AppbarBackground = "#ffffff",
+            AppbarText = "#172033",
+            Background = "#f5f7fb",
+            Surface = "#ffffff",
+            DrawerBackground = "#0f1b2d",
+            DrawerText = "#e8eefc",
+            TextPrimary = "#172033",
+            TextSecondary = "#6c7a92"
+        }
+    };
+
+    private string DisplayName => Session.Profile?.FullName ?? $"عميل #{Session.UserId}";
+
+    private string Initials
+    {
+        get
+        {
+            var profile = Session.Profile;
+            if (profile is null) return "ع";
+            var first = profile.FirstName.Trim();
+            var last = profile.LastName.Trim();
+            var text = $"{(first.Length > 0 ? first[0] : 'ع')}{(last.Length > 0 ? last[0] : ' ')}".Trim();
+            return text.Length == 0 ? "ع" : text.ToUpperInvariant();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnSessionChanged;
+        await LoadProfileAsync();
+    }
+
+    private async Task LoadProfileAsync()
+    {
+        var profile = await Api.GetProfileAsync(Session.UserId);
+        if (profile is not null)
+            Session.SetProfile(profile);
+    }
+
+    private void OnSessionChanged() => InvokeAsync(async () =>
+    {
+        await LoadProfileAsync();
+        StateHasChanged();
+    });
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    private async Task SwitchCustomerAsync()
+    {
+        var dialog = await DialogService.ShowAsync<CustomerSwitcherDialog>(
+            "تبديل العميل",
+            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: int userId }) return;
+
+        Session.SetUser(userId);
+        await LoadProfileAsync();
+        Navigation.NavigateTo("/", forceLoad: false);
+    }
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
+}

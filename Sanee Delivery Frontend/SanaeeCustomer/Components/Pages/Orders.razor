@@ -1,0 +1,103 @@
+﻿@page "/orders"
+@inject CustomerApiClient Api
+@inject CustomerSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>طلباتي • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="طلباتي" Subtitle="تابع كل طلباتك وحالة العروض والتنفيذ.">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث في طلباتك..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="350" OnDebounceIntervalElapsed="SearchAsync"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:260px;" />
+        <MudSelect T="OrderStatus?" Value="_status" ValueChanged="OnStatusChanged" Clearable="true"
+                   Label="الحالة" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:180px;">
+            <MudSelectItem T="OrderStatus?" Value="@((OrderStatus?)null)">الكل</MudSelectItem>
+            @foreach (var status in Enum.GetValues<OrderStatus>())
+            {
+                <MudSelectItem T="OrderStatus?" Value="@((OrderStatus?)status)">@CustomerFormat.OrderStatusLabel(status)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Href="/new-order" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">
+            طلب جديد
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_orders.Count == 0)
+{
+    <div class="empty">
+        <h3 style="margin:0 0 6px;">لا توجد طلبات مطابقة</h3>
+        <p>جرّب تغيير البحث أو ابدأ طلبًا جديدًا.</p>
+        <MudButton Href="/new-order" Variant="Variant.Filled" Color="Color.Primary">اطلب خدمة</MudButton>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var order in _orders)
+        {
+            <div class="order-card" @onclick="@(() => OpenAsync(order.OrderId))" style="cursor:pointer;">
+                <div class="order-row">
+                    <div style="flex:1;min-width:220px;">
+                        <div class="d-flex align-center gap-2 flex-wrap">
+                            <MudIcon Icon="@CustomerFormat.OrderStatusIcon(order.Status)" Color="@CustomerFormat.OrderStatusColor(order.Status)" Size="Size.Small" />
+                            <span style="font-weight:800;">@order.Name</span>
+                            <span class="muted" style="font-size:12px;">طلب #@order.OrderId</span>
+                        </div>
+                        <div class="order-desc">@(string.IsNullOrWhiteSpace(order.ProblemDescription) ? "بدون وصف" : order.ProblemDescription)</div>
+                        <div class="order-meta">
+                            <span>@CustomerFormat.LocalDate(order.CreatedAt)</span>
+                            @if (order.AcceptedOfferId is not null)
+                            {
+                                <span>•</span>
+                                <span>عرض مقبول #@order.AcceptedOfferId</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="d-flex align-center gap-2">
+                        <MudChip T="string" Size="Size.Small" Color="@CustomerFormat.OrderStatusColor(order.Status)">
+                            @CustomerFormat.OrderStatusLabel(order.Status)
+                        </MudChip>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" EndIcon="@Icons.Material.Filled.ArrowBack">
+                            التفاصيل
+                        </MudButton>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<CustomerOrder> _orders = new();
+    private bool _loading = true;
+    private string? _search;
+    private OrderStatus? _status;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _orders = (await Api.GetOrdersAsync(Session.UserId, _search, _status))
+            .OrderByDescending(o => o.CreatedAt)
+            .ToList();
+        _loading = false;
+    }
+
+    private async Task SearchAsync() => await LoadAsync();
+
+    private async Task OnStatusChanged(OrderStatus? status)
+    {
+        _status = status;
+        await LoadAsync();
+    }
+
+    private void OpenAsync(int orderId) => Navigation.NavigateTo($"/orders/{orderId}");
+}

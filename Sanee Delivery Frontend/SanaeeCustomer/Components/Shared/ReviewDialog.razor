@@ -1,0 +1,65 @@
+@namespace SanaeeCustomer.Components.Shared
+@inject CustomerApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">تقييم الخدمة</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="muted mb-2">
+            كيف كانت تجربتك مع @RevieweeName؟
+        </MudText>
+
+        <div class="d-flex justify-center my-3">
+            <MudRating @bind-SelectedValue="_rating" MaxValue="5" Size="Size.Large" />
+        </div>
+
+        <MudTextField @bind-Value="_comment" Label="تعليقك (اختياري)" Variant="Variant.Outlined"
+                      Lines="3" Placeholder="شارك تجربتك مع الفني..." />
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="SubmitAsync"
+                   Disabled="@(_busy || _rating == 0)">
+            إرسال التقييم
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int OrderId { get; set; }
+    [Parameter] public int ReviewerId { get; set; }
+    [Parameter] public int RevieweeId { get; set; }
+    [Parameter] public string RevieweeName { get; set; } = string.Empty;
+
+    private int _rating = 5;
+    private string? _comment;
+    private string? _error;
+    private bool _busy;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        var ok = await Api.CreateReviewAsync(ReviewerId, OrderId, RevieweeId, _rating, _comment);
+        _busy = false;
+
+        if (!ok)
+        {
+            _error = Api.LastError ?? "تعذر إرسال التقييم.";
+            return;
+        }
+
+        Snackbar.Add("شكرًا لك! تم إرسال التقييم.", Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

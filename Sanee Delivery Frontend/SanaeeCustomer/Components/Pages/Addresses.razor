@@ -1,0 +1,88 @@
+﻿@page "/addresses"
+@inject CustomerApiClient Api
+@inject CustomerSession Session
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>عناويني • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="عناويني" Subtitle="أضف العناوين التي تريد أن يصل إليها الفني.">
+    <Actions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="AddAddressAsync">إضافة عنوان</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_addresses.Count == 0)
+{
+    <div class="empty">
+        <h3 style="margin:0 0 6px;">لا توجد عناوين محفوظة</h3>
+        <p>أضف عنوانك الأول لتتمكن من طلب خدمة.</p>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddAddressAsync">إضافة عنوان</MudButton>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var address in _addresses.OrderByDescending(a => a.IsDefault))
+        {
+            <div class="address-card">
+                <div>
+                    <div class="d-flex align-center gap-2 flex-wrap">
+                        <MudIcon Icon="@Icons.Material.Filled.LocationOn" Color="Color.Primary" Size="Size.Small" />
+                        <span style="font-weight:800;">@address.Title</span>
+                        @if (address.IsDefault)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">افتراضي</MudChip>
+                        }
+                    </div>
+                    <div class="muted mt-1">@address.Display</div>
+                    @if (!string.IsNullOrWhiteSpace(address.Notes))
+                    {
+                        <div class="muted" style="font-size:12px;">@address.Notes</div>
+                    }
+                </div>
+                <div class="d-flex align-center gap-2">
+                    <MudButton Href="/new-order" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small">
+                        اطلب هنا
+                    </MudButton>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<AddressItem> _addresses = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _addresses = (await Api.GetAddressesAsync(Session.UserId)).ToList();
+        _loading = false;
+    }
+
+    private async Task AddAddressAsync()
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(AddressDialog.UserId), Session.UserId }
+        };
+
+        var dialog = await DialogService.ShowAsync<AddressDialog>(
+            "إضافة عنوان",
+            parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+}

@@ -1,0 +1,173 @@
+﻿@page "/new-order"
+@inject CustomerApiClient Api
+@inject CustomerSession Session
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>طلب خدمة جديدة • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="اطلب خدمة جديدة" Subtitle="وضّح المشكلة واختر العنوان، وسيصل الفنيون بعروضهم.">
+    <Actions>
+        <MudButton Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Filled.ArrowForward" OnClick="GoBackAsync">رجوع</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    @if (_addresses.Count == 0)
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4" Icon="@Icons.Material.Filled.LocationOff">
+            لا يوجد عنوان مسجل. أضف عنوانك أولًا حتى نتمكن من إرسال الفني.
+            <div class="mt-2">
+                <MudButton Href="/addresses" Variant="Variant.Filled" Color="Color.Warning" Size="Size.Small">إضافة عنوان</MudButton>
+            </div>
+        </MudAlert>
+    }
+
+    <MudPaper Class="form-card" Elevation="0">
+        <MudForm @ref="_form" Model="_request">
+            <MudGrid Spacing="3">
+                <MudItem xs="12" md="6">
+                    <MudSelect T="int" @bind-Value="_request.CategoryId" Label="نوع الخدمة" Variant="Variant.Outlined"
+                               Required="true" RequiredError="اختر نوع الخدمة.">
+                        @foreach (var category in _categories)
+                        {
+                            <MudSelectItem T="int" Value="@category.CategoryId">@category.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudSelect T="int" @bind-Value="_request.AddressId" Label="عنوان الخدمة" Variant="Variant.Outlined"
+                               Required="true" RequiredError="اختر العنوان.">
+                        @foreach (var address in _addresses)
+                        {
+                            <MudSelectItem T="int" Value="@address.AddressId">
+                                @address.Display @(address.IsDefault ? " (الافتراضي)" : "")
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_request.ProblemDescription" Label="وصف المشكلة"
+                                  Placeholder="مثال: تسريب مياه أسفل الحوض في المطبخ..."
+                                  Variant="Variant.Outlined" Lines="4" MaxLines="6" Required="true"
+                                  RequiredError="اكتب وصفًا للمشكلة."
+                                  Counter="1000" MaxLength="1000" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudDatePicker @bind-Date="_visitingDate" Label="تاريخ الزيارة المفضل"
+                                   Variant="Variant.Outlined" DateFormat="dd/MM/yyyy"
+                                   MinDate="DateTime.Today" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudTimePicker @bind-Time="_visitingTime" Label="الوقت المفضل"
+                                   Variant="Variant.Outlined" TimeFormat="HH:mm" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_request.ProblemPhoto" Label="رابط صورة المشكلة (اختياري)"
+                                  Placeholder="https://..."
+                                  Variant="Variant.Outlined" Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Link" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        بعد نشر الطلب سيتمكن الفنيون من إرسال عروضهم. يمكنك مراجعة العروض وقبول الأنسب لك.
+                    </MudAlert>
+                </MudItem>
+
+                <MudItem xs="12" Class="d-flex justify-end gap-2">
+                    <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="GoBackAsync">إلغاء</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
+                               OnClick="SubmitAsync" Disabled="@(_saving || _addresses.Count == 0)">
+                        @(_saving ? "جارٍ النشر..." : "نشر الطلب")
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </MudPaper>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "categoryId")]
+    public int? CategoryId { get; set; }
+
+    private MudForm _form = default!;
+    private bool _loading = true;
+    private bool _saving;
+    private List<CategoryItem> _categories = new();
+    private List<AddressItem> _addresses = new();
+    private readonly CreateOrderRequest _request = new();
+    private DateTime? _visitingDate = DateTime.Today.AddDays(1);
+    private TimeSpan? _visitingTime = new(10, 0, 0);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _categories = (await Api.GetCategoriesAsync()).Where(c => c.IsActive).ToList();
+        _addresses = (await Api.GetAddressesAsync(Session.UserId)).ToList();
+
+        if (_addresses.FirstOrDefault(a => a.IsDefault) is { } defaultAddress)
+            _request.AddressId = defaultAddress.AddressId;
+        else if (_addresses.FirstOrDefault() is { } firstAddress)
+            _request.AddressId = firstAddress.AddressId;
+
+        if (CategoryId is int categoryId && _categories.Any(c => c.CategoryId == categoryId))
+            _request.CategoryId = categoryId;
+        else if (_categories.FirstOrDefault() is { } firstCategory)
+            _request.CategoryId = firstCategory.CategoryId;
+
+        _loading = false;
+    }
+
+    private async Task GoBackAsync()
+    {
+        await JS.InvokeVoidAsync("sanaeeGoBack", "/");
+    }
+
+    private async Task SubmitAsync()
+    {
+        await _form.Validate();
+        if (!_form.IsValid) return;
+
+        if (_request.CategoryId == 0 || _request.AddressId == 0)
+        {
+            Snackbar.Add("اختر نوع الخدمة والعنوان.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+
+        if (_visitingDate is DateTime date)
+        {
+            var time = _visitingTime ?? new TimeSpan(10, 0, 0);
+            _request.VisitingTime = date.Date.Add(time);
+        }
+        else
+        {
+            _request.VisitingTime = null;
+        }
+
+        var orderId = await Api.CreateOrderAsync(Session.UserId, _request);
+        _saving = false;
+
+        if (orderId is null)
+        {
+            Snackbar.Add(Api.LastError ?? "تعذر نشر الطلب. حاول مرة أخرى.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("تم نشر الطلب بنجاح. انتظر عروض الفنيين.", Severity.Success);
+        Navigation.NavigateTo($"/orders/{orderId}");
+    }
+}
+

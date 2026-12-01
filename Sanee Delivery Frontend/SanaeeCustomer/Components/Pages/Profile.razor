@@ -1,0 +1,69 @@
+﻿@page "/profile"
+@inject CustomerApiClient Api
+@inject CustomerSession Session
+
+<PageTitle>الملف الشخصي • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="الملف الشخصي" Subtitle="بياناتك الأساسية وحسابك في صنايعي دليفري." />
+
+@if (Session.Profile is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <MudPaper Class="form-card" Elevation="0">
+            <div class="d-flex align-center gap-3 mb-3">
+                <MudAvatar Color="Color.Primary" Size="Size.Large" Style="font-weight:800;">
+                    @Initials
+                </MudAvatar>
+                <div>
+                    <div style="font-size:20px;font-weight:800;">@Session.Profile.FullName</div>
+                    <div class="muted">@Session.Profile.Email</div>
+                </div>
+            </div>
+
+            <MudDivider Class="my-2" />
+
+            <div class="d-flex justify-space-between py-2">
+                <span class="muted">رقم العميل</span>
+                <span>#@Session.Profile.UserId</span>
+            </div>
+            <div class="d-flex justify-space-between py-2">
+                <span class="muted">تاريخ الانضمام</span>
+                <span>@CustomerFormat.LocalDate(Session.Profile.CreatedAt)</span>
+            </div>
+            <div class="d-flex justify-space-between py-2">
+                <span class="muted">متوسط التقييم</span>
+                <span>@(Session.Profile.AverageRating?.ToString("0.0") ?? "-")</span>
+            </div>
+        </MudPaper>
+
+        <MudPaper Class="form-card" Elevation="0">
+            <MudText Typo="Typo.h6" Class="mb-2">اختصارات</MudText>
+            <MudButton Href="/orders" FullWidth="true" Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ReceiptLong" Class="mb-2">طلباتي</MudButton>
+            <MudButton Href="/wallet" FullWidth="true" Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.AccountBalanceWallet" Class="mb-2">محفظتي</MudButton>
+            <MudButton Href="/addresses" FullWidth="true" Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.LocationOn" Class="mb-2">عناويني</MudButton>
+            <MudButton Href="/new-order" FullWidth="true" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.AddCircleOutline">اطلب خدمة</MudButton>
+        </MudPaper>
+    </div>
+}
+
+@code {
+    private string Initials
+    {
+        get
+        {
+            var profile = Session.Profile;
+            if (profile is null) return "ع";
+            var first = profile.FirstName.Trim();
+            var last = profile.LastName.Trim();
+            return $"{(first.Length > 0 ? first[0] : 'ع')}{(last.Length > 0 ? last[0] : ' ')}".Trim();
+        }
+    }
+}

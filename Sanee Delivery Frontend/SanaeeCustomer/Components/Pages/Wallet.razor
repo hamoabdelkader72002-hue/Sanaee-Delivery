@@ -1,0 +1,148 @@
+﻿@page "/wallet"
+@inject CustomerApiClient Api
+@inject CustomerSession Session
+@inject ISnackbar Snackbar
+
+<PageTitle>محفظتي • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="محفظتي" Subtitle="رصيدك وحركات المحفظة المرتبطة بطلباتك.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" Disabled="_loading">
+            تحديث
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_wallet is null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+        لا توجد محفظة مرتبطة بحسابك حتى الآن.
+    </MudAlert>
+}
+else
+{
+    <div style="display:grid;grid-template-columns:1.2fr .8fr;gap:14px;" class="mb-4">
+        <div class="hero" style="padding:26px 24px;">
+            <div style="position:relative;z-index:1;">
+                <div style="font-size:13px;color:rgba(255,255,255,.72);font-weight:700;">رصيد المحفظة المتاح</div>
+                <div style="font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1.15;margin:6px 0;">
+                    @CustomerFormat.Money(_wallet.Balance)
+                </div>
+                <div class="d-flex align-center gap-2 flex-wrap">
+                    <MudChip T="string" Size="Size.Small" Color="@(_wallet.IsActive ? Color.Success : Color.Error)"
+                             Variant="Variant.Filled" Icon="@(_wallet.IsActive ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Block)">
+                        @(_wallet.IsActive ? "نشطة" : "موقوفة")
+                    </MudChip>
+                    <span style="color:rgba(255,255,255,.75);font-size:12px;">محفظة #@_wallet.WalletId</span>
+                </div>
+            </div>
+        </div>
+
+        <MudPaper Class="form-card" Elevation="0">
+            <MudText Typo="Typo.h6" Class="mb-2">ملخص المحفظة</MudText>
+            <div class="d-flex justify-space-between py-2">
+                <span class="muted">عدد الحركات</span>
+                <span>@_transactions.Count</span>
+            </div>
+            <div class="d-flex justify-space-between py-2">
+                <span class="muted">إجمالي الإيداعات</span>
+                <span style="color:var(--c-primary);font-weight:700;">@CustomerFormat.Money(CreditTotal)</span>
+            </div>
+            <div class="d-flex justify-space-between py-2">
+                <span class="muted">إجمالي الخصومات</span>
+                <span style="color:var(--c-danger);font-weight:700;">@CustomerFormat.Money(DebitTotal)</span>
+            </div>
+            <MudDivider Class="my-2" />
+            <MudTooltip Text="تعبئة المحفظة ستكون متاحة قريبًا">
+                <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.AddCard" Disabled="true">
+                    تعبئة المحفظة (قريبًا)
+                </MudButton>
+            </MudTooltip>
+        </MudPaper>
+    </div>
+
+    <MudPaper Class="form-card" Elevation="0">
+        <div class="d-flex justify-space-between align-center mb-2">
+            <MudText Typo="Typo.h6">حركات المحفظة</MudText>
+            <MudText Typo="Typo.caption" Class="muted">آخر @_transactions.Count حركة</MudText>
+        </div>
+
+        @if (_transactions.Count == 0)
+        {
+            <div class="empty" style="border:0;padding:24px;">لا توجد حركات على المحفظة بعد.</div>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead>
+                    <tr>
+                        <th>النوع</th>
+                        <th>الوصف</th>
+                        <th>المبلغ</th>
+                        <th>التاريخ</th>
+                        <th>الطلب</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var transaction in _transactions.OrderByDescending(t => t.CreatedAt))
+                    {
+                        <tr>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@CustomerFormat.TransactionColor(transaction.Type)">
+                                    @CustomerFormat.TransactionLabel(transaction.Type)
+                                </MudChip>
+                            </td>
+                            <td style="max-width:340px;white-space:normal;">@transaction.Description</td>
+                            <td style="font-weight:800;white-space:nowrap;color:@(CustomerFormat.IsCredit(transaction.Type) ? "var(--c-primary)" : "var(--c-danger)")">
+                                @(CustomerFormat.IsCredit(transaction.Type) ? "+" : "-")@CustomerFormat.Money(transaction.Amount)
+                            </td>
+                            <td style="white-space:nowrap;">@CustomerFormat.LocalDate(transaction.CreatedAt)</td>
+                            <td>
+                                @if (transaction.OrderId is int orderId)
+                                {
+                                    <MudButton Href="@($"/orders/{orderId}")" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary">
+                                        #@orderId
+                                    </MudButton>
+                                }
+                                else
+                                {
+                                    <span class="muted">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
+@code {
+    private WalletInfo? _wallet;
+    private List<WalletTransaction> _transactions = new();
+    private bool _loading = true;
+
+    private decimal CreditTotal => _transactions.Where(t => CustomerFormat.IsCredit(t.Type)).Sum(t => t.Amount);
+    private decimal DebitTotal => _transactions.Where(t => CustomerFormat.IsDebit(t.Type)).Sum(t => t.Amount);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _wallet = await Api.GetWalletAsync(Session.UserId);
+        _transactions = _wallet is null
+            ? new List<WalletTransaction>()
+            : (await Api.GetWalletTransactionsAsync(_wallet.WalletId)).ToList();
+        _loading = false;
+
+        if (_wallet is null && !string.IsNullOrWhiteSpace(Api.LastError))
+            Snackbar.Add(Api.LastError, Severity.Error);
+    }
+}

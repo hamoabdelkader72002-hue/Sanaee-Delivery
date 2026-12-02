@@ -15,9 +15,9 @@ public static class AuditFormat
         "Order" => "طلب",
         "Payment" => "دفعة",
         "OrderAmendment" => "تعديل اتفاق",
-        "Category" => "??????",
-        "ProviderDocument" => "????? ???????",
-        "ProviderPenalty" => "????? ???????",
+        "Category" => "تصنيف",
+        "ProviderDocument" => "مستند المزوّد",
+        "ProviderPenalty" => "غرامة المزوّد",
         "PaymentComplaint" => "شكوى دفع",
         _ => "كيان غير معروف"
     };

@@ -497,11 +497,11 @@
         _busy = false;
         if (!ok)
         {
-            Snackbar.Add("????? ??????? ???????." + Api.LastError, Severity.Error);
+            Snackbar.Add("تعذّر الرد على التعديل: " + Api.LastError, Severity.Error);
             return;
         }
         _amendments = await Api.GetOrderAmendmentsAsync(Order.OrderId);
         _changed = true;
-        Snackbar.Add(approve ? "??? ?????? ???????." : "??? ??? ???????.", approve ? Severity.Success : Severity.Warning);
+        Snackbar.Add(approve ? "تم اعتماد التعديل." : "تم رفض التعديل.", approve ? Severity.Success : Severity.Warning);
     }
 }

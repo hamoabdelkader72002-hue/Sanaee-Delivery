@@ -12,7 +12,7 @@
         ProviderPenalty = 8,    // تعديل رصيد يدوي من الأدمن (مكافأة، تسوية، أو غرامة)
         OrderEarningReversal = 9,       // عكس أرباح المزوّد بعد استرداد دفعة
         PlatformCommissionReversal = 10, // عكس عمولة المنصة (قيد محاسبي غير نقدي)
-        TopUpReversal = 11,             // ??? ??? ????? ??? refund/chargeback
+        TopUpReversal = 11,             // عكس شحن رصيد (refund/chargeback)
         CashCollectedByProvider = 12     // عهدة نقدية: الفني قبض مبلغ الطلب نقدًا من العميل
     }
 }

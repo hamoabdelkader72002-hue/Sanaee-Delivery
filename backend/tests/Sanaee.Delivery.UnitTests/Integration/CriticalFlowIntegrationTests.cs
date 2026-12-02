@@ -1,4 +1,5 @@
 ﻿using Core.Application.Common.Services;
+using Core.Application.Common.Exceptions;
 using Core.Application.Features.Offers.Commands.AcceptOffer;
 using Core.Application.Features.Offers.Commands.CreateOffer;
 using Core.Application.Features.Orders.Commands.CancelOrderByCustomer;
@@ -62,7 +63,7 @@ public sealed class CriticalFlowIntegrationTests
     {
         await using var database = await TestDatabase.CreateAsync();
         var category = await TestDataSeeder.AddCategoryAsync(database.Context);
-        var customer = await TestDataSeeder.AddCustomerAsync(database.Context);
+        var customer = await TestDataSeeder.AddCustomerAsync(database.Context, walletBalance: 200m);
         var (_, firstProvider) = await TestDataSeeder.AddVerifiedProviderAsync(
             database.Context,
             category.CategoryId,
@@ -123,11 +124,11 @@ public sealed class CriticalFlowIntegrationTests
     }
 
     [Fact]
-    public async Task CashPayment_StaysPendingUntilCodeConfirmed_ThenSettlesAndAudits()
+    public async Task CashPayment_IsDisabled_ReturnsBadRequest()
     {
         await using var database = await TestDatabase.CreateAsync();
         var category = await TestDataSeeder.AddCategoryAsync(database.Context);
-        var customer = await TestDataSeeder.AddCustomerAsync(database.Context);
+        var customer = await TestDataSeeder.AddCustomerAsync(database.Context, walletBalance: 200m);
         var (_, provider) = await TestDataSeeder.AddVerifiedProviderAsync(
             database.Context,
             category.CategoryId);
@@ -147,61 +148,14 @@ public sealed class CriticalFlowIntegrationTests
             settlementService,
             notifications);
 
-        var paymentId = await createPaymentHandler.Handle(
+        await Assert.ThrowsAsync<BadRequestException>(() => createPaymentHandler.Handle(
             new CreatePaymentCommand(
                 Amount: 175m,
                 Method: PaymentMethod.Cash,
                 Type: PaymentType.OrderPayment,
                 UserId: customer.UserId,
                 OrderId: order.Id),
-            CancellationToken.None);
-
-        database.Context.ChangeTracker.Clear();
-
-        var pendingPayment = await database.Context.Payments
-            .SingleAsync(p => p.PaymentId == paymentId);
-
-        Assert.Equal(PaymentStatus.Pending, pendingPayment.Status);
-        Assert.False(string.IsNullOrWhiteSpace(pendingPayment.CashOtpCode));
-        Assert.Null(pendingPayment.SettledAt);
-
-        Assert.Single(notifications.Sent);
-        Assert.Contains("التحصيل النقدي", notifications.Sent[0].Title);
-
-        var confirmHandler = new ConfirmCashPaymentCommandHandler(
-            database.UnitOfWork,
-            settlementService);
-
-        await confirmHandler.Handle(
-            new ConfirmCashPaymentCommand(paymentId, pendingPayment.CashOtpCode!),
-            CancellationToken.None);
-
-        database.Context.ChangeTracker.Clear();
-
-        var confirmedPayment = await database.Context.Payments
-            .SingleAsync(p => p.PaymentId == paymentId);
-        var providerWallet = await database.Context.Wallets
-            .SingleAsync(w => w.UserId == provider.UserId);
-
-        Assert.Equal(PaymentStatus.Success, confirmedPayment.Status);
-        Assert.NotNull(confirmedPayment.PaidAt);
-        Assert.NotNull(confirmedPayment.SettledAt);
-        // 175 - 10% عمولة = 157.50
-        Assert.Equal(-17.50m, providerWallet.Balance);
-
-        Assert.Equal(
-            1,
-            await database.Context.AuditLogs.CountAsync(a =>
-                a.EntityId == paymentId &&
-                a.EntityName == EntityName.Payment &&
-                a.Action == ActionType.PaymentCreated));
-
-        Assert.Equal(
-            1,
-            await database.Context.AuditLogs.CountAsync(a =>
-                a.EntityId == paymentId &&
-                a.EntityName == EntityName.Payment &&
-                a.Action == ActionType.CashCollected));
+            CancellationToken.None));
     }
 
     [Fact]

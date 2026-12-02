@@ -1,8 +1,10 @@
 ﻿
 
 using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.ProviderCategories.Commands.CreateProviderCategory
 {
@@ -11,6 +13,22 @@ namespace Core.Application.Features.ProviderCategories.Commands.CreateProviderCa
     {
         public async Task<int> Handle(CreateProviderCategoryCommand request, CancellationToken cts)
         {
+            var provider = await unitOfWork.Repository<Provider>()
+                .GetQueryable()
+                .Include(p => p.ProviderDocuments)
+                .FirstOrDefaultAsync(p => p.ProviderId == request.ProviderId, cts)
+                ?? throw new NotFoundException(nameof(Provider), request.ProviderId);
+
+            // لا يُسمح بإضافة تصنيف إلا للمزوّد الموثّق بالكامل:
+            // المستندات الثلاثة (الرقم القومي + الفيش + تصريح العمل) معتمدة جميعها من الإدارة.
+            if (!provider.IsVerified())
+            {
+                throw new BadRequestException(
+                    "لا يمكن إضافة تصنيف جديد قبل اعتماد جميع مستندات التوثيق (الرقم القومي والفيش وتصريح العمل). " +
+                    "ارفع المستندات الناقصة وانتظر موافقة الإدارة.",
+                    "PROVIDER_NOT_VERIFIED");
+            }
+
             var providerCategory = new ProviderCategory
             {
                 YearsOfExperience = request.YearsOfExperience,

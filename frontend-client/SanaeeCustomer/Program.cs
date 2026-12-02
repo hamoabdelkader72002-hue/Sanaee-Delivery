@@ -16,6 +16,7 @@ builder.Services.AddHttpClient<CustomerApiClient>(client =>
 });
 
 builder.Services.AddScoped<CustomerSession>();
+builder.Services.AddScoped<MediaStorage>();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -50,6 +51,20 @@ app.MapGet("/category-icon/{id:int}", async (int id, HttpContext context, Custom
     var bytes = await File.ReadAllBytesAsync(icon);
     context.Response.Headers.CacheControl = "no-cache";
     return Results.File(bytes, contentType);
+});
+
+// Serve uploaded chat media (images / video / audio / documents).
+app.MapGet("/uploads/{fileName}", (string fileName, MediaStorage storage, HttpContext context) =>
+{
+    var safe = Path.GetFileName(fileName);
+    var path = Path.Combine(storage.UploadsFolder, safe);
+    if (!File.Exists(path)) return Results.NotFound();
+
+    var contentType = MediaStorage.ContentType(path);
+    if (contentType is null) return Results.NotFound();
+
+    context.Response.Headers.CacheControl = "public, max-age=86400";
+    return Results.File(path, contentType);
 });
 
 app.MapRazorComponents<App>()

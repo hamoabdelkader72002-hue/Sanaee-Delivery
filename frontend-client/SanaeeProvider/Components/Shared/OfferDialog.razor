@@ -1,0 +1,107 @@
+@namespace SanaeeProvider.Components.Shared
+@inject ProviderApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">تقديم عرض سعر</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudText Typo="Typo.body2" Class="muted mb-3">
+                حدّد تكلفة المصنعية والمواد وموعد الوصول المتوقع. سيراجع العميل العرض ويختار الأنسب.
+            </MudText>
+
+            <MudNumericField @bind-Value="_model.LaborCost" Label="تكلفة المصنعية (ج.م)"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Max="1000000"
+                             Format="N2" Required="true" Class="mb-2" />
+
+            <MudNumericField @bind-Value="_materialCost" Label="تكلفة المواد (اختياري)"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Max="1000000"
+                             Format="N2" Class="mb-2" />
+
+            <div class="d-flex gap-2 mb-2">
+                <MudDatePicker @bind-Date="_date" Label="تاريخ الوصول" Variant="Variant.Outlined"
+                               Margin="Margin.Dense" MinDate="@DateTime.Today" Required="true" />
+                <MudTimePicker @bind-Time="_time" Label="الوقت" Variant="Variant.Outlined"
+                               Margin="Margin.Dense" Required="true" />
+            </div>
+
+            <MudTextField @bind-Value="_model.Notes" Label="ملاحظات (اختياري)"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
+                          MaxLength="500" Class="mb-2" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_busy">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Send"
+                   OnClick="SubmitAsync" Disabled="_busy">
+            إرسال العرض
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int OrderId { get; set; }
+    [Parameter] public int ProviderId { get; set; }
+
+    private readonly CreateOfferRequest _model = new();
+    private MudForm? _form;
+    private decimal? _materialCost;
+    private DateTime? _date = DateTime.Today.AddDays(1);
+    private TimeSpan? _time = new TimeSpan(10, 0, 0);
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _model.OrderId = OrderId;
+        _model.ProviderId = ProviderId;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        if (_form is not null) await _form.Validate();
+        if (_form is not null && !_form.IsValid) return;
+
+        if (_model.LaborCost <= 0)
+        {
+            Snackbar.Add("أدخل تكلفة المصنعية.", Severity.Warning);
+            return;
+        }
+
+        if (_date is null || _time is null)
+        {
+            Snackbar.Add("حدّد تاريخ ووقت الوصول.", Severity.Warning);
+            return;
+        }
+
+        var arrival = _date.Value.Date.Add(_time.Value);
+        if (arrival <= DateTime.Now)
+        {
+            Snackbar.Add("موعد الوصول يجب أن يكون في المستقبل.", Severity.Warning);
+            return;
+        }
+
+        _busy = true;
+        _model.OrderId = OrderId;
+        _model.ProviderId = ProviderId;
+        _model.MaterialCost = _materialCost;
+        _model.ArrivalTime = arrival;
+
+        var offerId = await Api.CreateOfferAsync(_model);
+        _busy = false;
+
+        if (offerId is null)
+        {
+            Snackbar.Add(Api.LastError ?? "تعذر إرسال العرض.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("تم إرسال عرضك بنجاح.", Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

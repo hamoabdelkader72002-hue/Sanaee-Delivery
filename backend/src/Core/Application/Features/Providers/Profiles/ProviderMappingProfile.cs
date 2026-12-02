@@ -59,6 +59,11 @@ namespace Application.Features.Providers.Profiles
             .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.User.FirstName))
             .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.User.LastName))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
+            .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src =>
+                src.User.Phones
+                    .OrderByDescending(phone => phone.IsDefault)
+                    .Select(phone => phone.PhoneNumber)
+                    .FirstOrDefault()))
             .ForMember(dest => dest.AverageRating, opt => opt.MapFrom(src => src.User.AverageRating))
             .ForMember(dest => dest.TotalReviewCount, opt => opt.MapFrom(src => src.User.TotalReviewCount))
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.User.CreatedAt))

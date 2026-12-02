@@ -10,7 +10,12 @@ namespace Application.Features.Customers.Profiles
         public UserMappingProfile()
         {
 
-            CreateMap<User, UserDto>();
+            CreateMap<User, UserDto>()
+                .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src =>
+                    src.Phones
+                        .OrderByDescending(phone => phone.IsDefault)
+                        .Select(phone => phone.PhoneNumber)
+                        .FirstOrDefault()));
         }
     }
 }

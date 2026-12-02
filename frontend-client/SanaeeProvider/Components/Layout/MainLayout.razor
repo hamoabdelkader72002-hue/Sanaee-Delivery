@@ -1,0 +1,140 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ProviderSession Session
+@inject ProviderApiClient Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider Theme="_theme" />
+    <MudPopoverProvider />
+    <MudDialogProvider />
+    <MudSnackbarProvider />
+
+    <MudLayout Class="provider-shell">
+        <MudAppBar Elevation="0" Class="provider-appbar" Dense="false" Fixed="false">
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
+
+            <a href="/" class="provider-brand" style="text-decoration:none;color:inherit;">
+                <span class="provider-brand-badge">
+                    <MudIcon Icon="@Icons.Material.Filled.Engineering" Size="Size.Small" />
+                </span>
+                <span>
+                    <span style="display:block;">صنايعي دليفري</span>
+                    <span class="provider-brand-sub">بوابة المزوّد</span>
+                </span>
+            </a>
+
+            <MudSpacer />
+
+            <MudChip T="string" Size="Size.Small"
+                     Color="@(Session.Profile?.IsProviderAvailable == true ? Color.Success : Color.Default)"
+                     Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Circle"
+                     Class="d-none d-sm-flex">
+                @(Session.Profile?.IsProviderAvailable == true ? "متاح للعمل" : "غير متاح")
+            </MudChip>
+
+            <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined"
+                     Class="d-none d-md-flex" Icon="@Icons.Material.Filled.Science">
+                وضع تجريبي
+            </MudChip>
+
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/profile">
+                <MudAvatar Size="Size.Small" Color="Color.Primary" Style="font-weight:800;">
+                    @Initials
+                </MudAvatar>
+                <span class="mr-2">@DisplayName</span>
+            </MudButton>
+
+            <MudTooltip Text="تبديل المزوّد (وضع تجريبي)">
+                <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" Color="Color.Inherit" OnClick="SwitchProviderAsync" />
+            </MudTooltip>
+        </MudAppBar>
+
+        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" Width="264px"
+                   Breakpoint="Breakpoint.Md" Variant="@DrawerVariant.Responsive" Class="provider-drawer"
+                   Anchor="Anchor.Right">
+            <NavMenu />
+        </MudDrawer>
+
+        <MudMainContent Class="provider-main">
+            <div class="provider-container">
+                @Body
+            </div>
+        </MudMainContent>
+    </MudLayout>
+</MudRTLProvider>
+
+@code {
+    private bool _drawerOpen = true;
+
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#0f766e",
+            Secondary = "#d99a1b",
+            AppbarBackground = "#ffffff",
+            AppbarText = "#172033",
+            Background = "#f5f7fb",
+            Surface = "#ffffff",
+            DrawerBackground = "#0f1b2d",
+            DrawerText = "#e8eefc",
+            TextPrimary = "#172033",
+            TextSecondary = "#6c7a92"
+        }
+    };
+
+    private string DisplayName => Session.Profile?.FullName ?? $"مزوّد #{Session.ProviderId}";
+
+    private string Initials
+    {
+        get
+        {
+            var profile = Session.Profile;
+            if (profile is null) return "م";
+            var first = profile.FirstName.Trim();
+            var last = profile.LastName.Trim();
+            var text = $"{(first.Length > 0 ? first[0] : 'م')}{(last.Length > 0 ? last[0] : ' ')}".Trim();
+            return text.Length == 0 ? "م" : text.ToUpperInvariant();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnSessionChanged;
+        await LoadProfileAsync();
+    }
+
+    private async Task LoadProfileAsync()
+    {
+        var profile = await Api.GetProfileAsync(Session.ProviderId);
+        if (profile is not null)
+            Session.SetProfile(profile);
+    }
+
+    private void OnSessionChanged() => InvokeAsync(async () =>
+    {
+        await LoadProfileAsync();
+        StateHasChanged();
+    });
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    private async Task SwitchProviderAsync()
+    {
+        var dialog = await DialogService.ShowAsync<ProviderSwitcherDialog>(
+            "تبديل المزوّد",
+            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: int providerId }) return;
+
+        Session.SetProvider(providerId);
+        await LoadProfileAsync();
+        Navigation.NavigateTo("/", forceLoad: false);
+    }
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
+}

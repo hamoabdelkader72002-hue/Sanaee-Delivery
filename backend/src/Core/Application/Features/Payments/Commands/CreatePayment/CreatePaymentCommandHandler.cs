@@ -222,6 +222,15 @@ namespace Core.Application.Features.Payments.Commands.CreatePayment
 
         private static void EnsureSupportedCombination(CreatePaymentCommand request)
         {
+            // الدفع النقدي معطّل مؤقتًا (سيُعاد تفعيله لاحقًا). الاكتفاء بالدفع من المحفظة.
+            if (request.Type == PaymentType.OrderPayment &&
+                request.Method == PaymentMethod.Cash)
+            {
+                throw new BadRequestException(
+                    "الدفع النقدي غير متاح حاليًا. يرجى الدفع من المحفظة.",
+                    "CASH_PAYMENT_DISABLED");
+            }
+
             if (request.Type == PaymentType.WalletTopUp &&
                 request.Method is PaymentMethod.Cash or PaymentMethod.Wallet)
             {

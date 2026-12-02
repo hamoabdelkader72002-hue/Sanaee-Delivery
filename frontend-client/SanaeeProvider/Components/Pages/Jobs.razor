@@ -1,0 +1,177 @@
+@page "/jobs"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>مهامي • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="مهامي" Subtitle="الطلبات التي قبل العميل عرضك عليها — تابع التنفيذ والدفع.">
+    <Actions>
+        <MudSelect T="string" Value="_filter" ValueChanged="OnFilterChanged"
+                   Label="الحالة" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:190px;">
+            <MudSelectItem T="string" Value="@("active")">النشطة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("completed")">المكتملة</MudSelectItem>
+            <MudSelectItem T="string" Value="@("cancelled")">الملغية</MudSelectItem>
+            <MudSelectItem T="string" Value="@("all")">الكل</MudSelectItem>
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <div class="kpi-grid mb-4">
+        <div class="kpi">
+            <div class="label">مهام نشطة</div>
+            <div class="value">@_jobs.Count(j => j.Status is OrderStatus.OfferAccepted or OrderStatus.InProgress)</div>
+            <div class="hint">تحتاج متابعة</div>
+        </div>
+        <div class="kpi">
+            <div class="label">قيد التنفيذ</div>
+            <div class="value">@_jobs.Count(j => j.Status == OrderStatus.InProgress)</div>
+            <div class="hint">جاري العمل عليها</div>
+        </div>
+        <div class="kpi">
+            <div class="label">مكتملة</div>
+            <div class="value">@_jobs.Count(j => j.Status == OrderStatus.Completed)</div>
+            <div class="hint">تم تسليمها</div>
+        </div>
+        <div class="kpi">
+            <div class="label">ملغية</div>
+            <div class="value">@_jobs.Count(j => j.Status == OrderStatus.Cancelled)</div>
+            <div class="hint">أُلغيت من أي طرف</div>
+        </div>
+    </div>
+
+    @if (_totalUnread > 0)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-3"
+                  Icon="@Icons.Material.Filled.MarkChatUnread">
+            لديك @_totalUnread رسالة جديدة في محادثات مهامك.
+        </MudAlert>
+    }
+
+    @if (!Filtered.Any())
+    {
+        <div class="empty">
+            <h3 style="margin:0 0 6px;">لا توجد مهام</h3>
+            <p>عند قبول العميل لأحد عروضك ستظهر المهمة هنا.</p>
+            <MudButton Href="/available" Variant="Variant.Filled" Color="Color.Primary">الطلبات المتاحة</MudButton>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var job in Filtered)
+            {
+                var unread = UnreadCount(job.OrderId);
+                <div class="order-card" @onclick="@(() => Navigation.NavigateTo($"/jobs/{job.OrderId}"))" style="cursor:pointer;">
+                    <div class="order-row">
+                        <div style="flex:1;min-width:240px;">
+                            <div class="d-flex align-center gap-2 flex-wrap">
+                                <MudIcon Icon="@ProviderFormat.OrderStatusIcon(job.Status)" Color="@ProviderFormat.OrderStatusColor(job.Status)" Size="Size.Small" />
+                                <span style="font-weight:800;">@job.Name</span>
+                                <span class="muted" style="font-size:12px;">طلب #@job.OrderId</span>
+                                <MudChip T="string" Size="Size.Small" Color="@ProviderFormat.OrderStatusColor(job.Status)">
+                                    @ProviderFormat.OrderStatusLabel(job.Status)
+                                </MudChip>
+                                @if (unread > 0)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Filled.MarkChatUnread">
+                                        رسائل جديدة (@unread)
+                                    </MudChip>
+                                }
+                            </div>
+                            <div class="order-meta">
+                                <span>@job.CustomerName</span>
+                                <span>•</span>
+                                <span>@job.AddressText</span>
+                                <span>•</span>
+                                <span>@ProviderFormat.LocalDate(job.CreatedAt)</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column align-end gap-2" @onclick:stopPropagation="true">
+                            @if (job.AgreedAmount > 0)
+                            {
+                                <div style="font-weight:800;color:var(--c-primary);">@ProviderFormat.Money(job.AgreedAmount)</div>
+                            }
+                            <div class="d-flex gap-2 flex-wrap">
+                                <MudButton Href="@($"/jobs/{job.OrderId}")" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.Visibility">
+                                    التفاصيل
+                                </MudButton>
+                                @if (job.Status is OrderStatus.OfferAccepted or OrderStatus.InProgress or OrderStatus.Completed)
+                                {
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small"
+                                               StartIcon="@Icons.Material.Filled.Forum"
+                                               OnClick="@(() => Navigation.NavigateTo($"/chat/{job.OrderId}"))">
+                                        المحادثة
+                                        @if (unread > 0)
+                                        {
+                                            <span class="notif-dot"></span>
+                                        }
+                                    </MudButton>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool _loading = true;
+    private List<ProviderOrder> _jobs = new();
+    private Dictionary<int, int> _unread = new();
+    private string _filter = "active";
+
+    private int _totalUnread => _unread.Values.Sum();
+    private int UnreadCount(int orderId) => _unread.TryGetValue(orderId, out var count) ? count : 0;
+
+    private IEnumerable<ProviderOrder> Filtered => _jobs
+        .Where(j => _filter switch
+        {
+            "completed" => j.Status == OrderStatus.Completed,
+            "cancelled" => j.Status == OrderStatus.Cancelled,
+            "all" => true,
+            _ => j.Status is OrderStatus.OfferAccepted or OrderStatus.InProgress
+        })
+        .OrderByDescending(j => j.CreatedAt);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var orders = await Api.GetAllOrdersAsync();
+        _jobs = orders
+            .Where(o => o.ProviderId == Session.ProviderId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToList();
+
+        await LoadUnreadAsync();
+        _loading = false;
+    }
+
+    private async Task LoadUnreadAsync()
+    {
+        _unread.Clear();
+
+        foreach (var job in _jobs)
+        {
+            var messages = await Api.GetMessagesAsync(job.OrderId);
+            var count = messages.Count(m => !m.IsSystemMessage && m.RecipientId == Session.UserId && m.ReadAt is null);
+            if (count > 0)
+                _unread[job.OrderId] = count;
+        }
+    }
+
+    private void OnFilterChanged(string filter) => _filter = filter;
+}

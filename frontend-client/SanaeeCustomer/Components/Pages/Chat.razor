@@ -1,6 +1,9 @@
 ﻿@page "/chat/{OrderId:int}"
+@implements IDisposable
 @inject CustomerApiClient Api
 @inject CustomerSession Session
+@inject MediaStorage Media
+@inject IJSRuntime JS
 @inject ISnackbar Snackbar
 
 <PageTitle>محادثة الطلب • صنايعي دليفري</PageTitle>
@@ -50,7 +53,7 @@
             تعذر تحميل المحادثة من الخادم.
             <div class="mt-2">
                 <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error"
-                           StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">
+                           StartIcon="@Icons.Material.Filled.Refresh" OnClick="() => LoadAsync()">
                     إعادة المحاولة
                 </MudButton>
             </div>
@@ -93,13 +96,10 @@
                 <div class="order-chat-row @side">
                     <div class="order-chat-message">
                         <div class="order-chat-meta">
-                            @if (message.Type != MessageType.Image || isSystem)
-                            {
-                                <span class="order-chat-sender">
-                                    @SenderLabel(message)
-                                    <span class="order-chat-role">(@SenderRole(message))</span>
-                                </span>
-                            }
+                            <span class="order-chat-sender">
+                                @SenderLabel(message)
+                                <span class="order-chat-role">(@SenderRole(message))</span>
+                            </span>
                             <span class="order-chat-time">@sentAt.ToString("HH:mm")</span>
                         </div>
 
@@ -127,14 +127,16 @@
                                 {
                                     <div class="order-chat-text order-chat-caption" dir="auto">@message.Content</div>
                                 }
-
-                                @if (imageSource is not null)
+                            }
+                            else if (message.Type == MessageType.Video)
+                            {
+                                @if (!string.IsNullOrWhiteSpace(message.AttachmentUrl))
                                 {
-                                    <MudButton OnClick="() => OpenImage(imageSource, imageAlt)"
-                                               Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
-                                               StartIcon="@Icons.Material.Filled.ZoomIn">
-                                        عرض الصورة
-                                    </MudButton>
+                                    <video class="order-chat-video" controls preload="metadata" src="@message.AttachmentUrl"></video>
+                                }
+                                else
+                                {
+                                    <div class="order-chat-text mud-text-secondary">تعذر عرض الفيديو المرفق.</div>
                                 }
                             }
                             else if (message.Type == MessageType.VoiceNote)
@@ -149,11 +151,6 @@
                                 @if (!string.IsNullOrWhiteSpace(message.AttachmentUrl))
                                 {
                                     <audio class="order-chat-audio" controls src="@message.AttachmentUrl"></audio>
-                                    <MudButton Href="@message.AttachmentUrl" Target="_blank" Size="Size.Small"
-                                               Variant="Variant.Text" Color="Color.Primary"
-                                               StartIcon="@Icons.Material.Filled.OpenInNew">
-                                        فتح الرسالة الصوتية
-                                    </MudButton>
                                 }
                             }
                             else if (message.Type == MessageType.Location)
@@ -191,14 +188,15 @@
                             }
                         </div>
 
-                        @if (!isSystem)
+                        @if (isCustomer)
                         {
                             var readClass = message.ReadAt is not null ? "read" : "unread";
-                            var readTitle = message.ReadAt is not null ? "تمت القراءة" : "لم يتم قراءتها بعد";
+                            var readTitle = message.ReadAt is not null ? "تمت القراءة" : "تم الإرسال";
                             <div class="order-chat-footer">
                                 <span class="order-chat-status @readClass" title="@readTitle" aria-label="@readTitle">
                                     <MudIcon Icon="@Icons.Material.Filled.DoneAll" Size="Size.Small" />
                                 </span>
+                                <span>@readTitle</span>
                             </div>
                         }
                     </div>
@@ -221,21 +219,36 @@
     @if (_provider is not null)
     {
         <div class="order-chat-composer">
+            <MudMenu Icon="@Icons.Material.Filled.AttachFile" Variant="Variant.Outlined" Color="Color.Default"
+                     Disabled="_sending" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                <MudMenuItem OnClick="@(() => PickFileAsync("chatFileImage"))" Icon="@Icons.Material.Filled.Image">صورة</MudMenuItem>
+                <MudMenuItem OnClick="@(() => PickFileAsync("chatFileVideo"))" Icon="@Icons.Material.Filled.Videocam">فيديو</MudMenuItem>
+                <MudMenuItem OnClick="@(() => PickFileAsync("chatFileAudio"))" Icon="@Icons.Material.Filled.Mic">رسالة صوتية</MudMenuItem>
+            </MudMenu>
+
             <MudTextField @bind-Value="_newMessage" Label="اكتب رسالة" Variant="Variant.Outlined"
-                          Margin="Margin.Dense" Lines="1" MaxLines="4" OnKeyDown="OnKeyDown" />
+                          Margin="Margin.Dense" Lines="1" MaxLines="4" Immediate="true" OnKeyDown="OnKeyDown" Disabled="_sending" />
             <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
                        OnClick="SendAsync" Disabled="@(_sending || string.IsNullOrWhiteSpace(_newMessage))">
                 إرسال
             </MudButton>
         </div>
 
+        <InputFile id="chatFileImage" OnChange="OnImageSelected" accept="image/*" style="display:none" />
+        <InputFile id="chatFileVideo" OnChange="OnVideoSelected" accept="video/*" style="display:none" />
+        <InputFile id="chatFileAudio" OnChange="OnAudioSelected" accept="audio/*" style="display:none" />
+
         <div class="d-flex justify-space-between align-center mt-2">
-            <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" Disabled="_loading">
+            <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" OnClick="() => LoadAsync()" Disabled="_loading">
                 تحديث
             </MudButton>
             @if (_sending)
             {
-                <MudText Typo="Typo.caption" Class="mud-text-secondary">جارٍ الإرسال...</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@(_uploadingLabel ?? "جارٍ الإرسال...")</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">تحديث تلقائي للرسائل وعلامات القراءة</MudText>
             }
         </div>
     }
@@ -253,6 +266,8 @@
     private bool _failed;
     private string? _previewImage;
     private string? _previewAlt;
+    private string? _uploadingLabel;
+    private CancellationTokenSource? _pollCts;
 
     private string ChatSubtitle => _order is null
         ? string.Empty
@@ -272,12 +287,19 @@
             ? "الفني"
             : _provider.FullName;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
-
-    private async Task LoadAsync()
+    protected override async Task OnInitializedAsync()
     {
-        _loading = true;
-        _failed = false;
+        await LoadAsync();
+        StartPolling();
+    }
+
+    private async Task LoadAsync(bool showLoader = true)
+    {
+        if (showLoader)
+        {
+            _loading = true;
+            _failed = false;
+        }
 
         _order = await Api.GetOrderAsync(OrderId);
 
@@ -287,17 +309,58 @@
         if (_provider is not null)
         {
             _messages = (await Api.GetMessagesAsync(OrderId)).ToList();
-            if (_messages.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError))
+            if (_messages.Count == 0 && !string.IsNullOrWhiteSpace(Api.LastError) && showLoader)
                 _failed = true;
+
+            // تعليم رسائل الطرف الآخر كمقروءة (تظهر للفني بعلامتي صح خضراء).
+            if (_messages.Any(m => !m.IsSystemMessage && m.SenderId == _provider.UserId && m.ReadAt is null))
+            {
+                var marked = await Api.MarkMessagesReadAsync(OrderId, _provider.UserId);
+                if (marked)
+                    _messages = (await Api.GetMessagesAsync(OrderId)).ToList();
+            }
         }
 
-        _loading = false;
+        if (showLoader)
+            _loading = false;
+    }
+
+    private void StartPolling()
+    {
+        _pollCts?.Cancel();
+        _pollCts = new CancellationTokenSource();
+        _ = PollAsync(_pollCts.Token);
+    }
+
+    private async Task PollAsync(CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(5), token);
+                if (token.IsCancellationRequested) break;
+
+                await InvokeAsync(async () =>
+                {
+                    await LoadAsync(showLoader: false);
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+            // تجاهل أخطاء التحديث الدوري.
+        }
     }
 
     private string SenderLabel(MessageItem message)
     {
         if (message.IsSystemMessage) return "النظام";
-        if (message.SenderId == Session.UserId) return CustomerDisplayName;
+        if (message.SenderId == Session.UserId) return "أنا";
         if (_provider is not null && message.SenderId == _provider.UserId) return ProviderDisplayName;
         return "مشارك آخر";
     }
@@ -308,6 +371,70 @@
         if (message.SenderId == Session.UserId) return "العميل";
         if (_provider is not null && message.SenderId == _provider.UserId) return "الفني";
         return "مشارك";
+    }
+
+    private Task PickFileAsync(string id) => JS.InvokeVoidAsync("sanaeePickFile", id).AsTask();
+
+    private async Task OnImageSelected(InputFileChangeEventArgs e) => await SendMediaAsync(e.File, MessageType.Image);
+    private async Task OnVideoSelected(InputFileChangeEventArgs e) => await SendMediaAsync(e.File, MessageType.Video);
+    private async Task OnAudioSelected(InputFileChangeEventArgs e) => await SendMediaAsync(e.File, MessageType.VoiceNote);
+
+    private async Task SendMediaAsync(IBrowserFile file, MessageType type)
+    {
+        if (_provider is null || file is null || _sending) return;
+
+        if (file.Size > Media.MaxBytes)
+        {
+            Snackbar.Add("حجم الملف كبير جدًا (الحد 30 ميجابايت).", Severity.Warning);
+            return;
+        }
+
+        _sending = true;
+        _uploadingLabel = type switch
+        {
+            MessageType.Video => "جارٍ رفع الفيديو...",
+            MessageType.VoiceNote => "جارٍ رفع الرسالة الصوتية...",
+            _ => "جارٍ رفع الصورة..."
+        };
+
+        try
+        {
+            using var buffer = new MemoryStream();
+            await using (var stream = file.OpenReadStream(Media.MaxBytes))
+                await stream.CopyToAsync(buffer);
+
+            var bytes = buffer.ToArray();
+            var url = await Media.SaveAsync(bytes, file.Name);
+            if (url is null)
+            {
+                Snackbar.Add("نوع الملف غير مدعوم.", Severity.Warning);
+                return;
+            }
+
+            bool ok;
+            if (type == MessageType.VoiceNote)
+            {
+                var duration = await JS.InvokeAsync<int>("sanaeeMediaDuration", Convert.ToBase64String(bytes), file.ContentType ?? "audio/mpeg");
+                ok = await Api.SendVoiceAsync(OrderId, Session.UserId, _provider.UserId, url, Math.Max(1, duration));
+            }
+            else
+            {
+                ok = await Api.SendMediaAsync(OrderId, Session.UserId, _provider.UserId, type, url, null);
+            }
+
+            if (!ok)
+            {
+                Snackbar.Add(Api.LastError ?? "تعذر إرسال المرفق.", Severity.Error);
+                return;
+            }
+
+            await LoadAsync(showLoader: false);
+        }
+        finally
+        {
+            _sending = false;
+            _uploadingLabel = null;
+        }
     }
 
     private async Task SendAsync()
@@ -325,7 +452,7 @@
         }
 
         _newMessage = null;
-        await LoadAsync();
+        await LoadAsync(showLoader: false);
     }
 
     private async Task OnKeyDown(KeyboardEventArgs args)
@@ -358,5 +485,11 @@
         return duration.TotalHours >= 1
             ? duration.ToString(@"h\:mm\:ss")
             : duration.ToString(@"m\:ss");
+    }
+
+    public void Dispose()
+    {
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
     }
 }

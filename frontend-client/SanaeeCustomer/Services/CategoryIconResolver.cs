@@ -44,6 +44,19 @@ public static class CategoryIconResolver
         return null;
     }
 
+    /// <summary>نفس المنطق لكن بمعرّف التصنيف ورابط الأيقونة مباشرة (لأنواع غير CategoryItem).</summary>
+    public static string? Resolve(int categoryId, string? iconUrl)
+    {
+        var icon = iconUrl?.Trim();
+        if (string.IsNullOrWhiteSpace(icon)) return null;
+
+        if (IsWebUrl(icon)) return icon;
+        if (icon.StartsWith('/')) return icon;
+        if (IsLocalPath(icon) && LocalFileIsUsable(icon)) return $"/category-icon/{categoryId}";
+
+        return null;
+    }
+
     public static string? GetContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {
         ".png" => "image/png",

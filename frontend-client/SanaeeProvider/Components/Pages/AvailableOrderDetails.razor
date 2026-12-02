@@ -1,0 +1,221 @@
+@page "/available/{Id:int}"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>تفاصيل الطلب • صنايعي دليفري</PageTitle>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_order is null)
+{
+    <MudAlert Severity="Severity.Error">تعذر تحميل الطلب. @Api.LastError</MudAlert>
+}
+else
+{
+    <PageHeader Title="@($"طلب #{_order.OrderId}")" Subtitle="@_order.Name">
+        <Actions>
+            <MudButton Href="/available" Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Filled.ArrowForward">الطلبات المتاحة</MudButton>
+        </Actions>
+    </PageHeader>
+
+    <div class="d-flex align-center gap-2 flex-wrap mb-3">
+        <MudChip T="string" Color="@ProviderFormat.OrderStatusColor(_order.Status)" Icon="@ProviderFormat.OrderStatusIcon(_order.Status)">
+            @ProviderFormat.OrderStatusLabel(_order.Status)
+        </MudChip>
+        <MudChip T="string" Variant="Variant.Outlined" Color="Color.Default" Icon="@Icons.Material.Filled.Schedule">
+            @ProviderFormat.LocalDate(_order.CreatedAt)
+        </MudChip>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.35fr .65fr;gap:14px;">
+        <div class="d-flex flex-column gap-3">
+            <MudPaper Class="form-card" Elevation="0">
+                <MudText Typo="Typo.h6" Class="mb-2">تفاصيل المشكلة</MudText>
+                <MudText Typo="Typo.body1" Class="mb-3">@(string.IsNullOrWhiteSpace(_order.ProblemDescription) ? "بدون وصف" : _order.ProblemDescription)</MudText>
+
+                <MudDivider Class="my-3" />
+
+                <div class="d-flex flex-column gap-2">
+                    <div class="d-flex align-center gap-2 flex-wrap">
+                        <MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Size="Size.Small" />
+                        <span>العميل: @_order.CustomerName</span>
+                        <MudButton Variant="Variant.Text" Color="Color.Info" Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Badge" OnClick="OpenCustomerInfoAsync">
+                            معلومات العميل
+                        </MudButton>
+                    </div>
+                    <div class="d-flex align-center gap-2">
+                        <MudIcon Icon="@Icons.Material.Filled.LocationOn" Color="Color.Primary" Size="Size.Small" />
+                        <span>@_order.AddressText</span>
+                    </div>
+                    @if (_order.VisitingTime is not null)
+                    {
+                        <div class="d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.Event" Color="Color.Primary" Size="Size.Small" />
+                            <span>الزيارة المفضلة: @ProviderFormat.LocalDate(_order.VisitingTime.Value)</span>
+                        </div>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_order.ProblemPhoto))
+                {
+                    <MudDivider Class="my-3" />
+                    <MudText Typo="Typo.caption" Class="muted mb-1">صورة المشكلة</MudText>
+                    <a href="@_order.ProblemPhoto" target="_blank" rel="noopener" style="color:var(--c-primary);word-break:break-all;">@_order.ProblemPhoto</a>
+                }
+            </MudPaper>
+
+            <MudPaper Class="form-card" Elevation="0">
+                <MudText Typo="Typo.h6" Class="mb-2">عرضي</MudText>
+                @if (_myOffer is null)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        لم تقدّم عرضًا على هذا الطلب بعد.
+                    </MudAlert>
+                }
+                else
+                {
+                    <div style="border:1px solid var(--c-line);border-radius:16px;padding:14px;">
+                        <div class="d-flex justify-space-between gap-2 flex-wrap">
+                            <div>
+                                <div style="font-weight:800;">عرض #@_myOffer.OfferId</div>
+                                <div class="order-meta">
+                                    <span>الوصول: @ProviderFormat.LocalDate(_myOffer.ArrivalTime)</span>
+                                    <span>•</span>
+                                    <span>@ProviderFormat.OfferStatusLabel(_myOffer.Status)</span>
+                                </div>
+                            </div>
+                            <div class="text-left">
+                                <div style="font-weight:800;color:var(--c-primary);">@ProviderFormat.Money(_myOffer.Total)</div>
+                                <div class="muted" style="font-size:11px;">مصنعية @ProviderFormat.Money(_myOffer.LaborCost)</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </MudPaper>
+        </div>
+
+        <div class="d-flex flex-column gap-3">
+            <MudPaper Class="form-card" Elevation="0">
+                <MudText Typo="Typo.h6" Class="mb-3">إجراءات</MudText>
+
+                @if (_order.Status == OrderStatus.Pending && !HasActiveOffer)
+                {
+                    <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Send" OnClick="OpenOfferAsync" Class="mb-2">
+                        تقديم عرض سعر
+                    </MudButton>
+                }
+                else if (_myOffer is not null && _myOffer.Status == OfferStatus.Accepted)
+                {
+                    <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.Build" Href="@($"/jobs/{_order.OrderId}")" Class="mb-2">
+                        فتح المهمة
+                    </MudButton>
+                }
+                else if (HasActiveOffer)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        لديك عرض قيد المراجعة على هذا الطلب.
+                    </MudAlert>
+                }
+                else if (_order.Status != OrderStatus.Pending)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true">
+                        لم يعد هذا الطلب متاحًا لتقديم العروض.
+                    </MudAlert>
+                }
+            </MudPaper>
+
+            <MudPaper Class="form-card" Elevation="0">
+                <MudText Typo="Typo.h6" Class="mb-2">ملخص</MudText>
+                <div class="d-flex justify-space-between py-1">
+                    <span class="muted">الحالة</span>
+                    <span>@ProviderFormat.OrderStatusLabel(_order.Status)</span>
+                </div>
+                <div class="d-flex justify-space-between py-1">
+                    <span class="muted">التصنيف</span>
+                    <span>@_order.Name</span>
+                </div>
+                <div class="d-flex justify-space-between py-1">
+                    <span class="muted">مقدّم الطلب</span>
+                    <span>@_order.CustomerName</span>
+                </div>
+                <div class="d-flex justify-space-between py-1">
+                    <span class="muted">تاريخ التقديم</span>
+                    <span>@ProviderFormat.LocalDate(_order.CreatedAt)</span>
+                </div>
+            </MudPaper>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private ProviderOrderDetails? _order;
+    private List<OfferItem> _offers = new();
+    private OfferItem? _myOffer;
+    private bool _loading = true;
+
+    private bool HasActiveOffer => _myOffer is not null &&
+        _myOffer.Status is OfferStatus.Pending or OfferStatus.Accepted;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _order = await Api.GetOrderAsync(Id);
+        _offers = (await Api.GetOffersAsync(Id)).ToList();
+
+        _myOffer = _offers
+            .Where(o => o.ProviderId == Session.ProviderId && o.Status != OfferStatus.Cancelled)
+            .OrderByDescending(o => o.Status == OfferStatus.Accepted)
+            .ThenByDescending(o => o.Status == OfferStatus.Pending)
+            .ThenByDescending(o => o.CreatedAt)
+            .FirstOrDefault();
+
+        _loading = false;
+    }
+
+    private async Task OpenCustomerInfoAsync()
+    {
+        if (_order is null) return;
+
+        var parameters = new DialogParameters
+        {
+            { nameof(CustomerInfoDialog.UserId), _order.UserId }
+        };
+
+        await DialogService.ShowAsync<CustomerInfoDialog>(
+            "معلومات مقدّم الطلب",
+            parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+    }
+
+    private async Task OpenOfferAsync()
+    {
+        if (_order is null) return;
+
+        var parameters = new DialogParameters
+        {
+            { nameof(OfferDialog.OrderId), _order.OrderId },
+            { nameof(OfferDialog.ProviderId), Session.ProviderId }
+        };
+
+        var dialog = await DialogService.ShowAsync<OfferDialog>(
+            "تقديم عرض سعر",
+            parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+}

@@ -1,0 +1,99 @@
+@namespace SanaeeCustomer.Components.Shared
+@inject CustomerApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">طلب تعديل الاتفاق</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="muted mb-3">
+            قيمة الاتفاق الحالية: <b>@CustomerFormat.Money(CurrentAmount)</b>.
+            اقترح القيمة الجديدة وسيراجعها الطرف الآخر.
+        </MudText>
+
+        <MudNumericField @bind-Value="_laborCost" Label="المصنعية الجديدة (ج.م)"
+                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Max="1000000"
+                         Format="N2" Class="mb-2" />
+
+        <MudNumericField @bind-Value="_materialCost" Label="تكلفة المواد الجديدة (اختياري)"
+                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Max="1000000"
+                         Format="N2" Class="mb-2" />
+
+        <MudTextField @bind-Value="_reason" Label="سبب التعديل"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3"
+                      MaxLength="500" Class="mb-2" />
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_busy">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
+                   OnClick="SubmitAsync" Disabled="_busy">
+            إرسال طلب التعديل
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int OrderId { get; set; }
+    [Parameter] public int UserId { get; set; }
+    [Parameter] public decimal CurrentAmount { get; set; }
+
+    private decimal? _laborCost;
+    private decimal? _materialCost;
+    private string? _reason;
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _laborCost = CurrentAmount;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+
+        var labor = _laborCost ?? 0m;
+        var newAmount = labor + (_materialCost ?? 0m);
+
+        if (newAmount <= 0)
+        {
+            _error = "أدخل قيمة جديدة صحيحة.";
+            return;
+        }
+
+        if (newAmount == CurrentAmount)
+        {
+            _error = "القيمة الجديدة يجب أن تختلف عن القيمة الحالية.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_reason) || _reason.Trim().Length < 5)
+        {
+            _error = "اكتب سببًا واضحًا للتعديل (5 أحرف على الأقل).";
+            return;
+        }
+
+        _busy = true;
+        var ok = await Api.RequestAmendmentAsync(OrderId, labor, _materialCost, _reason.Trim(), UserId);
+        _busy = false;
+
+        if (!ok)
+        {
+            _error = Api.LastError ?? "تعذر إرسال طلب التعديل.";
+            return;
+        }
+
+        Snackbar.Add("تم إرسال طلب التعديل.", Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

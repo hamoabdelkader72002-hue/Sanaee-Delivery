@@ -53,36 +53,53 @@
         }
         else if (_paymentId is null)
         {
-            <MudText Typo="Typo.subtitle2" Class="mb-2">اختر طريقة الدفع</MudText>
-            <div class="d-flex flex-column gap-2">
-                <div class="category-card" style="text-align:right;padding:14px;cursor:pointer;border-color:@(MethodBorder(PaymentMethod.Cash));"
-                     @onclick="@(() => _method = PaymentMethod.Cash)">
-                    <div class="d-flex align-center gap-2">
-                        <MudIcon Icon="@Icons.Material.Filled.Payments" Color="Color.Primary" />
-                        <div>
-                            <div style="font-weight:700;">الدفع نقدًا عند التنفيذ</div>
-                            <div class="muted" style="font-size:12px;">سيصلك رمز تحصيل لتأكيد استلام الفني للمبلغ.</div>
+            @if (!_confirming)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mb-2">اختر طريقة الدفع</MudText>
+                <div class="d-flex flex-column gap-2">
+                    <div class="category-card" style="text-align:right;padding:14px;cursor:pointer;border-color:@(MethodBorder(PaymentMethod.Wallet));"
+                         @onclick="@(() => _method = PaymentMethod.Wallet)">
+                        <div class="d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" />
+                            <div>
+                                <div style="font-weight:700;">الدفع من المحفظة</div>
+                                <div class="muted" style="font-size:12px;">يُخصم المبلغ مباشرة من رصيد محفظتك.</div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="category-card" style="text-align:right;padding:14px;cursor:pointer;border-color:@(MethodBorder(PaymentMethod.Wallet));"
-                     @onclick="@(() => _method = PaymentMethod.Wallet)">
-                    <div class="d-flex align-center gap-2">
-                        <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" />
-                        <div>
-                            <div style="font-weight:700;">الدفع من المحفظة</div>
-                            <div class="muted" style="font-size:12px;">يُخصم المبلغ مباشرة من رصيد محفظتك.</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <div class="d-flex justify-space-between mt-4">
-                <MudButton OnClick="Close">إلغاء</MudButton>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreatePaymentAsync" Disabled="_busy">
-                    @(_busy ? "جارٍ إنشاء الدفعة..." : "متابعة الدفع")
-                </MudButton>
-            </div>
+                <div class="d-flex justify-space-between mt-4">
+                    <MudButton OnClick="Close">إلغاء</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => _confirming = true)" Disabled="_busy">
+                        متابعة الدفع
+                    </MudButton>
+                </div>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-3"
+                          Icon="@Icons.Material.Filled.HelpOutline">
+                    تأكيد الدفع
+                </MudAlert>
+                <div class="form-card" style="box-shadow:none;padding:14px;">
+                    <div class="d-flex justify-space-between py-1">
+                        <span class="muted">المبلغ</span>
+                        <span style="font-weight:800;color:var(--c-primary);">@CustomerFormat.Money(Amount)</span>
+                    </div>
+                    <div class="d-flex justify-space-between py-1">
+                        <span class="muted">طريقة الدفع</span>
+                        <span>@CustomerFormat.PaymentMethodLabel(_method)</span>
+                    </div>
+                </div>
+                <MudText Typo="Typo.body2" Class="muted mt-2">هل تريد تأكيد تنفيذ عملية الدفع؟</MudText>
+                <div class="d-flex justify-space-between mt-3">
+                    <MudButton OnClick="@(() => _confirming = false)" Disabled="_busy">رجوع</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreatePaymentCoreAsync" Disabled="_busy">
+                        @(_busy ? "جارٍ إنشاء الدفعة..." : "تأكيد الدفع")
+                    </MudButton>
+                </div>
+            }
         }
         else if (_cashCode is not null)
         {
@@ -129,13 +146,14 @@
     [Parameter] public decimal Amount { get; set; }
     [Parameter] public string? ProviderName { get; set; }
 
-    private PaymentMethod _method = PaymentMethod.Cash;
+    private PaymentMethod _method = PaymentMethod.Wallet;
     private int? _paymentId;
     private CashPaymentCode? _cashCode;
     private string? _codeInput;
     private string? _error;
     private bool _busy;
     private bool _paidSuccess;
+    private bool _confirming;
     private bool _showDispute;
     private string? _disputeReason;
     private string? _complaintReason;
@@ -143,7 +161,7 @@
     private string MethodBorder(PaymentMethod method)
         => _method == method ? "var(--c-primary)" : "var(--c-line)";
 
-    private async Task CreatePaymentAsync()
+    private async Task CreatePaymentCoreAsync()
     {
         _error = null;
 
@@ -153,6 +171,7 @@
             return;
         }
 
+        _confirming = false;
         _busy = true;
         var paymentId = await Api.CreatePaymentAsync(new CreatePaymentRequest
         {

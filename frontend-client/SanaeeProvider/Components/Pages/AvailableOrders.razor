@@ -1,0 +1,162 @@
+@page "/available"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>الطلبات المتاحة • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="الطلبات المتاحة" Subtitle="طلبات جديدة مطابقة لتصنيفاتك — قدّم عرضك قبل غيرك.">
+    <Actions>
+        <MudTextField @bind-Value="_search" Placeholder="ابحث بالعميل أو التصنيف..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="300"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:240px;" />
+        <MudSelect T="int?" Value="_categoryFilter" ValueChanged="OnCategoryChanged" Clearable="true"
+                   Label="التصنيف" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:180px;">
+            <MudSelectItem T="int?" Value="@((int?)null)">الكل</MudSelectItem>
+            @foreach (var category in _categories)
+            {
+                <MudSelectItem T="int?" Value="@((int?)category.CategoryId)">@category.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (!Filtered.Any())
+{
+    <div class="empty">
+        <h3 style="margin:0 0 6px;">لا توجد طلبات متاحة</h3>
+        <p>لا توجد حاليًا طلبات جديدة مطابقة لتصنيفاتك. جرّب التحديث لاحقًا.</p>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Filtered)
+        {
+            var myOffer = item.MyOffer(Session.ProviderId);
+            <div class="order-card">
+                <div class="order-row">
+                    <div style="flex:1;min-width:220px;">
+                        <div class="d-flex align-center gap-2 flex-wrap">
+                            <MudIcon Icon="@Icons.Material.Filled.Handyman" Color="Color.Primary" Size="Size.Small" />
+                            <span style="font-weight:800;">@item.Order.Name</span>
+                            <span class="muted" style="font-size:12px;">طلب #@item.Order.OrderId</span>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning">بانتظار العروض</MudChip>
+                        </div>
+                        <div class="order-meta">
+                            <span><MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" /> @item.Order.CustomerName</span>
+                            <span>•</span>
+                            <span>@ProviderFormat.TimeAgo(item.Order.CreatedAt)</span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-center gap-2 flex-wrap">
+                        <MudTooltip Text="تفاصيل الطلب">
+                            <MudIconButton Icon="@Icons.Material.Filled.Visibility" Color="Color.Primary" Size="Size.Medium"
+                                           OnClick="@(() => Navigation.NavigateTo($"/available/{item.Order.OrderId}"))" />
+                        </MudTooltip>
+
+                        @if (myOffer is null)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
+                                       OnClick="@(() => OpenOfferAsync(item.Order))">
+                                تقديم عرض
+                            </MudButton>
+                        }
+                        else if (myOffer.Status == OfferStatus.Pending)
+                        {
+                            <MudChip T="string" Color="Color.Info">عرضك بانتظار العميل</MudChip>
+                        }
+                        else if (myOffer.Status == OfferStatus.Accepted)
+                        {
+                            <MudChip T="string" Color="Color.Success">تم قبول عرضك</MudChip>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" Href="@($"/jobs/{item.Order.OrderId}")">فتح المهمة</MudButton>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Color="@ProviderFormat.OfferStatusColor(myOffer.Status)">@ProviderFormat.OfferStatusLabel(myOffer.Status)</MudChip>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Send"
+                                       OnClick="@(() => OpenOfferAsync(item.Order))">
+                                عرض جديد
+                            </MudButton>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "categoryId")]
+    public int? CategoryId { get; set; }
+
+    private bool _loading = true;
+    private List<OrderWithOffers> _all = new();
+    private List<ProviderCategoryInfo> _categories = new();
+    private string? _search;
+    private int? _categoryFilter;
+
+    private IEnumerable<OrderWithOffers> Filtered => _all
+        .Where(x => _categoryFilter is null || x.Order.CategoryId == _categoryFilter)
+        .Where(x => string.IsNullOrWhiteSpace(_search) ||
+                    x.Order.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+                    x.Order.CustomerName.Contains(_search, StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(x => x.Order.CreatedAt);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session.Profile is null)
+        {
+            var profile = await Api.GetProfileAsync(Session.ProviderId);
+            if (profile is not null) Session.SetProfile(profile);
+        }
+
+        _categories = Session.Profile?.Categories?.ToList() ?? new();
+        _categoryFilter = CategoryId;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var myCategoryIds = _categories.Select(c => c.CategoryId).ToHashSet();
+        var orders = await Api.LoadOrdersWithOffersAsync();
+
+        _all = orders
+            .Where(o => o.Order.Status == OrderStatus.Pending)
+            .Where(o => myCategoryIds.Count == 0 || myCategoryIds.Contains(o.Order.CategoryId))
+            .ToList();
+
+        _loading = false;
+    }
+
+    private void OnCategoryChanged(int? categoryId) => _categoryFilter = categoryId;
+
+    private async Task OpenOfferAsync(ProviderOrder order)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(OfferDialog.OrderId), order.OrderId },
+            { nameof(OfferDialog.ProviderId), Session.ProviderId }
+        };
+
+        var dialog = await DialogService.ShowAsync<OfferDialog>(
+            "تقديم عرض سعر",
+            parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+}

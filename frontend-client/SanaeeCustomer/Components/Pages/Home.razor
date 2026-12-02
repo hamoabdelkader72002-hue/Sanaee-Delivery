@@ -45,8 +45,8 @@ else
         </div>
         <div class="kpi">
             <div class="label">عروض بانتظارك</div>
-            <div class="value">@PendingOrdersCount</div>
-            <div class="hint">طلبات لديها عروض</div>
+            <div class="value">@PendingOffersOrdersCount</div>
+            <div class="hint">طلبات لديها عروض متاحة</div>
         </div>
     </div>
 
@@ -136,7 +136,7 @@ else
 
     private int ActiveCount => _orders.Count(o => o.Status is OrderStatus.Pending or OrderStatus.OfferAccepted or OrderStatus.InProgress);
     private int CompletedCount => _orders.Count(o => o.Status == OrderStatus.Completed);
-    private int PendingOrdersCount => _orders.Count(o => o.Status == OrderStatus.Pending);
+    private int PendingOffersOrdersCount { get; set; }
 
     private string Greeting
     {
@@ -156,6 +156,17 @@ else
 
         _categories = (await Api.GetCategoriesAsync()).Where(c => c.IsActive).ToList();
         _orders = (await Api.GetOrdersAsync(Session.UserId)).ToList();
+
+        // عدّ الطلبات التي لديها عروض فعلية بانتظار قرار العميل (وليس الطلبات المعلّقة فقط).
+        var ordersWithPendingOffers = 0;
+        foreach (var order in _orders.Where(o => o.Status == OrderStatus.Pending))
+        {
+            var offers = await Api.GetOffersAsync(order.OrderId);
+            if (offers.Any(offer => offer.Status == OfferStatus.Pending))
+                ordersWithPendingOffers++;
+        }
+        PendingOffersOrdersCount = ordersWithPendingOffers;
+
         _loading = false;
     }
 

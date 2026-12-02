@@ -1,0 +1,185 @@
+@page "/"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>الرئيسية • صنايعي دليفري</PageTitle>
+
+<div class="hero">
+    <div style="position:relative;z-index:1;">
+        <div style="font-size:13px;color:rgba(255,255,255,.7);font-weight:700;letter-spacing:.4px;">مرحبًا بك في بوابة المزوّد</div>
+        <h1>@Greeting، @(Session.Profile?.FirstName ?? "زميلنا العزيز") 👋</h1>
+        <p>استعرض الطلبات المتاحة، قدّم عروضك، وتابع مهامك وأرباحك من مكان واحد.</p>
+        <div class="hero-actions">
+            <MudButton Href="/available" Variant="Variant.Filled" Color="Color.Warning" StartIcon="@Icons.Material.Filled.WorkOutline">
+                الطلبات المتاحة
+            </MudButton>
+            <MudButton Href="/jobs" Variant="Variant.Outlined" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Build">
+                مهامي
+            </MudButton>
+        </div>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-4" />
+}
+else
+{
+    <div class="kpi-grid mt-4">
+        <div class="kpi">
+            <div class="label">طلبات متاحة</div>
+            <div class="value">@_available.Count</div>
+            <div class="hint">مطابقة لتصنيفاتك</div>
+        </div>
+        <div class="kpi">
+            <div class="label">عروضي المعلّقة</div>
+            <div class="value">@_pendingOffers</div>
+            <div class="hint">بانتظار قرار العملاء</div>
+        </div>
+        <div class="kpi">
+            <div class="label">مهام نشطة</div>
+            <div class="value">@_activeJobs.Count</div>
+            <div class="hint">@_completedCount مهمة مكتملة</div>
+        </div>
+        <div class="kpi">
+            <div class="label">رصيد المحفظة</div>
+            <div class="value" style="font-size:24px;">@(_wallet is null ? "—" : ProviderFormat.Money(_wallet.Balance))</div>
+            <div class="hint">@(_wallet is null ? "لا توجد محفظة" : "أرباحك وعهدك النقدية")</div>
+        </div>
+    </div>
+
+    <div class="section-head">
+        <div>
+            <h2>تصنيفاتك</h2>
+            <p>الخدمات التي يمكنك استقبال طلبات منها.</p>
+        </div>
+        <MudButton Href="/profile" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowBack">الملف الشخصي</MudButton>
+    </div>
+
+    @if (_categories.Count == 0)
+    {
+        <div class="empty">لم يتم ربط تصنيفات بحسابك بعد. تواصل مع الإدارة.</div>
+    }
+    else
+    {
+        <div class="category-grid">
+            @foreach (var category in _categories)
+            {
+                <div class="category-card" @onclick="@(() => Navigation.NavigateTo($"/available?categoryId={category.CategoryId}"))">
+                    <div class="category-icon">
+                        @if (CategoryIconResolver.ResolveIcon(category.CategoryId, category.IconUrl) is string iconUrl)
+                        {
+                            <img src="@iconUrl" alt="@category.Name" style="width:36px;height:36px;object-fit:contain;" />
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Handyman" Size="Size.Large" />
+                        }
+                    </div>
+                    <div class="name">@category.Name</div>
+                    <div class="desc">خبرة @category.YearsOfExperience سنة</div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="section-head">
+        <div>
+            <h2>أحدث الطلبات المتاحة</h2>
+            <p>طلبات جديدة يمكنك تقديم عرض عليها.</p>
+        </div>
+        <MudButton Href="/available" Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowBack">كل الطلبات</MudButton>
+    </div>
+
+    @if (_available.Count == 0)
+    {
+        <div class="empty">
+            <h3 style="margin:0 0 6px;">لا توجد طلبات متاحة الآن</h3>
+            <p>سنعرض هنا أي طلب جديد يطابق تصنيفاتك.</p>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var item in _available.OrderByDescending(x => x.Order.CreatedAt).Take(3))
+            {
+                <div class="order-card" @onclick="@(() => Navigation.NavigateTo($"/available?categoryId={item.Order.CategoryId}"))" style="cursor:pointer;">
+                    <div class="order-row">
+                        <div style="flex:1;min-width:220px;">
+                            <div class="d-flex align-center gap-2 flex-wrap">
+                                <MudIcon Icon="@Icons.Material.Filled.Handyman" Color="Color.Primary" Size="Size.Small" />
+                                <span style="font-weight:800;">@item.Order.Name</span>
+                                <span class="muted" style="font-size:12px;">طلب #@item.Order.OrderId</span>
+                            </div>
+                            <div class="order-meta">
+                                <span>@item.Order.CustomerName</span>
+                                <span>•</span>
+                                <span>@item.Order.AddressText</span>
+                                <span>•</span>
+                                <span>@ProviderFormat.TimeAgo(item.Order.CreatedAt)</span>
+                            </div>
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">بانتظار العروض</MudChip>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool _loading = true;
+    private List<OrderWithOffers> _available = new();
+    private List<ProviderCategoryInfo> _categories = new();
+    private List<OrderWithOffers> _activeJobs = new();
+    private int _completedCount;
+    private int _pendingOffers;
+    private WalletInfo? _wallet;
+
+    private string Greeting
+    {
+        get
+        {
+            var hour = DateTime.Now.Hour;
+            if (hour < 12) return "صباح الخير";
+            return "مساء الخير";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session.Profile is null)
+        {
+            var profile = await Api.GetProfileAsync(Session.ProviderId);
+            if (profile is not null) Session.SetProfile(profile);
+        }
+
+        _categories = Session.Profile?.Categories?.ToList() ?? new();
+        var myCategoryIds = _categories.Select(c => c.CategoryId).ToHashSet();
+
+        var orders = await Api.LoadOrdersWithOffersAsync();
+
+        _available = orders
+            .Where(o => o.Order.Status == OrderStatus.Pending)
+            .Where(o => myCategoryIds.Count == 0 || myCategoryIds.Contains(o.Order.CategoryId))
+            .Where(o => o.MyOffer(Session.ProviderId) is null)
+            .ToList();
+
+        _pendingOffers = orders
+            .SelectMany(o => o.Offers)
+            .Count(offer => offer.ProviderId == Session.ProviderId && offer.Status == OfferStatus.Pending);
+
+        _activeJobs = orders
+            .Where(o => o.Order.ProviderId == Session.ProviderId &&
+                        o.Order.Status is OrderStatus.OfferAccepted or OrderStatus.InProgress)
+            .ToList();
+
+        _completedCount = orders.Count(o => o.Order.ProviderId == Session.ProviderId && o.Order.Status == OrderStatus.Completed);
+
+        _wallet = await Api.GetWalletAsync(Session.UserId);
+
+        _loading = false;
+    }
+}

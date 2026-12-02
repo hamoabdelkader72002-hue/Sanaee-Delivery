@@ -148,6 +148,13 @@ public sealed class OrderValidationAndActorTests
         database.Context.Users.AddRange(customer, otherCustomer);
         database.Context.Categories.Add(category);
         database.Context.Addresses.Add(address);
+
+        var customerWallet = new Wallet(customer.UserId);
+        customerWallet.Deposit(100m);
+        var otherWallet = new Wallet(otherCustomer.UserId);
+        otherWallet.Deposit(100m);
+        database.Context.Wallets.AddRange(customerWallet, otherWallet);
+
         await database.Context.SaveChangesAsync();
     }
 

@@ -560,6 +560,20 @@ html, body {
     filter: none;
 }
 
+.order-chat-status.unread {
+    color: #8a97ab;
+    filter: none;
+}
+
+.order-chat-video {
+    display: block;
+    max-width: 100%;
+    max-height: 320px;
+    margin-top: 6px;
+    border-radius: 10px;
+    background: #000;
+}
+
 .order-chat-text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;

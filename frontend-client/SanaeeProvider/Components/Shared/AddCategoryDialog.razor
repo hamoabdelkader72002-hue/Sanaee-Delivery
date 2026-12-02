@@ -1,0 +1,96 @@
+@namespace SanaeeProvider.Components.Shared
+@inject ProviderApiClient Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">إضافة تصنيف</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="muted mb-3">
+            أضف تخصصًا جديدًا لحسابك ليظهر في الطلبات المتاحة التي تطابق مهاراتك.
+        </MudText>
+
+        @if (AvailableCategories.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                لا توجد تصنيفات متاحة للإضافة حاليًا.
+            </MudAlert>
+        }
+        else
+        {
+            <MudSelect T="int" @bind-Value="_categoryId" Label="التصنيف"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2">
+                @foreach (var category in AvailableCategories)
+                {
+                    <MudSelectItem T="int" Value="@category.CategoryId">@category.Name</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudNumericField @bind-Value="_years" Label="سنوات الخبرة"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Max="80"
+                             Format="N0" Class="mb-2" />
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_busy">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="SubmitAsync" Disabled="@(_busy || AvailableCategories.Count == 0)">
+            إضافة
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int ProviderId { get; set; }
+    [Parameter] public IReadOnlyList<CategoryItem> AvailableCategories { get; set; } = Array.Empty<CategoryItem>();
+
+    private int _categoryId;
+    private int _years = 1;
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _categoryId = AvailableCategories.Count > 0 ? AvailableCategories[0].CategoryId : 0;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+
+        if (_categoryId <= 0)
+        {
+            _error = "اختر تصنيفًا.";
+            return;
+        }
+
+        if (_years <= 0)
+        {
+            _error = "أدخل سنوات خبرة صحيحة (أكبر من صفر).";
+            return;
+        }
+
+        _busy = true;
+        var id = await Api.CreateProviderCategoryAsync(ProviderId, _categoryId, _years);
+        _busy = false;
+
+        if (id is null)
+        {
+            _error = Api.LastError ?? "تعذر إضافة التصنيف.";
+            return;
+        }
+
+        Snackbar.Add("تم إضافة التصنيف بنجاح.", Severity.Success);
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

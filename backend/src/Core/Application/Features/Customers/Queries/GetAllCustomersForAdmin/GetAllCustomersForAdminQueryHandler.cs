@@ -43,6 +43,10 @@ namespace Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin
                     FirstName = c.FirstName,
                     LastName = c.LastName,
                     Email = c.Email,
+                    PhoneNumber = c.Phones
+                        .OrderByDescending(phone => phone.IsDefault)
+                        .Select(phone => phone.PhoneNumber)
+                        .FirstOrDefault(),
                     CreatedAt = c.CreatedAt,
                     UpdatedAt = c.UpdatedAt,
                     AverageRating = c.AverageRating,

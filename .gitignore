@@ -25,3 +25,9 @@ obj/
 # Ignoring it prevents permission denied errors.
 .vs/
 *.vsidx
+
+# -------------------------------------------------------------------
+# Runtime media uploads (chat images / video / voice notes)
+# -------------------------------------------------------------------
+# Files uploaded at runtime are user data, not source code.
+frontend-client/*/wwwroot/uploads/

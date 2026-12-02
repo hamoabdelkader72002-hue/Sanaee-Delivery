@@ -2,6 +2,7 @@ using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
+using Core.Domain.Exceptions;
 using Core.Domain.Time;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,17 @@ namespace Core.Application.Features.Offers.Commands.AcceptOffer
 
             // 1. تثبيت قيمة الاتفاق = أجرة العمل + المواد
             var agreedAmount = offer.LaborCost + (offer.MaterialCost ?? 0);
+
+            // يجب أن يكفي رصيد محفظة العميل لتغطية قيمة العرض قبل القبول.
+            var customerWallet = await unitOfWork.Repository<Wallet>().GetQueryable()
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(w => w.UserId == order.UserId, cts);
+
+            var availableBalance = customerWallet?.Balance ?? 0m;
+            if (availableBalance < agreedAmount)
+                throw new DomainException(
+                    $"رصيد محفظتك غير كافٍ لقبول هذا العرض. المطلوب {agreedAmount:N2} ج.م والمتاح {availableBalance:N2} ج.م.");
+
             order.AcceptOffer(offer.Id, agreedAmount);
 
             offer.Accept();

@@ -7,6 +7,10 @@ namespace Core.Application.Features.Providers.Dtos
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
+
+        /// <summary>رقم هاتف المزوّد الافتراضي (أول رقم افتراضي ثم أي رقم).</summary>
+        public string? PhoneNumber { get; set; }
+
         public float? AverageRating { get; set; }
         public int? TotalReviewCount { get; set; }
         public DateTime CreatedAt { get; set; }

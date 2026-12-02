@@ -125,6 +125,28 @@ public static class CustomerFormat
 
     public static string Money(decimal value) => $"{value:N2} ج.م";
 
+    public static string Stars(double rating)
+    {
+        var rounded = (int)Math.Round(rating);
+        return new string('★', Math.Clamp(rounded, 0, 5)) + new string('☆', Math.Clamp(5 - rounded, 0, 5));
+    }
+
+    public static string AmendmentStatusLabel(AmendmentStatus status) => status switch
+    {
+        AmendmentStatus.Pending => "بانتظار الموافقة",
+        AmendmentStatus.Approved => "تمت الموافقة",
+        AmendmentStatus.Rejected => "مرفوض",
+        _ => status.ToString()
+    };
+
+    public static Color AmendmentStatusColor(AmendmentStatus status) => status switch
+    {
+        AmendmentStatus.Pending => Color.Warning,
+        AmendmentStatus.Approved => Color.Success,
+        AmendmentStatus.Rejected => Color.Error,
+        _ => Color.Default
+    };
+
     public static string TimeAgo(DateTime utc)
     {
         var date = utc.Kind == DateTimeKind.Utc ? utc.ToLocalTime() : utc;

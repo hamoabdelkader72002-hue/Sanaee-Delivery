@@ -39,9 +39,18 @@ else if (_orders.Count == 0)
 }
 else
 {
+    @if (_totalUnread > 0)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-3"
+                  Icon="@Icons.Material.Filled.MarkChatUnread">
+            لديك @_totalUnread رسالة جديدة في محادثات طلباتك.
+        </MudAlert>
+    }
+
     <div class="d-flex flex-column gap-3">
         @foreach (var order in _orders)
         {
+            var unread = UnreadCount(order.OrderId);
             <div class="order-card" @onclick="@(() => OpenAsync(order.OrderId))" style="cursor:pointer;">
                 <div class="order-row">
                     <div style="flex:1;min-width:220px;">
@@ -49,6 +58,12 @@ else
                             <MudIcon Icon="@CustomerFormat.OrderStatusIcon(order.Status)" Color="@CustomerFormat.OrderStatusColor(order.Status)" Size="Size.Small" />
                             <span style="font-weight:800;">@order.Name</span>
                             <span class="muted" style="font-size:12px;">طلب #@order.OrderId</span>
+                            @if (unread > 0)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Filled.MarkChatUnread">
+                                    رسائل جديدة (@unread)
+                                </MudChip>
+                            }
                         </div>
                         <div class="order-desc">@(string.IsNullOrWhiteSpace(order.ProblemDescription) ? "بدون وصف" : order.ProblemDescription)</div>
                         <div class="order-meta">
@@ -64,7 +79,8 @@ else
                         <MudChip T="string" Size="Size.Small" Color="@CustomerFormat.OrderStatusColor(order.Status)">
                             @CustomerFormat.OrderStatusLabel(order.Status)
                         </MudChip>
-                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" EndIcon="@Icons.Material.Filled.ArrowBack">
+                        <MudButton Href="@($"/orders/{order.OrderId}")" Variant="Variant.Outlined" Color="Color.Primary"
+                                   Size="Size.Small" EndIcon="@Icons.Material.Filled.ArrowBack">
                             التفاصيل
                         </MudButton>
                     </div>
@@ -76,9 +92,13 @@ else
 
 @code {
     private List<CustomerOrder> _orders = new();
+    private Dictionary<int, int> _unread = new();
     private bool _loading = true;
     private string? _search;
     private OrderStatus? _status;
+
+    private int _totalUnread => _unread.Values.Sum();
+    private int UnreadCount(int orderId) => _unread.TryGetValue(orderId, out var count) ? count : 0;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -88,7 +108,23 @@ else
         _orders = (await Api.GetOrdersAsync(Session.UserId, _search, _status))
             .OrderByDescending(o => o.CreatedAt)
             .ToList();
+
+        await LoadUnreadAsync();
+
         _loading = false;
+    }
+
+    private async Task LoadUnreadAsync()
+    {
+        _unread.Clear();
+
+        foreach (var order in _orders.Where(o => o.ProviderId is not null))
+        {
+            var messages = await Api.GetMessagesAsync(order.OrderId);
+            var count = messages.Count(m => !m.IsSystemMessage && m.RecipientId == Session.UserId && m.ReadAt is null);
+            if (count > 0)
+                _unread[order.OrderId] = count;
+        }
     }
 
     private async Task SearchAsync() => await LoadAsync();

@@ -1,0 +1,89 @@
+@page "/reviews"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+
+<PageTitle>التقييمات • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="التقييمات" Subtitle="ما يقوله العملاء عن جودة خدماتك.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <div class="kpi-grid mb-4">
+        <div class="kpi">
+            <div class="label">متوسط التقييم</div>
+            <div class="value" style="font-size:24px;">@_average.ToString("0.0")</div>
+            <div class="hint" style="color:#d99a1b;">@ProviderFormat.Stars(_average)</div>
+        </div>
+        <div class="kpi">
+            <div class="label">إجمالي التقييمات</div>
+            <div class="value">@_reviews.Count</div>
+            <div class="hint">تقييم موثّق</div>
+        </div>
+    </div>
+
+    @if (_reviews.Count == 0)
+    {
+        <div class="empty">
+            <h3 style="margin:0 0 6px;">لا توجد تقييمات بعد</h3>
+            <p>ستظهر هنا تقييمات العملاء بعد إتمام المهام.</p>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var review in _reviews)
+            {
+                <div class="order-card">
+                    <div class="order-row">
+                        <div style="flex:1;min-width:220px;">
+                            <div class="d-flex align-center gap-2 flex-wrap">
+                                <MudAvatar Size="Size.Small" Color="Color.Primary">@Initials(review)</MudAvatar>
+                                <span style="font-weight:800;">@review.ReviewerName</span>
+                                <span class="muted" style="font-size:12px;">• طلب #@review.OrderId</span>
+                            </div>
+                            <div style="color:#d99a1b;font-size:16px;margin-top:6px;">@ProviderFormat.Stars(review.Rating)</div>
+                            @if (!string.IsNullOrWhiteSpace(review.Comment))
+                            {
+                                <div class="order-desc">@review.Comment</div>
+                            }
+                        </div>
+                        <div class="muted" style="font-size:12px;white-space:nowrap;">@ProviderFormat.LocalDate(review.CreatedAt)</div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool _loading = true;
+    private List<ReviewItem> _reviews = new();
+
+    private double _average => _reviews.Count == 0 ? 0 : _reviews.Average(r => r.Rating);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _reviews = (await Api.GetReviewsAsync(Session.UserId))
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+        _loading = false;
+    }
+
+    private static string Initials(ReviewItem review)
+    {
+        var a = string.IsNullOrWhiteSpace(review.FirstName) ? "ع" : review.FirstName[..1];
+        var b = string.IsNullOrWhiteSpace(review.LastName) ? "" : review.LastName[..1];
+        return (a + b).ToUpperInvariant();
+    }
+}

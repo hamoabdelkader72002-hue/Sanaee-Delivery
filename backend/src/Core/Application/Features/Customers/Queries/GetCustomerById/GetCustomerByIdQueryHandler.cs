@@ -7,6 +7,7 @@ using Core.Application.Features.Customers.Dtos;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Customers.Queries.GetCustomerById
 {
@@ -14,9 +15,13 @@ namespace Core.Application.Features.Customers.Queries.GetCustomerById
     {
         public async Task<UserDto> Handle(GetCustomerByIdQuery request, CancellationToken cts)
         {
-            var customer = await unitOfWork.Repository<User>().GetByIdAsync(request.UserId, cts);
+            var customer = await unitOfWork.Repository<User>()
+                .GetQueryableAsNoTracking()
+                .IgnoreQueryFilters()
+                .Include(u => u.Phones)
+                .FirstOrDefaultAsync(u => u.UserId == request.UserId && u.Type == UserType.Customer, cts);
 
-            if (customer == null || customer.Type != UserType.Customer)
+            if (customer == null)
                 throw new NotFoundException(nameof(User), request.UserId);
 
             return mapper.Map<UserDto>(customer);

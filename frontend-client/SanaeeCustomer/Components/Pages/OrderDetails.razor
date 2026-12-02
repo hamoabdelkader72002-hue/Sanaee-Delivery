@@ -65,9 +65,14 @@ else
                     }
                     @if (_provider is not null)
                     {
-                        <div class="d-flex align-center gap-2">
+                        <div class="d-flex align-center gap-2 flex-wrap">
                             <MudIcon Icon="@Icons.Material.Filled.Engineering" Color="Color.Primary" Size="Size.Small" />
                             <span>الفني: @_provider.FullName</span>
+                            <MudButton Variant="Variant.Text" Color="Color.Info" Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.Badge"
+                                       OnClick="@(() => OpenProviderInfoAsync(_provider.ProviderId))">
+                                معلومات الفني
+                            </MudButton>
                         </div>
                     }
                 </div>
@@ -109,6 +114,11 @@ else
                                             <span>•</span>
                                             <span>@CustomerFormat.OfferStatusLabel(offer.Status)</span>
                                         </div>
+                                        <MudButton Variant="Variant.Text" Color="Color.Info" Size="Size.Small"
+                                                   StartIcon="@Icons.Material.Filled.Badge"
+                                                   OnClick="@(() => OpenProviderInfoAsync(offer.ProviderId))">
+                                            معلومات الفني
+                                        </MudButton>
                                     </div>
                                     <div class="text-left">
                                         <div style="font-weight:800;color:var(--c-primary);">@CustomerFormat.Money(offer.Total)</div>
@@ -118,9 +128,10 @@ else
 
                                 @if (_order.Status == OrderStatus.Pending && offer.Status == OfferStatus.Pending)
                                 {
+                                    var canAfford = CanAfford(offer);
                                     <div class="d-flex gap-2 mt-3">
                                         <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Small"
-                                                   OnClick="@(() => AcceptOfferAsync(offer))" Disabled="_busy">
+                                                   OnClick="@(() => AcceptOfferAsync(offer))" Disabled="@(_busy || !canAfford)">
                                             قبول العرض
                                         </MudButton>
                                         <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
@@ -128,6 +139,12 @@ else
                                             رفض
                                         </MudButton>
                                     </div>
+                                    @if (!canAfford)
+                                    {
+                                        <MudText Typo="Typo.caption" Style="color:var(--c-danger);" Class="mt-1">
+                                            رصيد محفظتك غير كافٍ لقبول هذا العرض (المتاح @CustomerFormat.Money(_wallet?.Balance ?? 0m)).
+                                        </MudText>
+                                    }
                                 }
                             </div>
                         }
@@ -141,6 +158,52 @@ else
                     }
                 }
             </MudPaper>
+
+            <MudPaper Class="form-card" Elevation="0">
+                <div class="d-flex justify-space-between align-center mb-2">
+                    <MudText Typo="Typo.h6">تعديل الاتفاق (@_amendments.Count)</MudText>
+                    @if ((_order.Status is OrderStatus.OfferAccepted or OrderStatus.InProgress)
+                         && !_amendments.Any(a => a.Status == AmendmentStatus.Pending))
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Edit" OnClick="OpenAmendmentAsync" Disabled="_busy">
+                            طلب تعديل
+                        </MudButton>
+                    }
+                </div>
+
+                @if (_amendments.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                        لا توجد تعديلات على الاتفاق. يمكنك طلب تعديل بعد قبول العرض.
+                    </MudAlert>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var amendment in _amendments.OrderByDescending(a => a.CreatedAt))
+                        {
+                            <div style="border:1px solid var(--c-line);border-radius:16px;padding:14px;">
+                                <div class="d-flex justify-space-between gap-2 flex-wrap">
+                                    <div>
+                                        <div style="font-weight:800;">
+                                            من @CustomerFormat.Money(amendment.OldAmount) إلى @CustomerFormat.Money(amendment.NewAmount)
+                                        </div>
+                                        <div class="order-meta">
+                                            <span>@amendment.Reason</span>
+                                            <span>•</span>
+                                            <span>@CustomerFormat.LocalDate(amendment.CreatedAt)</span>
+                                        </div>
+                                    </div>
+                                    <MudChip T="string" Size="Size.Small" Color="@CustomerFormat.AmendmentStatusColor(amendment.Status)">
+                                        @CustomerFormat.AmendmentStatusLabel(amendment.Status)
+                                    </MudChip>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </MudPaper>
         </div>
 
         <div class="d-flex flex-column gap-3">
@@ -149,10 +212,20 @@ else
 
                 @if (_order.Status is OrderStatus.OfferAccepted or OrderStatus.InProgress or OrderStatus.Completed)
                 {
-                    <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.Payments" OnClick="OpenPaymentAsync" Class="mb-2">
-                        الدفع
-                    </MudButton>
+                    @if (_isPaid)
+                    {
+                        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-2"
+                                  Icon="@Icons.Material.Filled.CheckCircle">
+                            تم سداد قيمة هذا الطلب.
+                        </MudAlert>
+                    }
+                    else
+                    {
+                        <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Payments" OnClick="OpenPaymentAsync" Class="mb-2">
+                            الدفع
+                        </MudButton>
+                    }
                 }
 
                 @if (_order.Status == OrderStatus.Completed && !_order.IsClientReviewed)
@@ -211,6 +284,9 @@ else
     private List<CancelReason> _reasons = new();
     private bool _loading = true;
     private bool _busy;
+    private bool _isPaid;
+    private WalletInfo? _wallet;
+    private List<OrderAmendmentInfo> _amendments = new();
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -220,10 +296,31 @@ else
         _order = await Api.GetOrderAsync(Id);
         _offers = (await Api.GetOffersAsync(Id)).ToList();
 
+        var payments = await Api.GetPaymentsForOrderAsync(Id);
+        _isPaid = payments.Any(p => p.Status == PaymentStatus.Success);
+
+        _wallet = await Api.GetWalletAsync(Session.UserId);
+        _amendments = (await Api.GetOrderAmendmentsAsync(Id)).ToList();
+
         if (_order?.ProviderId is int providerId)
             _provider = await Api.GetProviderAsync(providerId);
 
         _loading = false;
+    }
+
+    private async Task OpenProviderInfoAsync(int providerId)
+    {
+        if (providerId <= 0) return;
+
+        var parameters = new DialogParameters
+        {
+            { nameof(ProviderInfoDialog.ProviderId), providerId }
+        };
+
+        await DialogService.ShowAsync<ProviderInfoDialog>(
+            "معلومات مقدّم العرض",
+            parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
     }
 
     private async Task AcceptOfferAsync(OfferItem offer)
@@ -309,7 +406,13 @@ else
         if (_order is null) return;
 
         if (_reasons.Count == 0)
-            _reasons = (await Api.GetCancelReasonsAsync()).Where(r => r.IsActive).ToList();
+            _reasons = (await Api.GetCancelReasonsAsync()).ToList();
+
+        if (_reasons.Count == 0)
+        {
+            Snackbar.Add("لا توجد أسباب إلغاء متاحة حاليًا.", Severity.Warning);
+            return;
+        }
 
         var parameters = new DialogParameters
         {
@@ -329,6 +432,30 @@ else
             Snackbar.Add("تم إلغاء الطلب.", Severity.Warning);
             await LoadAsync();
         }
+    }
+
+    private bool CanAfford(OfferItem offer)
+        => (_wallet?.Balance ?? 0m) >= offer.Total;
+
+    private async Task OpenAmendmentAsync()
+    {
+        if (_order is null) return;
+
+        var parameters = new DialogParameters
+        {
+            { nameof(AmendmentDialog.OrderId), _order.OrderId },
+            { nameof(AmendmentDialog.UserId), Session.UserId },
+            { nameof(AmendmentDialog.CurrentAmount), _order.AgreedAmount }
+        };
+
+        var dialog = await DialogService.ShowAsync<AmendmentDialog>(
+            "طلب تعديل الاتفاق",
+            parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
     }
 
     private void OpenChatAsync()

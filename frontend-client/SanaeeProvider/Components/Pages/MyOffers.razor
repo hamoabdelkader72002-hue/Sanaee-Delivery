@@ -1,0 +1,171 @@
+@page "/my-offers"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>عروضي • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="عروضي" Subtitle="تابع كل عروضك المقدّمة وحالة قرار العملاء عليها.">
+    <Actions>
+        <MudSelect T="OfferStatus?" Value="_status" ValueChanged="OnStatusChanged" Clearable="true"
+                   Label="الحالة" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:190px;">
+            <MudSelectItem T="OfferStatus?" Value="@((OfferStatus?)null)">الكل</MudSelectItem>
+            @foreach (var status in Enum.GetValues<OfferStatus>())
+            {
+                <MudSelectItem T="OfferStatus?" Value="@((OfferStatus?)status)">@ProviderFormat.OfferStatusLabel(status)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <div class="kpi-grid mb-4">
+        <div class="kpi">
+            <div class="label">إجمالي عروضي</div>
+            <div class="value">@_rows.Count</div>
+            <div class="hint">كل العروض المقدّمة</div>
+        </div>
+        <div class="kpi">
+            <div class="label">قيد المراجعة</div>
+            <div class="value">@_rows.Count(r => r.Offer.Status == OfferStatus.Pending)</div>
+            <div class="hint">بانتظار قرار العميل</div>
+        </div>
+        <div class="kpi">
+            <div class="label">مقبولة</div>
+            <div class="value">@_rows.Count(r => r.Offer.Status == OfferStatus.Accepted)</div>
+            <div class="hint">تحوّلت إلى مهام</div>
+        </div>
+        <div class="kpi">
+            <div class="label">غير موفقة</div>
+            <div class="value">@_rows.Count(r => r.Offer.Status is OfferStatus.Rejected or OfferStatus.Expired or OfferStatus.Cancelled)</div>
+            <div class="hint">مرفوضة أو منتهية</div>
+        </div>
+    </div>
+
+    @if (!Filtered.Any())
+    {
+        <div class="empty">
+            <h3 style="margin:0 0 6px;">لا توجد عروض</h3>
+            <p>قدّم عرضك على أحد الطلبات المتاحة.</p>
+            <MudButton Href="/available" Variant="Variant.Filled" Color="Color.Primary">الطلبات المتاحة</MudButton>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var row in Filtered)
+            {
+                <div class="order-card">
+                    <div class="order-row">
+                        <div style="flex:1;min-width:240px;">
+                            <div class="d-flex align-center gap-2 flex-wrap">
+                                <MudIcon Icon="@Icons.Material.Filled.LocalOffer" Color="Color.Primary" Size="Size.Small" />
+                                <span style="font-weight:800;">@row.Order.Name</span>
+                                <span class="muted" style="font-size:12px;">طلب #@row.Order.OrderId</span>
+                                <MudChip T="string" Size="Size.Small" Color="@ProviderFormat.OfferStatusColor(row.Offer.Status)">
+                                    @ProviderFormat.OfferStatusLabel(row.Offer.Status)
+                                </MudChip>
+                            </div>
+                            <div class="order-meta">
+                                <span>@row.Order.CustomerName</span>
+                                <span>•</span>
+                                <span>@row.Order.AddressText</span>
+                                <span>•</span>
+                                <span>أُرسل @ProviderFormat.TimeAgo(row.Offer.CreatedAt)</span>
+                            </div>
+                            <div class="order-meta">
+                                <span>الوصول: @ProviderFormat.LocalDate(row.Offer.ArrivalTime)</span>
+                                @if (row.Offer.ExpiresAt is not null)
+                                {
+                                    <span>•</span>
+                                    <span>ينتهي: @ProviderFormat.LocalDate(row.Offer.ExpiresAt.Value)</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column align-end gap-2">
+                            <div style="font-weight:800;color:var(--c-primary);">@ProviderFormat.Money(row.Offer.Total)</div>
+                            <div class="muted" style="font-size:11px;">مصنعية @ProviderFormat.Money(row.Offer.LaborCost)</div>
+
+                            @if (row.Offer.Status == OfferStatus.Pending)
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.Close" Disabled="_busy"
+                                           OnClick="@(() => CancelOfferAsync(row.Offer.OfferId))">
+                                    إلغاء العرض
+                                </MudButton>
+                            }
+                            else if (row.Offer.Status == OfferStatus.Accepted)
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Small"
+                                           StartIcon="@Icons.Material.Filled.Build"
+                                           OnClick="@(() => Navigation.NavigateTo($"/jobs/{row.Order.OrderId}"))">
+                                    فتح المهمة
+                                </MudButton>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool _loading = true;
+    private bool _busy;
+    private List<MyOfferRow> _rows = new();
+    private OfferStatus? _status;
+
+    private IEnumerable<MyOfferRow> Filtered => _rows
+        .Where(r => _status is null || r.Offer.Status == _status)
+        .OrderByDescending(r => r.Offer.CreatedAt);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var orders = await Api.LoadOrdersWithOffersAsync();
+
+        _rows = orders
+            .SelectMany(o => o.Offers
+                .Where(offer => offer.ProviderId == Session.ProviderId)
+                .Select(offer => new MyOfferRow { Order = o.Order, Offer = offer }))
+            .OrderByDescending(r => r.Offer.CreatedAt)
+            .ToList();
+
+        _loading = false;
+    }
+
+    private void OnStatusChanged(OfferStatus? status) => _status = status;
+
+    private async Task CancelOfferAsync(int offerId)
+    {
+        _busy = true;
+        var ok = await Api.CancelOfferAsync(offerId);
+        _busy = false;
+
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "تعذر إلغاء العرض.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("تم إلغاء العرض.", Severity.Success);
+        await LoadAsync();
+    }
+
+    public sealed class MyOfferRow
+    {
+        public ProviderOrder Order { get; set; } = default!;
+        public OfferItem Offer { get; set; } = default!;
+    }
+}

@@ -29,6 +29,14 @@ namespace Core.Application.Features.Orders.Commands.CompleteOrder
                 throw new DomainException("لا يمكن إتمام الطلب قبل البت في طلب تعديل الاتفاق المعلّق.");
 
             // إتمام العمل فعل يقوم به المزوّد، وليس صاحب الطلب.
+            var isPaid = await unitOfWork.Repository<Payment>().GetQueryable()
+                .AnyAsync(p => p.OrderId == order.Id &&
+                               p.Type == PaymentType.OrderPayment &&
+                               p.Status == PaymentStatus.Success, cts);
+
+            if (!isPaid)
+                throw new DomainException("لا يمكن إتمام الطلب قبل سداد قيمته. يرجى من العميل إتمام الدفع أولًا.");
+
             var providerActor = await OrderActorResolver.ResolveProviderAsync(unitOfWork, order, cts);
             var (actorId, actorRole) = OrderActorResolver.PickActor(
                 request.ActorId,

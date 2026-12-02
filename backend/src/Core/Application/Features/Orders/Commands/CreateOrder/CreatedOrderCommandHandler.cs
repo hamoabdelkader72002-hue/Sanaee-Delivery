@@ -16,6 +16,17 @@ namespace Core.Application.Features.Orders.Commands.CreateOrder
         public async Task<int> Handle(CreatedOrderCommand request, CancellationToken cts)
         {
             await EnsureUserCanCreateOrderAsync(request.UserId, cts);
+
+            // لا يُسمح بإنشاء طلب والرصيد صفر أو سالب.
+            var wallet = await unitOfWork.Repository<Wallet>().GetQueryable()
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(w => w.UserId == request.UserId, cts);
+
+            if (wallet is null || wallet.Balance <= 0m)
+                throw new BadRequestException(
+                    "يجب أن يكون رصيد محفظتك أكبر من صفر لإنشاء طلب جديد.",
+                    "WALLET_BALANCE_REQUIRED");
+
             await EnsureCategoryIsActiveAsync(request.dto.CategoryId, cts);
             await EnsureAddressBelongsToUserAsync(request.dto.AddressId, request.UserId, cts);
 

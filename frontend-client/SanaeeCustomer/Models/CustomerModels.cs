@@ -44,7 +44,8 @@ public enum MessageType
     Image = 2,
     VoiceNote = 3,
     Location = 4,
-    Document = 5
+    Document = 5,
+    Video = 6
 }
 
 public enum TransactionType
@@ -61,6 +62,20 @@ public enum TransactionType
     PlatformCommissionReversal = 10,
     TopUpReversal = 11,
     CashCollectedByProvider = 12
+}
+
+public enum AmendmentStatus
+{
+    Pending = 1,
+    Approved = 2,
+    Rejected = 3
+}
+
+public enum AmendmentRequesterRole
+{
+    Customer = 1,
+    Provider = 2,
+    Admin = 3
 }
 
 public class CustomerProfile
@@ -249,6 +264,41 @@ public class CashPaymentCode
     public DateTime ExpiresAt { get; set; }
 }
 
+public class PaymentInfo
+{
+    public int PaymentId { get; set; }
+    public decimal Amount { get; set; }
+    public PaymentMethod Method { get; set; }
+    public PaymentStatus Status { get; set; }
+    public string Type { get; set; } = string.Empty;
+    public int? OrderId { get; set; }
+    public int UserId { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string? TransactionReference { get; set; }
+}
+
+public class OrderAmendmentInfo
+{
+    public int AmendmentId { get; set; }
+    public int OrderId { get; set; }
+    public decimal OldAmount { get; set; }
+    public decimal NewAmount { get; set; }
+    public decimal LaborCost { get; set; }
+    public decimal? MaterialCost { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public string? Photos { get; set; }
+    public AmendmentStatus Status { get; set; }
+    public AmendmentRequesterRole RequestedByRole { get; set; }
+    public int RequestedByUserId { get; set; }
+    public string RequestedByName { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? RespondedAt { get; set; }
+    public int? RespondedByUserId { get; set; }
+    public string? RespondedByName { get; set; }
+    public string? ResponseNote { get; set; }
+}
+
 public class MessageItem
 {
     public int MessageId { get; set; }
@@ -270,8 +320,28 @@ public class ProviderAdminInfo
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string? PhoneNumber { get; set; }
+    public float? AverageRating { get; set; }
+    public int? TotalReviewCount { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public bool IsUserActive { get; set; }
+    public bool IsUserDeleted { get; set; }
     public int ProviderId { get; set; }
+    public string NationalNumber { get; set; } = string.Empty;
+    public bool IsProviderAvailable { get; set; }
+    public List<ProviderCategorySummary> Categories { get; set; } = new();
+
     public string FullName => $"{FirstName} {LastName}".Trim();
+}
+
+public class ProviderCategorySummary
+{
+    public int ProviderCategoryId { get; set; }
+    public int YearsOfExperience { get; set; }
+    public int CategoryId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string? IconUrl { get; set; }
 }
 
 public class CreateReviewRequest

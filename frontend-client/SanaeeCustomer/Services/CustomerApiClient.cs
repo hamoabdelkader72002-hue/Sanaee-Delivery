@@ -144,6 +144,26 @@ public class CustomerApiClient
     public Task<bool> ConfirmCashAsync(int paymentId, string code)
         => SendNoContentAsync(HttpMethod.Post, $"api/Payments/{paymentId}/confirm-cash", new { code });
 
+    public async Task<IReadOnlyList<PaymentInfo>> GetPaymentsForOrderAsync(int orderId)
+    {
+        var payments = await GetListAsync<PaymentInfo>("api/Payments/admin?PageNumber=1&PageSize=100");
+        return payments.Where(p => p.OrderId == orderId).ToList();
+    }
+
+    public async Task<IReadOnlyList<OrderAmendmentInfo>> GetOrderAmendmentsAsync(int orderId)
+        => await GetListAsync<OrderAmendmentInfo>($"api/Orders/{orderId}/amendments");
+
+    public Task<bool> RequestAmendmentAsync(int orderId, decimal laborCost, decimal? materialCost, string reason, int requestedByUserId)
+        => SendNoContentAsync(HttpMethod.Post, $"api/Orders/{orderId}/amendments", new
+        {
+            laborCost,
+            materialCost,
+            reason,
+            photos = (string?)null,
+            requestedByUserId,
+            requestedByRole = "Customer"
+        });
+
     public Task<bool> DisputePaymentAsync(int paymentId, int userId, string reason)
         => SendNoContentAsync(HttpMethod.Post, $"api/Payments/{paymentId}/dispute", new { userId, reason });
 
@@ -155,6 +175,28 @@ public class CustomerApiClient
         {
             senderId,
             dto = new { recipientId, orderId, content }
+        });
+
+    /// <summary>يعلّم رسائل الطرف الآخر في الطلب كمقروءة.</summary>
+    public Task<bool> MarkMessagesReadAsync(int orderId, int otherPartyUserId)
+        => SendNoContentAsync(HttpMethod.Patch, "api/Messages", new
+        {
+            senderId = otherPartyUserId,
+            orderId
+        });
+
+    public Task<bool> SendMediaAsync(int orderId, int senderId, int recipientId, MessageType type, string attachmentUrl, string? caption = null)
+        => SendNoContentAsync(HttpMethod.Post, "api/Messages/media", new
+        {
+            senderId,
+            dto = new { recipientId, orderId, type, attachmentUrl, content = caption }
+        });
+
+    public Task<bool> SendVoiceAsync(int orderId, int senderId, int recipientId, string attachmentUrl, int durationInSeconds)
+        => SendNoContentAsync(HttpMethod.Post, "api/Messages/voice", new
+        {
+            senderId,
+            dto = new { recipientId, orderId, attachmentUrl, durationInSeconds }
         });
 
     public Task<bool> CreateReviewAsync(int reviewerId, int orderId, int revieweeId, int rating, string? comment)

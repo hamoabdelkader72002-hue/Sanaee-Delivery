@@ -29,6 +29,13 @@ else
         </MudAlert>
     }
 
+    @if (_walletBalance <= 0m)
+    {
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4" Icon="@Icons.Material.Filled.AccountBalanceWallet">
+            لا يمكن إنشاء طلب ورصيد محفظتك صفر أو أقل. يرجى شحن المحفظة (تواصل مع الإدارة) قبل إنشاء طلب جديد.
+        </MudAlert>
+    }
+
     <MudPaper Class="form-card" Elevation="0">
         <MudForm @ref="_form" Model="_request">
             <MudGrid Spacing="3">
@@ -89,7 +96,7 @@ else
                 <MudItem xs="12" Class="d-flex justify-end gap-2">
                     <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="GoBackAsync">إلغاء</MudButton>
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
-                               OnClick="SubmitAsync" Disabled="@(_saving || _addresses.Count == 0)">
+                               OnClick="SubmitAsync" Disabled="@(_saving || _addresses.Count == 0 || _walletBalance <= 0m)">
                         @(_saving ? "جارٍ النشر..." : "نشر الطلب")
                     </MudButton>
                 </MudItem>
@@ -110,11 +117,15 @@ else
     private readonly CreateOrderRequest _request = new();
     private DateTime? _visitingDate = DateTime.Today.AddDays(1);
     private TimeSpan? _visitingTime = new(10, 0, 0);
+    private decimal _walletBalance;
 
     protected override async Task OnInitializedAsync()
     {
         _categories = (await Api.GetCategoriesAsync()).Where(c => c.IsActive).ToList();
         _addresses = (await Api.GetAddressesAsync(Session.UserId)).ToList();
+
+        var wallet = await Api.GetWalletAsync(Session.UserId);
+        _walletBalance = wallet?.Balance ?? 0m;
 
         if (_addresses.FirstOrDefault(a => a.IsDefault) is { } defaultAddress)
             _request.AddressId = defaultAddress.AddressId;
@@ -136,6 +147,12 @@ else
 
     private async Task SubmitAsync()
     {
+        if (_walletBalance <= 0m)
+        {
+            Snackbar.Add("لا يمكن إنشاء طلب ورصيد محفظتك صفر أو أقل. يرجى شحن المحفظة أولًا.", Severity.Warning);
+            return;
+        }
+
         await _form.Validate();
         if (!_form.IsValid) return;
 

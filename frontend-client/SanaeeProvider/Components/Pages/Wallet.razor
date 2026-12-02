@@ -1,0 +1,121 @@
+@page "/wallet"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+@inject ISnackbar Snackbar
+
+<PageTitle>محفظتي • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="محفظتي" Subtitle="رصيدك وأرباحك وعهدتك النقدية من الطلبات المنفّذة.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_wallet is null)
+{
+    <div class="empty">
+        <h3 style="margin:0 0 6px;">لا توجد محفظة</h3>
+        <p>لم يتم إنشاء محفظة لحسابك بعد. تواصل مع الإدارة.</p>
+    </div>
+}
+else
+{
+    <div class="kpi-grid mb-4">
+        <div class="kpi">
+            <div class="label">الرصيد الحالي</div>
+            <div class="value" style="font-size:24px;">@ProviderFormat.Money(_wallet.Balance)</div>
+            <div class="hint">@(_wallet.IsActive ? "محفظة نشطة" : "محفظة غير نشطة")</div>
+        </div>
+        <div class="kpi">
+            <div class="label">إجمالي الأرباح</div>
+            <div class="value" style="font-size:24px;">@ProviderFormat.Money(_totalEarnings)</div>
+            <div class="hint">من الطلبات</div>
+        </div>
+        <div class="kpi">
+            <div class="label">عمولات المنصة</div>
+            <div class="value" style="font-size:24px;">@ProviderFormat.Money(_totalCommission)</div>
+            <div class="hint">مخصومة</div>
+        </div>
+        <div class="kpi">
+            <div class="label">عهدة نقدية</div>
+            <div class="value" style="font-size:24px;">@ProviderFormat.Money(_cashCustody)</div>
+            <div class="hint">مبالغ للمنصة</div>
+        </div>
+    </div>
+
+    <MudPaper Elevation="0" Class="form-card">
+        <MudText Typo="Typo.h6" Class="mb-3">الحركات (@_transactions.Count)</MudText>
+
+        @if (_transactions.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                لا توجد حركات على المحفظة بعد.
+            </MudAlert>
+        }
+        else
+        {
+            <MudSimpleTable Hover="true" Dense="true" Class="orders-table">
+                <thead>
+                    <tr>
+                        <th>النوع</th>
+                        <th>الوصف</th>
+                        <th>الطلب</th>
+                        <th>التاريخ</th>
+                        <th style="text-align:left;">المبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var transaction in _transactions)
+                    {
+                        <tr>
+                            <td>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@ProviderFormat.TransactionColor(transaction.Type)">
+                                    @ProviderFormat.TransactionLabel(transaction.Type)
+                                </MudChip>
+                            </td>
+                            <td>@transaction.Description</td>
+                            <td>@(transaction.OrderId is int oid ? $"#{oid}" : "—")</td>
+                            <td>@ProviderFormat.LocalDate(transaction.CreatedAt)</td>
+                            <td style="text-align:left;font-weight:700;color:@(ProviderFormat.IsCredit(transaction.Type) ? "#15803d" : "#b91c1c");direction:ltr;">
+                                @(ProviderFormat.IsCredit(transaction.Type) ? "+" : "-")@ProviderFormat.Money(transaction.Amount)
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+}
+
+@code {
+    private bool _loading = true;
+    private WalletInfo? _wallet;
+    private List<WalletTransaction> _transactions = new();
+
+    private decimal _totalEarnings;
+    private decimal _totalCommission;
+    private decimal _cashCustody;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _wallet = await Api.GetWalletAsync(Session.UserId);
+        _transactions = _wallet is null
+            ? new List<WalletTransaction>()
+            : (await Api.GetWalletTransactionsAsync(_wallet.WalletId)).OrderByDescending(t => t.CreatedAt).ToList();
+
+        _totalEarnings = _transactions.Where(t => t.Type == TransactionType.OrderEarning).Sum(t => t.Amount)
+                        - _transactions.Where(t => t.Type == TransactionType.OrderEarningReversal).Sum(t => t.Amount);
+        _totalCommission = _transactions.Where(t => t.Type == TransactionType.PlatformCommission).Sum(t => t.Amount)
+                          - _transactions.Where(t => t.Type == TransactionType.PlatformCommissionReversal).Sum(t => t.Amount);
+        _cashCustody = _transactions.Where(t => t.Type == TransactionType.CashCollectedByProvider).Sum(t => t.Amount);
+
+        _loading = false;
+    }
+}

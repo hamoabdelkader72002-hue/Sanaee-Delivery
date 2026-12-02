@@ -1,0 +1,119 @@
+@namespace SanaeeCustomer.Components.Shared
+@inject CustomerApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">معلومات مقدّم العرض</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_provider is null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true">
+                تعذر تحميل بيانات الفني. @Api.LastError
+            </MudAlert>
+        }
+        else
+        {
+            <div class="d-flex align-center gap-3 mb-3">
+                <MudAvatar Size="Size.Large" Color="Color.Primary" Style="font-weight:800;font-size:18px;">
+                    @Initials
+                </MudAvatar>
+                <div>
+                    <div style="font-weight:800;font-size:18px;">@_provider.FullName</div>
+                    <div class="muted">@_provider.Email</div>
+                </div>
+            </div>
+
+            <MudDivider Class="my-2" />
+
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">البريد الإلكتروني</span>
+                <span dir="ltr">@_provider.Email</span>
+            </div>
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">الهاتف</span>
+                <span dir="ltr">@(string.IsNullOrWhiteSpace(_provider.PhoneNumber) ? "—" : _provider.PhoneNumber)</span>
+            </div>
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">التقييم</span>
+                <span>
+                    <span style="color:#d99a1b;">@CustomerFormat.Stars(_provider.AverageRating ?? 0)</span>
+                    <span class="muted"> (@((_provider.AverageRating ?? 0).ToString("0.0")) — @(_provider.TotalReviewCount ?? 0) تقييم)</span>
+                </span>
+            </div>
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">تاريخ الانضمام</span>
+                <span>@CustomerFormat.LocalDate(_provider.CreatedAt)</span>
+            </div>
+            <div class="d-flex justify-space-between align-center py-1">
+                <span class="muted">التوفّر</span>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@(_provider.IsProviderAvailable ? Color.Success : Color.Default)">
+                    @(_provider.IsProviderAvailable ? "متاح الآن" : "غير متاح حاليًا")
+                </MudChip>
+            </div>
+
+            @if (_provider.Categories.Count > 0)
+            {
+                <MudDivider Class="my-2" />
+                <MudText Typo="Typo.subtitle2" Class="mb-2">التخصصات</MudText>
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var category in _provider.Categories)
+                    {
+                        <div class="d-flex align-center gap-2"
+                             style="border:1px solid var(--c-line);border-radius:12px;padding:8px 10px;">
+                            <div class="category-icon" style="margin:0;width:34px;height:34px;border-radius:9px;">
+                                @if (CategoryIconResolver.Resolve(category.CategoryId, category.IconUrl) is string iconUrl)
+                                {
+                                    <img src="@iconUrl" alt="@category.Name" style="width:22px;height:22px;object-fit:contain;" />
+                                }
+                                else
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.Handyman" Size="Size.Small" />
+                                }
+                            </div>
+                            <div style="flex:1;">
+                                <div style="font-weight:700;">@category.Name</div>
+                                <div class="muted" style="font-size:12px;">خبرة @category.YearsOfExperience سنة</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close())" Disabled="_loading">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int ProviderId { get; set; }
+
+    private ProviderAdminInfo? _provider;
+    private bool _loading = true;
+
+    private string Initials
+    {
+        get
+        {
+            if (_provider is null) return "ف";
+            var first = _provider.FirstName.Trim();
+            var last = _provider.LastName.Trim();
+            var text = $"{(first.Length > 0 ? first[0] : 'ف')}{(last.Length > 0 ? last[0] : ' ')}".Trim();
+            return text.Length == 0 ? "ف" : text.ToUpperInvariant();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _provider = await Api.GetProviderAsync(ProviderId);
+        _loading = false;
+    }
+}

@@ -6,6 +6,7 @@
         Image = 2,
         VoiceNote = 3,
         Location = 4,
-        Document = 5
+        Document = 5,
+        Video = 6
     }
 }

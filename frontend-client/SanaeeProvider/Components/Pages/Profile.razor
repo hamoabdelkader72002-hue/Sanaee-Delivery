@@ -1,0 +1,376 @@
+@page "/profile"
+@inject ProviderApiClient Api
+@inject ProviderSession Session
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<PageTitle>الملف الشخصي • صنايعي دليفري</PageTitle>
+
+<PageHeader Title="الملف الشخصي" Subtitle="بيانات حسابك وتصنيفاتك ومستندات التوثيق.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_profile is null)
+{
+    <MudAlert Severity="Severity.Error">تعذر تحميل بيانات المزوّد. @Api.LastError</MudAlert>
+}
+else
+{
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <MudPaper Class="form-card" Elevation="0">
+            <div class="d-flex align-center gap-3 mb-3">
+                <MudAvatar Size="Size.Large" Color="Color.Primary" Style="font-weight:800;font-size:20px;">
+                    @Initials
+                </MudAvatar>
+                <div>
+                    <div style="font-weight:800;font-size:20px;">@_profile.FullName</div>
+                    <div class="muted">@_profile.Email</div>
+                </div>
+            </div>
+
+            <MudDivider Class="my-3" />
+
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">رقم المزوّد</span>
+                <span>#@_profile.ProviderId</span>
+            </div>
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">الرقم القومي</span>
+                <span dir="ltr">@(string.IsNullOrWhiteSpace(_profile.NationalNumber) ? "—" : _profile.NationalNumber)</span>
+            </div>
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">التقييم</span>
+                <span>
+                    <span style="color:#d99a1b;">@ProviderFormat.Stars(_profile.AverageRating ?? 0)</span>
+                    <span class="muted"> (@((_profile.AverageRating ?? 0).ToString("0.0")) — @(_profile.TotalReviewCount ?? 0) تقييم)</span>
+                </span>
+            </div>
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">تاريخ الانضمام</span>
+                <span>@ProviderFormat.LocalDate(_profile.CreatedAt)</span>
+            </div>
+            <div class="d-flex justify-space-between py-1">
+                <span class="muted">حالة الحساب</span>
+                <MudChip T="string" Size="Size.Small" Color="@(_profile.IsUserActive ? Color.Success : Color.Error)" Variant="Variant.Outlined">
+                    @(_profile.IsUserActive ? "نشط" : "موقوف")
+                </MudChip>
+            </div>
+
+            <MudDivider Class="my-3" />
+
+            <div class="d-flex justify-space-between align-center">
+                <div>
+                    <div style="font-weight:700;">حالة التوفّر</div>
+                    <div class="muted" style="font-size:12px;">عند الإيقاف لن تصلك طلبات جديدة.</div>
+                </div>
+                <MudSwitch T="bool" Value="_profile.IsProviderAvailable" ValueChanged="ToggleAvailabilityAsync"
+                           Color="Color.Success" Label="@(_profile.IsProviderAvailable ? "متاح للعمل" : "غير متاح")" />
+            </div>
+        </MudPaper>
+
+        <MudPaper Class="form-card" Elevation="0">
+            <div class="d-flex justify-space-between align-center mb-3">
+                <MudText Typo="Typo.h6">تصنيفاتي</MudText>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Add" OnClick="OpenAddCategoryAsync"
+                           Disabled="@(_busy || !IsVerified || AvailableCategories.Count == 0)">
+                    إضافة تصنيف
+                </MudButton>
+            </div>
+
+            @if (!IsVerified)
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3"
+                          Icon="@Icons.Material.Filled.VerifiedUser">
+                    لا يمكن إضافة تصنيف جديد قبل اعتماد جميع مستندات التوثيق
+                    (الرقم القومي والفيش وتصريح العمل). ارفع المستندات الناقصة وانتظر موافقة الإدارة.
+                </MudAlert>
+            }
+
+            @if (_profile.Categories.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                    لم يتم ربط تصنيفات بحسابك بعد. استخدم «إضافة تصنيف» لاختيار تخصصك.
+                </MudAlert>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var category in _profile.Categories)
+                    {
+                        <div style="border:1px solid var(--c-line);border-radius:14px;padding:12px;" class="d-flex align-center gap-3">
+                            <div class="category-icon" style="margin:0;width:44px;height:44px;border-radius:12px;">
+                                @if (CategoryIconResolver.ResolveIcon(category.CategoryId, category.IconUrl) is string iconUrl)
+                                {
+                                    <img src="@iconUrl" alt="@category.Name" style="width:28px;height:28px;object-fit:contain;" />
+                                }
+                                else
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.Handyman" />
+                                }
+                            </div>
+                            <div style="flex:1;">
+                                <div style="font-weight:700;">@category.Name</div>
+                                <div class="muted" style="font-size:12px;">خبرة @category.YearsOfExperience سنة</div>
+                            </div>
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">مفعّل</MudChip>
+                        </div>
+                    }
+                </div>
+            }
+        </MudPaper>
+    </div>
+
+    <MudPaper Class="form-card" Elevation="0" Style="margin-top:14px;">
+        <div class="d-flex justify-space-between align-center mb-3 flex-wrap gap-2">
+            <div>
+                <MudText Typo="Typo.h6">مستندات التوثيق (@_documents.Count)</MudText>
+                <MudText Typo="Typo.caption" Class="muted">
+                    الملفات التي رفعتها عند التسجيل وحالتها لدى الإدارة.
+                </MudText>
+            </div>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.UploadFile" OnClick="OpenUploadDocumentAsync"
+                       Disabled="@(_busy || AvailableDocumentTypes.Count == 0)">
+                رفع مستند جديد
+            </MudButton>
+        </div>
+
+        @if (_documents.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                لا توجد مستندات مرفوعة بعد. استخدم «رفع مستند جديد» لإضافة مستندات التوثيق.
+            </MudAlert>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-2">
+                @foreach (var document in _documents)
+                {
+                    <div style="border:1px solid var(--c-line);border-radius:14px;padding:12px;"
+                         class="d-flex align-center gap-3 flex-wrap">
+                        <div class="category-icon" style="margin:0;width:44px;height:44px;border-radius:12px;">
+                            <MudIcon Icon="@DocumentIcon(document)" />
+                        </div>
+                        <div style="flex:1;min-width:170px;">
+                            <div style="font-weight:700;">@ProviderFormat.DocumentTypeLabel(document.Type)</div>
+                            <div class="muted" style="font-size:12px;">
+                                @if (!string.IsNullOrWhiteSpace(document.ChangedByName))
+                                {
+                                    <span>آخر تحديث: @document.ChangedByName</span>
+                                }
+                                else
+                                {
+                                    <span>مستند توثيق</span>
+                                }
+                            </div>
+                        </div>
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Color="@ProviderFormat.DocumentStatusColor(document.Status)">
+                            @ProviderFormat.DocumentStatusLabel(document.Status)
+                        </MudChip>
+                        @if (!string.IsNullOrWhiteSpace(document.DocumentUrl))
+                        {
+                            <MudButton Variant="Variant.Text" Color="Color.Info" Size="Size.Small"
+                                       Href="@document.DocumentUrl" Target="_blank"
+                                       StartIcon="@Icons.Material.Filled.Visibility">
+                                عرض
+                            </MudButton>
+                        }
+                        @if (document.Status != DocumentStatus.Approved)
+                        {
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.Refresh"
+                                       OnClick="@(() => OpenReUploadAsync(document))" Disabled="_busy">
+                                إعادة رفع
+                            </MudButton>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </MudPaper>
+}
+
+@code {
+    private bool _loading = true;
+    private bool _busy;
+    private ProviderProfile? _profile;
+    private List<ProviderDocumentInfo> _documents = new();
+    private List<CategoryItem> _allCategories = new();
+
+    private string Initials
+    {
+        get
+        {
+            if (_profile is null) return "م";
+            var first = _profile.FirstName.Trim();
+            var last = _profile.LastName.Trim();
+            var text = $"{(first.Length > 0 ? first[0] : 'م')}{(last.Length > 0 ? last[0] : ' ')}".Trim();
+            return text.Length == 0 ? "م" : text.ToUpperInvariant();
+        }
+    }
+
+    private HashSet<int> MyCategoryIds =>
+        _profile?.Categories.Select(c => c.CategoryId).ToHashSet() ?? new HashSet<int>();
+
+    private List<CategoryItem> AvailableCategories =>
+        _allCategories
+            .Where(c => c.IsActive && !MyCategoryIds.Contains(c.CategoryId))
+            .OrderBy(c => c.Name)
+            .ToList();
+
+    private List<DocumentType> AvailableDocumentTypes
+    {
+        get
+        {
+            var used = _documents.Select(d => d.Type).ToHashSet();
+            return Enum.GetValues<DocumentType>()
+                .Where(t => !used.Contains(t))
+                .ToList();
+        }
+    }
+
+    /// <summary>المزوّد موثّق فقط إذا كانت كل أنواع المستندات المطلوبة موجودة ومعتمدة.</summary>
+    private bool IsVerified
+    {
+        get
+        {
+            foreach (var type in Enum.GetValues<DocumentType>())
+            {
+                var document = _documents.FirstOrDefault(d => d.Type == type);
+                if (document is null || document.Status != DocumentStatus.Approved)
+                    return false;
+            }
+
+            return true;
+        }
+    }
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+
+        _profile = await Api.GetProfileAsync(Session.ProviderId);
+        if (_profile is not null)
+            Session.SetProfile(_profile);
+
+        var providerId = _profile?.ProviderId ?? Session.ProviderId;
+
+        _documents = (await Api.GetProviderDocumentsAsync(providerId)).ToList();
+        _allCategories = (await Api.GetCategoriesAsync()).ToList();
+
+        _loading = false;
+    }
+
+    private static string DocumentIcon(ProviderDocumentInfo document) => document.Status switch
+    {
+        DocumentStatus.Approved => Icons.Material.Filled.VerifiedUser,
+        DocumentStatus.Rejected => Icons.Material.Filled.GppBad,
+        DocumentStatus.ReUploadRequired => Icons.Material.Filled.Refresh,
+        _ => Icons.Material.Filled.Description
+    };
+
+    private async Task OpenAddCategoryAsync()
+    {
+        if (_profile is null || _busy) return;
+
+        if (!IsVerified)
+        {
+            Snackbar.Add("اعتمد مستندات التوثيق أولًا (الرقم القومي والفيش وتصريح العمل) قبل إضافة تصنيف.", Severity.Warning);
+            return;
+        }
+
+        var available = AvailableCategories;
+        if (available.Count == 0)
+        {
+            Snackbar.Add("لا توجد تصنيفات متاحة للإضافة.", Severity.Info);
+            return;
+        }
+
+        var parameters = new DialogParameters
+        {
+            { nameof(AddCategoryDialog.ProviderId), _profile.ProviderId },
+            { nameof(AddCategoryDialog.AvailableCategories), available }
+        };
+
+        var dialog = await DialogService.ShowAsync<AddCategoryDialog>("إضافة تصنيف", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+
+    private async Task OpenUploadDocumentAsync()
+    {
+        if (_profile is null || _busy) return;
+
+        var available = AvailableDocumentTypes;
+        if (available.Count == 0)
+        {
+            Snackbar.Add("تم رفع كل أنواع المستندات المتاحة.", Severity.Info);
+            return;
+        }
+
+        var parameters = new DialogParameters
+        {
+            { nameof(UploadDocumentDialog.ProviderId), _profile.ProviderId },
+            { nameof(UploadDocumentDialog.IsReUpload), false },
+            { nameof(UploadDocumentDialog.AvailableTypes), available }
+        };
+
+        var dialog = await DialogService.ShowAsync<UploadDocumentDialog>("رفع مستند توثيق", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+
+    private async Task OpenReUploadAsync(ProviderDocumentInfo document)
+    {
+        if (_profile is null || _busy) return;
+
+        var parameters = new DialogParameters
+        {
+            { nameof(UploadDocumentDialog.ProviderId), _profile.ProviderId },
+            { nameof(UploadDocumentDialog.IsReUpload), true },
+            { nameof(UploadDocumentDialog.DocumentId), document.DocumentId },
+            { nameof(UploadDocumentDialog.Type), document.Type }
+        };
+
+        var dialog = await DialogService.ShowAsync<UploadDocumentDialog>("إعادة رفع المستند", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await LoadAsync();
+    }
+
+    private async Task ToggleAvailabilityAsync(bool value)
+    {
+        if (_busy || _profile is null) return;
+
+        _busy = true;
+        var ok = await Api.ToggleAvailabilityAsync(Session.ProviderId);
+        _busy = false;
+
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "تعذر تغيير حالة التوفّر.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("تم تحديث حالة التوفّر.", Severity.Success);
+        await LoadAsync();
+    }
+}

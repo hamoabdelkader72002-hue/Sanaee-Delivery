@@ -1,0 +1,152 @@
+@namespace SanaeeProvider.Components.Shared
+@inject ProviderApiClient Api
+@inject MediaStorage Media
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(IsReUpload ? "إعادة رفع المستند" : "رفع مستند توثيق")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (IsReUpload)
+        {
+            <MudText Typo="Typo.body2" Class="muted mb-3">
+                نوع المستند: <b>@ProviderFormat.DocumentTypeLabel(Type)</b>.
+                بعد الرفع سيعود للحالة «قيد المراجعة» حتى تعتمده الإدارة.
+            </MudText>
+        }
+        else
+        {
+            <MudSelect T="DocumentType" @bind-Value="_type" Label="نوع المستند"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3">
+                @foreach (var type in AvailableTypes)
+                {
+                    <MudSelectItem T="DocumentType" Value="@type">@ProviderFormat.DocumentTypeLabel(type)</MudSelectItem>
+                }
+            </MudSelect>
+        }
+
+        <InputFile id="docFile" OnChange="OnFileSelected" accept=".pdf,.doc,.docx,image/*" style="display:none" />
+
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AttachFile"
+                   OnClick="PickAsync" Disabled="_busy" Class="mb-2">
+            اختر ملفًا
+        </MudButton>
+
+        @if (!string.IsNullOrWhiteSpace(_fileName))
+        {
+            <div class="d-flex align-center gap-2">
+                <MudIcon Icon="@Icons.Material.Filled.Description" Color="Color.Primary" />
+                <span>@_fileName</span>
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption" Class="muted">
+                المسموح: صور أو PDF أو Word — بحد أقصى 30 ميجابايت.
+            </MudText>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="_busy">إلغاء</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudUpload"
+                   OnClick="SubmitAsync" Disabled="@(_busy || _file is null)">
+            @(IsReUpload ? "إعادة الرفع" : "رفع المستند")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int ProviderId { get; set; }
+    [Parameter] public bool IsReUpload { get; set; }
+    [Parameter] public int DocumentId { get; set; }
+    [Parameter] public DocumentType Type { get; set; }
+    [Parameter] public IReadOnlyList<DocumentType> AvailableTypes { get; set; } = Array.Empty<DocumentType>();
+
+    private DocumentType _type;
+    private IBrowserFile? _file;
+    private string? _fileName;
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _type = IsReUpload
+            ? Type
+            : (AvailableTypes.Count > 0 ? AvailableTypes[0] : DocumentType.NationalId);
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private Task PickAsync() => JS.InvokeVoidAsync("sanaeePickFile", "docFile").AsTask();
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _file = e.File;
+        _fileName = e.File?.Name;
+    }
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+
+        if (_file is null)
+        {
+            _error = "اختر ملفًا أولًا.";
+            return;
+        }
+
+        if (_file.Size > Media.MaxBytes)
+        {
+            _error = "حجم الملف أكبر من 30 ميجابايت.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            using var buffer = new MemoryStream();
+            await using (var stream = _file.OpenReadStream(Media.MaxBytes))
+                await stream.CopyToAsync(buffer);
+
+            var url = await Media.SaveAsync(buffer.ToArray(), _file.Name);
+            if (url is null)
+            {
+                _error = "نوع الملف غير مدعوم.";
+                return;
+            }
+
+            bool ok;
+            if (IsReUpload)
+            {
+                ok = await Api.ReUploadProviderDocumentAsync(ProviderId, DocumentId, url);
+            }
+            else
+            {
+                ok = await Api.CreateProviderDocumentAsync(ProviderId, _type, url) is not null;
+            }
+
+            if (!ok)
+            {
+                _error = Api.LastError ?? "تعذر رفع المستند.";
+                return;
+            }
+
+            Snackbar.Add(IsReUpload ? "تم إعادة رفع المستند." : "تم رفع المستند بنجاح.", Severity.Success);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

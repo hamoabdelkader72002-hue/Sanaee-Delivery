@@ -3,6 +3,7 @@ using AutoMapper;
 using Core.Application.Features.ProviderCategories.Dtos;
 using Core.Application.Features.Providers.Dtos;
 using Core.Domain.Entities;
+using Core.Domain.Enums;
 
 namespace Core.Application.Features.ProviderCategories.Profiles
 {
@@ -40,7 +41,12 @@ namespace Core.Application.Features.ProviderCategories.Profiles
             CreateMap<ProviderCategory, CategoryDtoHelper>()
                 .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Category.Name))
                 .ForMember(dest => dest.Description, opt => opt.MapFrom(src => src.Category.Description))
-                .ForMember(dest => dest.IconUrl, opt => opt.MapFrom(src => src.Category.IconUrl));
+                .ForMember(dest => dest.IconUrl, opt => opt.MapFrom(src => src.Category.IconUrl))
+                .ForMember(dest => dest.WorkPermitStatus, opt => opt.MapFrom(src =>
+                    src.Provider.ProviderDocuments
+                        .Where(d => d.Type == DocumentType.WorkPermit && d.CategoryId == src.CategoryId)
+                        .Select(d => (DocumentStatus?)d.Status)
+                        .FirstOrDefault()));
 
 
             CreateMap<ProviderCategory, GetAllProviderDtoHelper>()

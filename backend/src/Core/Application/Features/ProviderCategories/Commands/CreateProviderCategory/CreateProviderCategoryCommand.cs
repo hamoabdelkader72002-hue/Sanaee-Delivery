@@ -8,7 +8,10 @@ namespace Core.Application.Features.ProviderCategories.Commands.CreateProviderCa
         (
             int YearsOfExperience,
             int ProviderId,
-            int CategoryId
+            int CategoryId,
+
+            // رابط تصريح العمل الخاص بالتصنيف الجديد.
+            string DocumentUrl
 
         ) : IRequest<int>;
 }

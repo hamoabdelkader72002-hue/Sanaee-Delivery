@@ -11,6 +11,11 @@ namespace Core.Application.Features.ProviderDocuments.Dtos
         public DocumentStatus Status { get; set; }
         public string DocumentUrl { get; set; } = string.Empty;
         public int ProviderId { get; set; }
+
+        /// <summary>التصنيف المرتبط بتصريح العمل، أو null للمستندات الأساسية.</summary>
+        public int? CategoryId { get; set; }
+        public string? CategoryName { get; set; }
+
         public int ChangedBy { get; set; }
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;

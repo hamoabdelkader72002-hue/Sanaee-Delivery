@@ -1,3 +1,5 @@
+using Core.Domain.Enums;
+
 namespace Core.Application.Features.Providers.Dtos
 {
     public class GetProviderForAdminDto
@@ -41,6 +43,12 @@ namespace Core.Application.Features.Providers.Dtos
         public string Name { get; set; } = string.Empty;
         public string? Description { get; set; }
         public string? IconUrl { get; set; }
+
+        /// <summary>
+        /// حالة تصريح العمل الخاص بالتصنيف: Pending/Approved/Rejected.
+        /// null يعني تصنيفًا قديمًا يعتمد على تصريح العمل العام المعتمد.
+        /// </summary>
+        public DocumentStatus? WorkPermitStatus { get; set; }
     }
 
 }

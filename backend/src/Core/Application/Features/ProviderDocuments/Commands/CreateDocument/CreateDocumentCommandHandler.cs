@@ -19,7 +19,10 @@ namespace Core.Application.Features.ProviderDocuments.Commands.CreateDocument
             var document = await unitOfWork.Repository<ProviderDocument>()
                             .GetQueryable()
                             .AsNoTracking()
-                            .FirstOrDefaultAsync(d => d.ProviderId == request.ProviderId && d.Type == request.dto.Type, cts);
+                            .FirstOrDefaultAsync(d =>
+                                d.ProviderId == request.ProviderId &&
+                                d.Type == request.dto.Type &&
+                                d.CategoryId == request.dto.CategoryId, cts);
 
             if (document is not null)
             {
@@ -33,7 +36,22 @@ namespace Core.Application.Features.ProviderDocuments.Commands.CreateDocument
                             .FirstOrDefaultAsync(p => p.ProviderId == request.ProviderId, cts)
                             ?? throw new NotFoundException(nameof(Provider), request.ProviderId);
 
-            var newDocument = ProviderDocument.Create(request.dto.Type, request.dto.DocumentUrl, request.ProviderId);
+            if (request.dto.CategoryId is int categoryId)
+            {
+                var categoryExists = await unitOfWork.Repository<Category>()
+                    .GetQueryable()
+                    .AnyAsync(c => c.CategoryId == categoryId, cts);
+
+                if (!categoryExists)
+                    throw new NotFoundException(nameof(Category), categoryId);
+            }
+
+            var newDocument = ProviderDocument.Create(
+                request.dto.Type,
+                request.dto.DocumentUrl,
+                request.ProviderId,
+                request.dto.CategoryId);
+
             provider.ProviderDocuments.Add(newDocument);
 
             // إضافة مستند ناقص قد تنقل الطلب من «مطلوب إجراء» إلى «قيد المراجعة».

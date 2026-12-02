@@ -31,11 +31,19 @@ internal sealed class SqliteModelCustomizer(ModelCustomizerDependencies dependen
                 }
             }
 
-            // SQL Server filtered indexes تستخدم N'...' و[] وهي غير متوافقة مع SQLite.
+            // SQL Server filtered indexes تستخدم N'...' و[]؛ نحوّلها لصيغة يفهمها SQLite
+            // بدل إزالة الفلتر حتى تبقى دلالات الفهارس الفريدة مطابقة للإنتاج.
             foreach (var index in entityType.GetIndexes())
             {
-                if (index.GetFilter() is not null)
-                    index.SetFilter(null);
+                var filter = index.GetFilter();
+                if (filter is null) continue;
+
+                var sqliteFilter = filter
+                    .Replace("[", "\"")
+                    .Replace("]", "\"")
+                    .Replace("N'", "'");
+
+                index.SetFilter(sqliteFilter);
             }
         }
     }

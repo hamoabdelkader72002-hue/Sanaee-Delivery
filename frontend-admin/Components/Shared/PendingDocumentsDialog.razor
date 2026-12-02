@@ -45,7 +45,13 @@
                     @foreach (var d in Sorted)
                     {
                         <tr>
-                            <td>@StatusFormat.DocumentTypeLabel(d.Type)</td>
+                            <td>
+                                @StatusFormat.DocumentTypeLabel(d.Type)
+                                @if (!string.IsNullOrWhiteSpace(d.CategoryName))
+                                {
+                                    <span class="mud-text-secondary"> — @d.CategoryName</span>
+                                }
+                            </td>
                             <td>
                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
                                          Color="@StatusFormat.DocumentStatusColor(d.Status)">
@@ -154,6 +160,8 @@
     private async Task ReviewAsync(ProviderDocumentDto document, DocumentStatus status)
     {
         var label = StatusFormat.DocumentTypeLabel(document.Type);
+        if (!string.IsNullOrWhiteSpace(document.CategoryName))
+            label += $" — {document.CategoryName}";
 
         var (actionText, successText, question) = status switch
         {

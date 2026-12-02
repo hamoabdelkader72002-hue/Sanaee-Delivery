@@ -8,5 +8,8 @@ namespace Core.Application.Features.ProviderDocuments.Dtos
     {
         public DocumentType Type { get; set; }
         public string DocumentUrl { get; set; } = string.Empty;
+
+        /// <summary>يُملأ فقط لتصريح العمل المرتبط بتصنيف معيّن.</summary>
+        public int? CategoryId { get; set; }
     }
 }

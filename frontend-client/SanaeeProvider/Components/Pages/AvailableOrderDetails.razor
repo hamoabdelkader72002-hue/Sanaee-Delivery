@@ -106,10 +106,20 @@ else
 
                 @if (_order.Status == OrderStatus.Pending && !HasActiveOffer)
                 {
-                    <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.Send" OnClick="OpenOfferAsync" Class="mb-2">
-                        تقديم عرض سعر
-                    </MudButton>
+                    @if (_permitBlocked)
+                    {
+                        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-2"
+                                  Icon="@Icons.Material.Filled.HourglassTop">
+                            لا يمكن تقديم عرض على هذا التصنيف قبل اعتماد تصريح العمل الخاص به من الإدارة.
+                        </MudAlert>
+                    }
+                    else
+                    {
+                        <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Send" OnClick="OpenOfferAsync" Class="mb-2">
+                            تقديم عرض سعر
+                        </MudButton>
+                    }
                 }
                 else if (_myOffer is not null && _myOffer.Status == OfferStatus.Accepted)
                 {
@@ -162,6 +172,7 @@ else
     private List<OfferItem> _offers = new();
     private OfferItem? _myOffer;
     private bool _loading = true;
+    private bool _permitBlocked;
 
     private bool HasActiveOffer => _myOffer is not null &&
         _myOffer.Status is OfferStatus.Pending or OfferStatus.Accepted;
@@ -173,6 +184,21 @@ else
         _loading = true;
         _order = await Api.GetOrderAsync(Id);
         _offers = (await Api.GetOffersAsync(Id)).ToList();
+
+        var profile = await Api.GetProfileAsync(Session.ProviderId);
+        if (profile is not null)
+        {
+            Session.SetProfile(profile);
+
+            var category = profile.Categories
+                .FirstOrDefault(c => c.CategoryId == _order?.CategoryId);
+
+            _permitBlocked = category is not null && !category.CanReceiveOrders;
+        }
+        else
+        {
+            _permitBlocked = false;
+        }
 
         _myOffer = _offers
             .Where(o => o.ProviderId == Session.ProviderId && o.Status != OfferStatus.Cancelled)
@@ -202,6 +228,12 @@ else
     private async Task OpenOfferAsync()
     {
         if (_order is null) return;
+
+        if (_permitBlocked)
+        {
+            Snackbar.Add("لا يمكن تقديم عرض قبل اعتماد تصريح العمل الخاص بهذا التصنيف.", Severity.Warning);
+            return;
+        }
 
         var parameters = new DialogParameters
         {

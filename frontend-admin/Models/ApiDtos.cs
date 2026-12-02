@@ -226,6 +226,10 @@ public class ProviderDocumentDto
     public string? DocumentUrl { get; set; }
     public int ProviderId { get; set; }
 
+    // التصنيف المرتبط بتصريح العمل، أو null للمستندات الأساسية
+    public int? CategoryId { get; set; }
+    public string? CategoryName { get; set; }
+
     // من راجع/غيّر حالة المستند
     public int ChangedBy { get; set; }
     public string FirstName { get; set; } = string.Empty;

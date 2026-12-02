@@ -52,7 +52,8 @@ public sealed class CreateProviderCategoryTests
                 new CreateProviderCategoryCommand(
                     YearsOfExperience: 3,
                     ProviderId: provider.ProviderId,
-                    CategoryId: newCategory.CategoryId),
+                    CategoryId: newCategory.CategoryId,
+                    DocumentUrl: "https://example.test/documents/permit.pdf"),
                 CancellationToken.None));
 
         Assert.Equal("PROVIDER_NOT_VERIFIED", exception.Code);
@@ -77,11 +78,30 @@ public sealed class CreateProviderCategoryTests
             new CreateProviderCategoryCommand(
                 YearsOfExperience: 4,
                 ProviderId: provider.ProviderId,
-                CategoryId: newCategory.CategoryId),
+                CategoryId: newCategory.CategoryId,
+                DocumentUrl: "https://example.test/documents/permit.pdf"),
             CancellationToken.None);
 
         Assert.True(id > 0);
         Assert.True(await database.Context.ProviderCategories
             .AnyAsync(pc => pc.ProviderId == provider.ProviderId && pc.CategoryId == newCategory.CategoryId));
+
+        // التصنيف يُضاف فورًا مع تصريح عمل خاص به بحالة Pending.
+        var permit = await database.Context.ProviderDocuments
+            .SingleAsync(d =>
+                d.ProviderId == provider.ProviderId &&
+                d.Type == DocumentType.WorkPermit &&
+                d.CategoryId == newCategory.CategoryId);
+
+        Assert.Equal(DocumentStatus.Pending, permit.Status);
+
+        // تصريح التصنيف المعلّق لا يؤثر على توثيق المزوّد (المستندات الأساسية فقط).
+        database.Context.ChangeTracker.Clear();
+        var reloadedProvider = await database.Context.Providers
+            .Include(p => p.ProviderDocuments)
+            .SingleAsync(p => p.ProviderId == provider.ProviderId);
+
+        Assert.True(reloadedProvider.IsVerified());
+        Assert.Equal(ApplicationStatus.Approved, reloadedProvider.GetApplicationStatus());
     }
 }

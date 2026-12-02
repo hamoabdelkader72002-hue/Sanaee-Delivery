@@ -119,7 +119,10 @@ else
                                 <div style="font-weight:700;">@category.Name</div>
                                 <div class="muted" style="font-size:12px;">خبرة @category.YearsOfExperience سنة</div>
                             </div>
-                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">مفعّل</MudChip>
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                     Color="@CategoryPermitColor(category)">
+                                @CategoryPermitLabel(category)
+                            </MudChip>
                         </div>
                     }
                 </div>
@@ -159,7 +162,13 @@ else
                             <MudIcon Icon="@DocumentIcon(document)" />
                         </div>
                         <div style="flex:1;min-width:170px;">
-                            <div style="font-weight:700;">@ProviderFormat.DocumentTypeLabel(document.Type)</div>
+                            <div style="font-weight:700;">
+                                @ProviderFormat.DocumentTypeLabel(document.Type)
+                                @if (!string.IsNullOrWhiteSpace(document.CategoryName))
+                                {
+                                    <span class="muted" style="font-weight:600;"> — @document.CategoryName</span>
+                                }
+                            </div>
                             <div class="muted" style="font-size:12px;">
                                 @if (!string.IsNullOrWhiteSpace(document.ChangedByName))
                                 {
@@ -230,21 +239,31 @@ else
     {
         get
         {
-            var used = _documents.Select(d => d.Type).ToHashSet();
+            // تصاريح التصنيفات لا تُحسب ضمن المستندات الأساسية القابلة للرفع من هنا.
+            var used = _documents
+                .Where(d => d.CategoryId is null)
+                .Select(d => d.Type)
+                .ToHashSet();
+
             return Enum.GetValues<DocumentType>()
                 .Where(t => !used.Contains(t))
                 .ToList();
         }
     }
 
-    /// <summary>المزوّد موثّق فقط إذا كانت كل أنواع المستندات المطلوبة موجودة ومعتمدة.</summary>
+    /// <summary>
+    /// المزوّد موثّق فقط إذا كانت المستندات الأساسية الثلاثة موجودة ومعتمدة.
+    /// تصاريح العمل الخاصة بالتصنيفات لا تدخل في حساب التوثيق.
+    /// </summary>
     private bool IsVerified
     {
         get
         {
             foreach (var type in Enum.GetValues<DocumentType>())
             {
-                var document = _documents.FirstOrDefault(d => d.Type == type);
+                var document = _documents.FirstOrDefault(d =>
+                    d.Type == type && d.CategoryId is null);
+
                 if (document is null || document.Status != DocumentStatus.Approved)
                     return false;
             }
@@ -252,6 +271,38 @@ else
             return true;
         }
     }
+
+    private DocumentStatus? GeneralWorkPermitStatus =>
+        _documents.FirstOrDefault(d =>
+            d.Type == DocumentType.WorkPermit && d.CategoryId is null)?.Status;
+
+    /// <summary>
+    /// التصنيف الجديد يملك تصريحًا خاصًا به. التصنيفات القديمة (بدون تصريح خاص)
+    /// تعتمد على تصريح العمل العام المعتمد.
+    /// </summary>
+    private DocumentStatus? EffectivePermitStatus(ProviderCategoryInfo category) =>
+        category.WorkPermitStatus ?? GeneralWorkPermitStatus;
+
+    private Color CategoryPermitColor(ProviderCategoryInfo category) =>
+        EffectivePermitStatus(category) switch
+        {
+            DocumentStatus.Approved => Color.Success,
+            DocumentStatus.Pending => Color.Warning,
+            DocumentStatus.ReUploadRequired => Color.Warning,
+            DocumentStatus.Rejected or DocumentStatus.Expired => Color.Error,
+            _ => Color.Default
+        };
+
+    private string CategoryPermitLabel(ProviderCategoryInfo category) =>
+        EffectivePermitStatus(category) switch
+        {
+            DocumentStatus.Approved => "تصريح معتمد",
+            DocumentStatus.Pending => "تصريح قيد المراجعة",
+            DocumentStatus.Rejected => "تصريح مرفوض",
+            DocumentStatus.Expired => "تصريح منتهي",
+            DocumentStatus.ReUploadRequired => "إعادة رفع التصريح",
+            _ => "بدون تصريح"
+        };
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 

@@ -15,12 +15,20 @@ namespace Core.Domain.Entities
         public Provider Provider { get; set; } = null!;
 
 
+        /// <summary>
+        /// التصنيف المرتبط بالمستند. يُستخدم حاليًا لتصاريح العمل الخاصة بكل تصنيف،
+        /// ويكون null للمستندات الأساسية الثلاثة (الرقم القومي والفيش وتصريح العمل العام).
+        /// </summary>
+        public int? CategoryId { get; set; }
+        public Category? Category { get; set; }
+
+
         public int? ChangedBy { get; set; }
         public User? User { get; set; }
 
         protected ProviderDocument() { }
 
-        public static ProviderDocument Create(DocumentType type, string url, int providerId)
+        public static ProviderDocument Create(DocumentType type, string url, int providerId, int? categoryId = null)
         {
             return new ProviderDocument()
             {
@@ -28,6 +36,7 @@ namespace Core.Domain.Entities
                 Status = DocumentStatus.Pending,
                 DocumentUrl = url,
                 ProviderId = providerId,
+                CategoryId = categoryId,
             };
         }
 

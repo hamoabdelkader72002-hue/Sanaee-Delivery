@@ -51,6 +51,13 @@ else
                             <span style="font-weight:800;">@item.Order.Name</span>
                             <span class="muted" style="font-size:12px;">طلب #@item.Order.OrderId</span>
                             <MudChip T="string" Size="Size.Small" Color="Color.Warning">بانتظار العروض</MudChip>
+                            @if (IsPermitBlocked(item.Order.CategoryId))
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined"
+                                         Icon="@Icons.Material.Filled.HourglassTop">
+                                    بانتظار اعتماد تصريح العمل
+                                </MudChip>
+                            }
                         </div>
                         <div class="order-meta">
                             <span><MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" /> @item.Order.CustomerName</span>
@@ -67,10 +74,22 @@ else
 
                         @if (myOffer is null)
                         {
-                            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
-                                       OnClick="@(() => OpenOfferAsync(item.Order))">
-                                تقديم عرض
-                            </MudButton>
+                            @if (IsPermitBlocked(item.Order.CategoryId))
+                            {
+                                <MudTooltip Text="لا يمكن تقديم عرض على هذا التصنيف قبل اعتماد تصريح العمل من الإدارة.">
+                                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
+                                               Disabled="true">
+                                        تقديم عرض
+                                    </MudButton>
+                                </MudTooltip>
+                            }
+                            else
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Send"
+                                           OnClick="@(() => OpenOfferAsync(item.Order))">
+                                    تقديم عرض
+                                </MudButton>
+                            }
                         }
                         else if (myOffer.Status == OfferStatus.Pending)
                         {
@@ -84,10 +103,22 @@ else
                         else
                         {
                             <MudChip T="string" Color="@ProviderFormat.OfferStatusColor(myOffer.Status)">@ProviderFormat.OfferStatusLabel(myOffer.Status)</MudChip>
-                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Send"
-                                       OnClick="@(() => OpenOfferAsync(item.Order))">
-                                عرض جديد
-                            </MudButton>
+                            @if (IsPermitBlocked(item.Order.CategoryId))
+                            {
+                                <MudTooltip Text="لا يمكن تقديم عرض على هذا التصنيف قبل اعتماد تصريح العمل من الإدارة.">
+                                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Send"
+                                               Disabled="true">
+                                        عرض جديد
+                                    </MudButton>
+                                </MudTooltip>
+                            }
+                            else
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Send"
+                                           OnClick="@(() => OpenOfferAsync(item.Order))">
+                                    عرض جديد
+                                </MudButton>
+                            }
                         }
                     </div>
                 </div>
@@ -115,13 +146,6 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        if (Session.Profile is null)
-        {
-            var profile = await Api.GetProfileAsync(Session.ProviderId);
-            if (profile is not null) Session.SetProfile(profile);
-        }
-
-        _categories = Session.Profile?.Categories?.ToList() ?? new();
         _categoryFilter = CategoryId;
         await LoadAsync();
     }
@@ -129,6 +153,19 @@ else
     private async Task LoadAsync()
     {
         _loading = true;
+
+        // نحدّث الملف الشخصي في كل تحميل حتى تظهر حالة تصاريح التصنيفات بعد اعتمادها.
+        var profile = await Api.GetProfileAsync(Session.ProviderId);
+        if (profile is not null)
+        {
+            Session.SetProfile(profile);
+            _categories = profile.Categories.ToList();
+        }
+        else
+        {
+            _categories = Session.Profile?.Categories?.ToList() ?? new();
+        }
+
         var myCategoryIds = _categories.Select(c => c.CategoryId).ToHashSet();
         var orders = await Api.LoadOrdersWithOffersAsync();
 
@@ -142,8 +179,21 @@ else
 
     private void OnCategoryChanged(int? categoryId) => _categoryFilter = categoryId;
 
+    /// <summary>هل تصريح العمل الخاص بالتصنيف غير معتمد بعد؟</summary>
+    private bool IsPermitBlocked(int categoryId)
+    {
+        var category = _categories.FirstOrDefault(c => c.CategoryId == categoryId);
+        return category is not null && !category.CanReceiveOrders;
+    }
+
     private async Task OpenOfferAsync(ProviderOrder order)
     {
+        if (IsPermitBlocked(order.CategoryId))
+        {
+            Snackbar.Add("لا يمكن تقديم عرض قبل اعتماد تصريح العمل الخاص بهذا التصنيف.", Severity.Warning);
+            return;
+        }
+
         var parameters = new DialogParameters
         {
             { nameof(OfferDialog.OrderId), order.OrderId },

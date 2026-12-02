@@ -40,6 +40,14 @@ namespace Core.Application.Features.Offers.Commands.CreateOffer
             if (!provider.ProviderCategories.Any(pc => pc.CategoryId == order.CategoryId))
                 throw new BadRequestException("هذا الطلب غير مناسب للخدمة التي تقدمها");
 
+            // لا يمكن تقديم عرض على تصنيف قبل اعتماد تصريح العمل الخاص بهذا التصنيف.
+            if (!provider.HasApprovedWorkPermitFor(order.CategoryId))
+            {
+                throw new BadRequestException(
+                    "لا يمكن تقديم عرض على هذا التصنيف قبل اعتماد تصريح العمل الخاص به من الإدارة.",
+                    "CATEGORY_WORK_PERMIT_REQUIRED");
+            }
+
             // قبل السماح بعرض جديد، نغلق أي عرض معلّق انتهت صلاحيته لنفس المزوّد والطلب
             // حتى لا يمنعه الفهرس الفريد من التقديم مرة أخرى.
             var now = SystemClock.UtcNow;

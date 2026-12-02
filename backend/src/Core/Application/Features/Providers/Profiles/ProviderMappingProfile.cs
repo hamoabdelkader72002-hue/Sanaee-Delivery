@@ -38,10 +38,10 @@ namespace Application.Features.Providers.Profiles
             .ForMember(dest => dest.ProviderId, opt => opt.MapFrom(src => src.ProviderId))
             .ForMember(dest => dest.NationalNumber, opt => opt.MapFrom(src => src.NationalNumber))
             .ForMember(dest => dest.IsProviderAvailable, opt => opt.MapFrom(src => src.IsAvailable))
-            // التوثيق: 3 مستندات على الأقل وكلها مقبولة (نفس قاعدة Provider.IsVerified)
+            // التوثيق: المستندات الأساسية الثلاثة فقط (بدون تصاريح التصنيفات) وكلها مقبولة.
             .ForMember(dest => dest.Verified, opt => opt.MapFrom(src =>
-                src.ProviderDocuments.Count >= 3 &&
-                src.ProviderDocuments.All(d => d.Status == DocumentStatus.Approved)))
+                src.ProviderDocuments.Count(d => d.CategoryId == null) >= 3 &&
+                src.ProviderDocuments.Where(d => d.CategoryId == null).All(d => d.Status == DocumentStatus.Approved)))
 
             // Category Data
             .ForMember(dest => dest.Categories, opt => opt.MapFrom(src => src.ProviderCategories));

@@ -792,6 +792,9 @@ namespace Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DocumentId"));
 
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ChangedBy")
                         .HasColumnType("int");
 
@@ -815,10 +818,17 @@ namespace Persistence.Migrations
 
                     b.HasKey("DocumentId");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("ChangedBy");
 
                     b.HasIndex("ProviderId", "Type")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[CategoryId] IS NULL");
+
+                    b.HasIndex("ProviderId", "Type", "CategoryId")
+                        .IsUnique()
+                        .HasFilter("[CategoryId] IS NOT NULL");
 
                     b.ToTable("ProviderDocuments");
                 });
@@ -1422,6 +1432,11 @@ namespace Persistence.Migrations
 
             modelBuilder.Entity("Core.Domain.Entities.ProviderDocument", b =>
                 {
+                    b.HasOne("Core.Domain.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Core.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("ChangedBy")
@@ -1432,6 +1447,8 @@ namespace Persistence.Migrations
                         .HasForeignKey("ProviderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Category");
 
                     b.Navigation("Provider");
 

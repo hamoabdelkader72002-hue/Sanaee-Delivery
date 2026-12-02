@@ -1,6 +1,8 @@
 @namespace SanaeeProvider.Components.Shared
 @inject ProviderApiClient Api
+@inject MediaStorage Media
 @inject ISnackbar Snackbar
+@inject IJSRuntime JS
 
 <MudDialog>
     <TitleContent>
@@ -30,6 +32,35 @@
             <MudNumericField @bind-Value="_years" Label="سنوات الخبرة"
                              Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" Max="80"
                              Format="N0" Class="mb-2" />
+
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-2"
+                      Icon="@Icons.Material.Filled.Info">
+                يجب إرفاق تصريح العمل الخاص بهذا التصنيف. يُضاف التصنيف فورًا، لكن لا يمكن تقديم عروض
+                عليه حتى تعتمد الإدارة التصريح.
+            </MudAlert>
+
+            <MudText Typo="Typo.subtitle2" Class="mb-1">تصريح العمل الخاص بالتصنيف</MudText>
+
+            <InputFile id="categoryPermitFile" OnChange="OnFileSelected" accept=".pdf,.doc,.docx,image/*" style="display:none" />
+
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.AttachFile"
+                       OnClick="PickAsync" Disabled="_busy" Class="mb-2">
+                اختر ملف تصريح العمل
+            </MudButton>
+
+            @if (!string.IsNullOrWhiteSpace(_fileName))
+            {
+                <div class="d-flex align-center gap-2">
+                    <MudIcon Icon="@Icons.Material.Filled.Description" Color="Color.Primary" />
+                    <span>@_fileName</span>
+                </div>
+            }
+            else
+            {
+                <MudText Typo="Typo.caption" Class="muted">
+                    المسموح: صور أو PDF أو Word — بحد أقصى 30 ميجابايت.
+                </MudText>
+            }
         }
 
         @if (!string.IsNullOrWhiteSpace(_error))
@@ -40,7 +71,7 @@
     <DialogActions>
         <MudButton OnClick="Cancel" Disabled="_busy">إلغاء</MudButton>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="SubmitAsync" Disabled="@(_busy || AvailableCategories.Count == 0)">
+                   OnClick="SubmitAsync" Disabled="@(_busy || AvailableCategories.Count == 0 || _file is null)">
             إضافة
         </MudButton>
     </DialogActions>
@@ -54,6 +85,8 @@
 
     private int _categoryId;
     private int _years = 1;
+    private IBrowserFile? _file;
+    private string? _fileName;
     private string? _error;
     private bool _busy;
 
@@ -63,6 +96,15 @@
     }
 
     private void Cancel() => MudDialog.Cancel();
+
+    private Task PickAsync() => JS.InvokeVoidAsync("sanaeePickFile", "categoryPermitFile").AsTask();
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _file = e.File;
+        _fileName = e.File?.Name;
+    }
 
     private async Task SubmitAsync()
     {
@@ -80,17 +122,45 @@
             return;
         }
 
-        _busy = true;
-        var id = await Api.CreateProviderCategoryAsync(ProviderId, _categoryId, _years);
-        _busy = false;
-
-        if (id is null)
+        if (_file is null)
         {
-            _error = Api.LastError ?? "تعذر إضافة التصنيف.";
+            _error = "أرفق تصريح العمل الخاص بالتصنيف أولًا.";
             return;
         }
 
-        Snackbar.Add("تم إضافة التصنيف بنجاح.", Severity.Success);
-        MudDialog.Close(DialogResult.Ok(true));
+        if (_file.Size > Media.MaxBytes)
+        {
+            _error = "حجم الملف أكبر من 30 ميجابايت.";
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            using var buffer = new MemoryStream();
+            await using (var stream = _file.OpenReadStream(Media.MaxBytes))
+                await stream.CopyToAsync(buffer);
+
+            var url = await Media.SaveAsync(buffer.ToArray(), _file.Name);
+            if (url is null)
+            {
+                _error = "نوع الملف غير مدعوم.";
+                return;
+            }
+
+            var id = await Api.CreateProviderCategoryAsync(ProviderId, _categoryId, _years, url);
+            if (id is null)
+            {
+                _error = Api.LastError ?? "تعذر إضافة التصنيف.";
+                return;
+            }
+
+            Snackbar.Add("تم إضافة التصنيف، وتصريح العمل بانتظار اعتماد الإدارة.", Severity.Success);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 }

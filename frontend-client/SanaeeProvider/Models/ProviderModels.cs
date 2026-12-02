@@ -122,6 +122,16 @@ public class ProviderCategoryInfo
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? IconUrl { get; set; }
+
+    /// <summary>
+    /// حالة تصريح العمل الخاص بهذا التصنيف. null يعني تصنيفًا قديمًا يعتمد على
+    /// تصريح العمل العام المعتمد، لذا يُعدّ مسموحًا.
+    /// </summary>
+    public DocumentStatus? WorkPermitStatus { get; set; }
+
+    /// <summary>هل يمكن استقبال عروض على هذا التصنيف الآن؟</summary>
+    public bool CanReceiveOrders =>
+        WorkPermitStatus is null or DocumentStatus.Approved;
 }
 
 public class ProviderDocumentInfo
@@ -134,6 +144,10 @@ public class ProviderDocumentInfo
     public int ChangedBy { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
+
+    /// <summary>التصنيف المرتبط بتصريح العمل، أو null للمستندات الأساسية.</summary>
+    public int? CategoryId { get; set; }
+    public string? CategoryName { get; set; }
 
     public string ChangedByName => $"{FirstName} {LastName}".Trim();
 }

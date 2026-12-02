@@ -215,7 +215,13 @@
                     @foreach (var d in _documents)
                     {
                         <tr>
-                            <td>@StatusFormat.DocumentTypeLabel(d.Type)</td>
+                            <td>
+                                @StatusFormat.DocumentTypeLabel(d.Type)
+                                @if (!string.IsNullOrWhiteSpace(d.CategoryName))
+                                {
+                                    <span class="mud-text-secondary"> — @d.CategoryName</span>
+                                }
+                            </td>
                             <td>
                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
                                          Color="@StatusFormat.DocumentStatusColor(d.Status)">
@@ -419,7 +425,13 @@
     }
 
     /// <summary>قاعدة النطاق الجديدة: 3 مستندات على الأقل وكلها مقبولة.</summary>
-    private bool IsVerified => !_loading && (_documents.Count + _pendingDocuments.Count) >= 3 && _pendingDocuments.Count == 0;
+    private int CoreApprovedCount => _documents.Count(d => d.CategoryId is null);
+    private int CorePendingCount => _pendingDocuments.Count(d => d.CategoryId is null);
+
+    /// <summary>التوثيق يعتمد على المستندات الأساسية فقط؛ تصاريح التصنيفات لا تؤثر عليه.</summary>
+    private bool IsVerified => !_loading &&
+        (CoreApprovedCount + CorePendingCount) >= 3 &&
+        CorePendingCount == 0;
 
     protected override async Task OnInitializedAsync()
     {

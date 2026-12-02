@@ -48,14 +48,22 @@ public class ProviderApiClient
     public Task<CategoryItem?> GetCategoryAsync(int categoryId)
         => GetItemAsync<CategoryItem>($"api/Categories/{categoryId}");
 
-    /// <summary>يربط المزوّد بتصنيف جديد (بسنوات الخبرة).</summary>
-    public async Task<int?> CreateProviderCategoryAsync(int providerId, int categoryId, int yearsOfExperience)
+    /// <summary>
+    /// يربط المزوّد بتصنيف جديد (بسنوات الخبرة) ويرسل معه تصريح العمل الخاص بالتصنيف.
+    /// التصنيف يُضاف فورًا لكن العروض عليه تنتظر اعتماد الإدارة للتصريح.
+    /// </summary>
+    public async Task<int?> CreateProviderCategoryAsync(
+        int providerId,
+        int categoryId,
+        int yearsOfExperience,
+        string documentUrl)
     {
         var result = await PostItemAsync<IdResult>("api/ProviderCategories", new
         {
             providerId,
             categoryId,
-            yearsOfExperience
+            yearsOfExperience,
+            documentUrl
         });
         return result?.Id;
     }
@@ -78,13 +86,18 @@ public class ProviderApiClient
             .ToList();
     }
 
-    /// <summary>رفع مستند توثيق جديد من نوع لم يُرفع بعد.</summary>
-    public async Task<int?> CreateProviderDocumentAsync(int providerId, DocumentType type, string documentUrl)
+    /// <summary>رفع مستند توثيق جديد من نوع لم يُرفع بعد (مع إمكانية ربطه بتصنيف).</summary>
+    public async Task<int?> CreateProviderDocumentAsync(
+        int providerId,
+        DocumentType type,
+        string documentUrl,
+        int? categoryId = null)
     {
         var result = await PostItemAsync<IdResult>($"api/ProviderDocuments/{providerId}", new
         {
             type,
-            documentUrl
+            documentUrl,
+            categoryId
         });
         return result?.Id;
     }

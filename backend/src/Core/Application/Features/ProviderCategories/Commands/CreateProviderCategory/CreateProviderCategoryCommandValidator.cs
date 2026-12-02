@@ -16,6 +16,10 @@ namespace Core.Application.Features.ProviderCategories.Commands.CreateProviderCa
 
             RuleFor(pc => pc.CategoryId)
                 .NotEmpty().WithMessage("معرّف التصنيف مطلوب.");
+
+            RuleFor(pc => pc.DocumentUrl)
+                .NotEmpty().WithMessage("يجب إرفاق تصريح العمل الخاص بالتصنيف.")
+                .MaximumLength(500).WithMessage("رابط تصريح العمل أطول من الحد المسموح.");
         }
     }
 }

@@ -13,13 +13,11 @@ namespace Persistence.Repositories
         {
         }
 
-        public async Task<bool> IsDefinedAsync(string PhoneNumber, int UserId, CancellationToken cts)
+        public async Task<bool> IsDefinedAsync(string PhoneNumberHash, int UserId, CancellationToken cts)
         {
-            var normalizedPhone = PhoneNumberNormalizer.Normalize(PhoneNumber);
-
             return await _context.Set<UserPhone>()
                                  .AsNoTracking()
-                                 .AnyAsync(p => p.PhoneNumber == normalizedPhone
+                                 .AnyAsync(p => p.PhoneNumberHash == PhoneNumberHash
                                              && p.UserId == UserId, cts);
         }
 

@@ -38,7 +38,7 @@ internal static class TestDataSeeder
             FirstName = "عميل",
             LastName = "اختبار",
             Email = $"customer{userId}@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -71,17 +71,21 @@ internal static class TestDataSeeder
             FirstName = "فني",
             LastName = "اختبار",
             Email = $"provider{userId}@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
 
+        var nationalNumber = $"1234567890{providerId:0000}";
+
         var provider = new Provider
         {
             ProviderId = providerId,
             UserId = userId,
-            NationalNumber = $"1234567890{providerId:0000}",
+            EncryptedNationalNumber = TestSecurity.Encryption().Encrypt(nationalNumber),
+            NationalNumberHash = TestSecurity.BlindIndex().Compute(nationalNumber),
+            NationalNumberLast4 = nationalNumber[^4..],
             IsAvailable = true
         };
 

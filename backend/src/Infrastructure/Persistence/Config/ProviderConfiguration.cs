@@ -10,8 +10,11 @@ namespace Infrastructure.Persistence.Config
         {
             builder.HasKey(p => p.ProviderId);
 
-            builder.HasIndex(p => p.NationalNumber).IsUnique();
-            builder.Property(p => p.NationalNumber).HasMaxLength(14).IsRequired();
+            builder.HasIndex(p => p.NationalNumberHash).IsUnique();
+
+            builder.Property(p => p.NationalNumberHash).HasMaxLength(64);
+            builder.Property(p => p.EncryptedNationalNumber).HasMaxLength(200).IsRequired();
+            builder.Property(p => p.NationalNumberLast4).HasMaxLength(4).IsRequired();
 
         }
     }

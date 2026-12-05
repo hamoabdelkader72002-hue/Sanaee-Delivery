@@ -1,4 +1,5 @@
-﻿using Core.Application.Common.Contracts;
+﻿using Core.Application.Common.Contracts.Security;
+using Core.Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Payments;
 using Infrastructure.Persistence;
@@ -10,6 +11,7 @@ using Infrastructure.Persistence.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Persistence.Security;
 
 namespace Persistence
 {
@@ -56,6 +58,9 @@ namespace Persistence
             // إرسال SMS متزامن لرموز OTP حتى نعرف نتيجة الإرسال قبل الرد على المستخدم.
             services.AddSingleton<ISmsSender, SmsSender>();
 
+            // تهشير ال passowrd حتي لايمكن الوصول اليه
+            services.AddScoped<IPasswordHasher, PasswordHasher>();
+
             services.AddScoped<IPaymentService, PaymentService>();
 
             // بوابة الدفع الخارجية: التنفيذ هنا، والواجهة في طبقة التطبيق.
@@ -76,6 +81,19 @@ namespace Persistence
 
             services.AddSingleton(stripeOptions);
             services.AddSingleton<IExternalPaymentGateway, StripePaymentGateway>();
+
+            // 1. ربط الإعدادات والتحقق منها فور تشغيل التطبيق (Fail-Fast)
+            services.AddOptions<EncryptionSettings>()
+                .Bind(configuration.GetSection(EncryptionSettings.SectionName))
+                .Validate(settings => !string.IsNullOrWhiteSpace(settings.MasterKey), "Encryption:MasterKey is required.")
+                .Validate(settings => !string.IsNullOrWhiteSpace(settings.LookupKey), "Encryption:LookupKey is required.")
+                .ValidateOnStart();
+
+            // 2. تسجيل خدمة التشفير في الـ DI
+            services.AddSingleton<IEncryptionService, AesGcmEncryptionService>();
+
+            //3. تسجيل خدمة Blind Index في الـ DI
+            services.AddSingleton<IBlindIndexService, HmacBlindIndexService>();
 
             return services;
         }

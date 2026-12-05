@@ -4,6 +4,7 @@ using System.Net.Mail;
 using System.Text;
 using System.Text.Json;
 using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Contracts.Security;
 using Core.Application.Common.Models;
 using Core.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ namespace Infrastructure.Persistence.Services
         IUnitOfWork unitOfWork,
         IConfiguration configuration,
         ILogger<NotificationDeliveryService> logger,
+        IEncryptionService encryptionService,
         IHostEnvironment? environment = null)
     {
         private static readonly HttpClient HttpClient = new()
@@ -58,7 +60,7 @@ namespace Infrastructure.Persistence.Services
 
             var phone = user.Phones
                 .OrderByDescending(p => p.IsDefault)
-                .Select(p => p.PhoneNumber)
+                .Select(p => SafeDecrypt(p.EncryptedPhoneNumber))
                 .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
 
             var provider = (configuration["Notifications:Provider"] ?? "Log")
@@ -310,6 +312,14 @@ namespace Infrastructure.Persistence.Services
                 logger.LogWarning(ex, "خطأ أثناء إرسال Webhook للمستخدم {UserId}.", message.UserId);
                 return false;
             }
+        }
+
+        private string? SafeDecrypt(string? encrypted)
+        {
+            if (string.IsNullOrWhiteSpace(encrypted)) return null;
+
+            try { return encryptionService.Decrypt(encrypted); }
+            catch { return null; }
         }
     }
 }

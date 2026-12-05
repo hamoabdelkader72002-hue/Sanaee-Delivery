@@ -5,7 +5,7 @@ namespace Core.Application.Features.Providers.Dtos
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
-        public string? PhoneNumber { get; set; }
+        public IReadOnlyList<string> Phones { get; set; } = [];
         public DateTime CreatedAt { get; set; }
         public float? AverageRating { get; set; }
         public int? TotalReviewCount { get; set; }
@@ -16,7 +16,7 @@ namespace Core.Application.Features.Providers.Dtos
 
 
         public int ProviderId { get; set; }
-        public string NationalNumber { get; set; } = string.Empty;
+        public string NationalNumberLast4 { get; set; } = string.Empty;
         public bool IsProviderAvailable { get; set; }
         public bool Verified { get; set; }
 

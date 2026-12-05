@@ -6,7 +6,9 @@ namespace Core.Domain.Entities
     public class Provider
     {
         public int ProviderId { get; set; }
-        public string NationalNumber { get; set; } = string.Empty;
+        public string EncryptedNationalNumber { get; set; } = string.Empty;
+        public string NationalNumberHash { get; set; } = string.Empty;
+        public string NationalNumberLast4 { get; set; } = string.Empty;
         public bool IsAvailable { get; set; }
 
 

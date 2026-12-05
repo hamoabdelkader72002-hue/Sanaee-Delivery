@@ -11,21 +11,27 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Core.Application.Common.Contracts.Security;
 
 namespace Core.Application.Features.Customers.Commands.CreateCustomer
 {
     public sealed class CreateCustomerCommandHandler(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        IOtpService otpService) : IRequestHandler<CreateCustomerCommand, int>
+        IOtpService otpService,
+        IPasswordHasher hasher,
+        IEncryptionService encrypter,
+        IBlindIndexService blindIndexer) : IRequestHandler<CreateCustomerCommand, int>
     {
         public async Task<int> Handle(CreateCustomerCommand request, CancellationToken cts)
         {
             var normalizedPhone = PhoneNumberNormalizer.NormalizeOrThrow(request.PhoneNumber);
 
+            var normalizedPhoneHash = blindIndexer.Compute(normalizedPhone);
+
             var phoneAlreadyExists = await unitOfWork.Repository<UserPhone>()
                 .GetQueryable()
-                .AnyAsync(p => p.PhoneNumber == normalizedPhone, cts);
+                .AnyAsync(p => p.PhoneNumberHash == normalizedPhoneHash, cts);
 
             if (phoneAlreadyExists)
                 throw new ConflictException(
@@ -53,7 +59,7 @@ namespace Core.Application.Features.Customers.Commands.CreateCustomer
                 FirstName = request.FirstName,
                 LastName = request.LastName,
                 Email = request.Email.Trim(),
-                Password = request.Password,
+                HashedPassword = hasher.Hash(request.Password),
                 Type = UserType.Customer,
                 IsDeleted = false,
                 DeletedAt = null,
@@ -70,7 +76,9 @@ namespace Core.Application.Features.Customers.Commands.CreateCustomer
 
             var phone = new UserPhone
             {
-                PhoneNumber = normalizedPhone,
+                EncryptedPhoneNumber = encrypter.Encrypt(normalizedPhone),
+                PhoneNumberHash = normalizedPhoneHash,
+                PhoneNumberLast4 = normalizedPhone[^4..],
                 UserId = user.UserId,
                 IsDefault = true
             };

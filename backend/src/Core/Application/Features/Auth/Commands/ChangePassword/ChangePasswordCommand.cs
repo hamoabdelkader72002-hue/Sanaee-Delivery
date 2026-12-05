@@ -2,5 +2,5 @@
 
 namespace Core.Application.Features.Auth.Commands.ChangePassword
 {
-    public sealed record ChangePasswordCommand(int UserId, string NewPassword) : IRequest;
+    public sealed record ChangePasswordCommand(int UserId, string NewPassword, string OldPassword) : IRequest;
 }

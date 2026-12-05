@@ -36,7 +36,9 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>
                 ["PlatformPolicy:AllowNegativeProviderBalanceOnRefund"] = "true",
                 ["Stripe:SecretKey"] = string.Empty,
                 ["Stripe:PublishableKey"] = string.Empty,
-                ["Stripe:WebhookSecret"] = string.Empty
+                ["Stripe:WebhookSecret"] = string.Empty,
+                ["Encryption:MasterKey"] = "XTzQhXD8swxWPZAbMkHcGTD55kHDEZ71CvXtEIJRNuk=",
+                ["Encryption:LookupKey"] = "IstRA69WK4kHsPYrFmfCNanBbxkPP7vw8im9g2Y/wVg="
             });
         });
 

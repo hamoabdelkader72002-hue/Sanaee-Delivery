@@ -32,6 +32,11 @@
     <Folder Include="Features\ApplicationHistories\Queries\GetAllApplicationHistories\" />
     <Folder Include="Features\AuditLogs\Commands\" />
     <Folder Include="Features\AuditLogs\Queries\" />
+    <Folder Include="Features\Auth\Commands\Login\" />
+    <Folder Include="Features\Auth\Commands\Logout\" />
+    <Folder Include="Features\Auth\Commands\RefreshToken\" />
+    <Folder Include="Features\Auth\Commands\RegisterCustomer\" />
+    <Folder Include="Features\Auth\Commands\RegisterProvider\" />
     <Folder Include="Features\Orders\Queries\GetAllOrders\" />
   </ItemGroup>
 

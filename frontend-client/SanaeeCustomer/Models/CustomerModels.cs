@@ -320,7 +320,7 @@ public class ProviderAdminInfo
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public string? PhoneNumber { get; set; }
+    public List<UserPhoneInfo> Phones { get; set; } = new();
     public float? AverageRating { get; set; }
     public int? TotalReviewCount { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -332,6 +332,18 @@ public class ProviderAdminInfo
     public List<ProviderCategorySummary> Categories { get; set; } = new();
 
     public string FullName => $"{FirstName} {LastName}".Trim();
+
+    public string? PrimaryPhone => Phones
+        .OrderByDescending(p => p.IsDefault)
+        .Select(p => p.PhoneNumber)
+        .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+}
+
+public class UserPhoneInfo
+{
+    public int PhoneId { get; set; }
+    public string? PhoneNumber { get; set; }
+    public bool IsDefault { get; set; }
 }
 
 public class ProviderCategorySummary

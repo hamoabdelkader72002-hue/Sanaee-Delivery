@@ -27,7 +27,7 @@ public sealed class CreateProviderCategoryTests
             FirstName = "فني",
             LastName = "غير موثّق",
             Email = "unverified.category@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -37,7 +37,7 @@ public sealed class CreateProviderCategoryTests
         {
             ProviderId = 60,
             UserId = user.UserId,
-            NationalNumber = "12345678901234",
+            EncryptedNationalNumber = "12345678901234",
             IsAvailable = false
         };
 

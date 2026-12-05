@@ -9,10 +9,11 @@ using Core.Domain.Entities;
 using MediatR;
 using AutoMapper.QueryableExtensions;
 using AutoMapper;
+using Core.Application.Common.Contracts.Security;
 
 namespace Core.Application.Features.Providers.Queries.GetAllProviders
 {
-    public class GetAllProvidersQueryHandler(IUnitOfWork unitOfWork, IMapper mapper) : IRequestHandler<GetAllProvidersQuery, PagedResult<GetAllProvidersDto>>
+    public class GetAllProvidersQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, IBlindIndexService blindIndexer) : IRequestHandler<GetAllProvidersQuery, PagedResult<GetAllProvidersDto>>
     {
 
         public async Task<PagedResult<GetAllProvidersDto>> Handle(GetAllProvidersQuery request, CancellationToken cts)
@@ -20,21 +21,24 @@ namespace Core.Application.Features.Providers.Queries.GetAllProviders
             // شاشة الإدارة يجب أن ترى المزوّد حتى لو كان حساب المستخدم محذوفًا حذفًا ناعمًا.
             var query = unitOfWork.Repository<Provider>()
                 .GetQueryableAsNoTracking()
-                .IgnoreQueryFilters()
-                .AsNoTracking();
+                .IgnoreQueryFilters();
 
             // 1. البحث: الاسم أو الهاتف أو البريد أو الرقم القومي.
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
             {
                 var search = request.SearchTerm.Trim();
+                var searchHash = blindIndexer.Compute(search);
 
                 query = query.Where(provider =>
                     provider.User.FirstName.Contains(search) ||
                     provider.User.LastName.Contains(search) ||
                     (provider.User.FirstName + " " + provider.User.LastName).Contains(search) ||
                     provider.User.Email.Contains(search) ||
-                    provider.User.Phones.Any(phone => phone.PhoneNumber.Contains(search)) ||
-                    provider.NationalNumber.Contains(search));
+                    provider.User.Phones.Any(phone =>
+                        phone.PhoneNumberHash == searchHash ||
+                        phone.PhoneNumberLast4.Contains(search)) ||
+                    provider.NationalNumberHash == searchHash ||
+                    provider.NationalNumberLast4.Contains(search));
             }
 
             // 2. فلتر التصنيف.

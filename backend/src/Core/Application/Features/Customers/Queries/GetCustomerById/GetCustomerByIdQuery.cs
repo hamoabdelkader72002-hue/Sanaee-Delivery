@@ -5,6 +5,6 @@ using MediatR;
 
 namespace Core.Application.Features.Customers.Queries.GetCustomerById
 {
-    public sealed record GetCustomerByIdQuery(int UserId) : IRequest<UserDto>;
+    public sealed record GetCustomerByIdQuery(int UserId) : IRequest<GetCustomerDto>;
 
 }

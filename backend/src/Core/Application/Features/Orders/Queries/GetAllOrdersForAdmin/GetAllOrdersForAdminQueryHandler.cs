@@ -1,5 +1,6 @@
 
 using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Contracts.Security;
 using Core.Application.Features.Orders.Dtos;
 using Core.Application.Common.Extentions;
 using AutoMapper.QueryableExtensions;
@@ -11,7 +12,7 @@ using MediatR;
 
 namespace Core.Application.Features.Orders.Queries.GetAllOrdersForAdmin
 {
-    public sealed class GetAllOrdersForAdminQueryHandler(IUnitOfWork unitOfWork, IMapper mapper) : IRequestHandler<GetAllOrdersForAdminQuery, PagedResult<GetAllOrdersDto>>
+    public sealed class GetAllOrdersForAdminQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, IBlindIndexService blindIndexer) : IRequestHandler<GetAllOrdersForAdminQuery, PagedResult<GetAllOrdersDto>>
     {
         public async Task<PagedResult<GetAllOrdersDto>> Handle(GetAllOrdersForAdminQuery request, CancellationToken cts)
         {
@@ -26,6 +27,7 @@ namespace Core.Application.Features.Orders.Queries.GetAllOrdersForAdmin
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
             {
                 var search = request.SearchTerm.Trim();
+                var searchHash = blindIndexer.Compute(search);
                 var orderId = int.TryParse(search, out var parsedOrderId)
                     ? parsedOrderId
                     : (int?)null;
@@ -37,7 +39,7 @@ namespace Core.Application.Features.Orders.Queries.GetAllOrdersForAdmin
                         order.User.LastName.Contains(search) ||
                         (order.User.FirstName + " " + order.User.LastName).Contains(search) ||
                         order.User.Email.Contains(search) ||
-                        order.User.Phones.Any(phone => phone.PhoneNumber.Contains(search)) ||
+                        order.User.Phones.Any(phone => phone.PhoneNumberHash == searchHash || phone.PhoneNumberLast4.Contains(search)) ||
                         order.Category.Name.Contains(search) ||
                         order.ProblemDescription.Contains(search) ||
                         (order.Offer != null && (
@@ -49,7 +51,7 @@ namespace Core.Application.Features.Orders.Queries.GetAllOrdersForAdmin
                         order.User.LastName.Contains(search) ||
                         (order.User.FirstName + " " + order.User.LastName).Contains(search) ||
                         order.User.Email.Contains(search) ||
-                        order.User.Phones.Any(phone => phone.PhoneNumber.Contains(search)) ||
+                        order.User.Phones.Any(phone => phone.PhoneNumberHash == searchHash || phone.PhoneNumberLast4.Contains(search)) ||
                         order.Category.Name.Contains(search) ||
                         order.ProblemDescription.Contains(search) ||
                         (order.Offer != null && (

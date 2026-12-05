@@ -158,7 +158,7 @@ public class CustomerInfo
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public string? PhoneNumber { get; set; }
+    public List<UserPhoneInfo> Phones { get; set; } = new();
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public float? AverageRating { get; set; }
@@ -167,6 +167,18 @@ public class CustomerInfo
     public bool IsActive { get; set; }
 
     public string FullName => $"{FirstName} {LastName}".Trim();
+
+    public string? PrimaryPhone => Phones
+        .OrderByDescending(p => p.IsDefault)
+        .Select(p => p.PhoneNumber)
+        .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+}
+
+public class UserPhoneInfo
+{
+    public int PhoneId { get; set; }
+    public string? PhoneNumber { get; set; }
+    public bool IsDefault { get; set; }
 }
 
 public class ProviderSummary

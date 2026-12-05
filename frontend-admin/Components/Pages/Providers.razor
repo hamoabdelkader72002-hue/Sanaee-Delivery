@@ -90,13 +90,13 @@
             </MudTd>
             <MudTd DataLabel="البريد الإلكتروني">@p.Email</MudTd>
             <MudTd DataLabel="الرقم القومي">
-                @if (string.IsNullOrWhiteSpace(p.NationalNumber))
+                @if (string.IsNullOrWhiteSpace(p.NationalNumberLast4))
                 {
                     <span class="mud-text-secondary">—</span>
                 }
                 else
                 {
-                    <span class="numeric-value" dir="ltr">@p.NationalNumber</span>
+                    <span class="numeric-value" dir="ltr">@p.MaskedNationalNumber</span>
                 }
             </MudTd>
             <MudTd DataLabel="التخصصات">
@@ -213,7 +213,7 @@
             query = query.Where(p =>
                 p.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 p.Email.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                p.NationalNumber.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                (p.NationalNumberLast4 ?? "").Contains(q) ||
                 p.ProviderId.ToString().Contains(q) ||
                 p.Categories.Any(c => c.Name.Contains(q, StringComparison.OrdinalIgnoreCase)) ||
                 (_phonesByProvider.TryGetValue(p.ProviderId, out var phones) &&

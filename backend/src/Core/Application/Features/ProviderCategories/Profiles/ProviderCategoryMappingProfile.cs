@@ -23,7 +23,7 @@ namespace Core.Application.Features.ProviderCategories.Profiles
 
             // 2. Provider Data
             .ForMember(dest => dest.ProviderId, opt => opt.MapFrom(src => src.Provider.ProviderId))
-            .ForMember(dest => dest.NationalNumber, opt => opt.MapFrom(src => src.Provider.NationalNumber))
+            .ForMember(dest => dest.NationalNumber, opt => opt.MapFrom(src => src.Provider.NationalNumberLast4))
             .ForMember(dest => dest.IsProviderAvailable, opt => opt.MapFrom(src => src.Provider.IsAvailable))
 
             // 3. User Data

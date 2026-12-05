@@ -65,7 +65,7 @@ public sealed class ProviderPenaltyServiceTests
             FirstName = "Customer",
             LastName = "Test",
             Email = "penalty.customer@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -77,7 +77,7 @@ public sealed class ProviderPenaltyServiceTests
             FirstName = "Provider",
             LastName = "Test",
             Email = "penalty.provider@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -87,7 +87,7 @@ public sealed class ProviderPenaltyServiceTests
         {
             ProviderId = 901,
             UserId = providerUser.UserId,
-            NationalNumber = "90000000000001",
+            EncryptedNationalNumber = "90000000000001",
             IsAvailable = true
         };
 

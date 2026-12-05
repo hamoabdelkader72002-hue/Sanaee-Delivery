@@ -112,6 +112,7 @@ builder.Services.AddHostedService<NotificationBackgroundService>();
 // معالج أحداث الـ Outbox: ينفّذ الأحداث بعد نجاح حفظها في قاعدة البيانات.
 builder.Services.AddHostedService<OutboxProcessor>();
 
+
 // SignalR.
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IChatBroadcaster, SignalRChatBroadcaster>();

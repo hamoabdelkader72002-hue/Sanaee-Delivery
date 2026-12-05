@@ -1,5 +1,6 @@
 
 using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Contracts.Security;
 using Core.Application.Common.Extentions;
 using Core.Application.Common.Models;
 using Core.Application.Features.Customers.Dtos;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin
 {
-    public sealed class GetAllCustomersForAdminQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetAllCustomersForAdminQuery, PagedResult<UserDto>>
+    public sealed class GetAllCustomersForAdminQueryHandler(IUnitOfWork unitOfWork, IBlindIndexService blindIndexer) : IRequestHandler<GetAllCustomersForAdminQuery, PagedResult<UserDto>>
     {
         public async Task<PagedResult<UserDto>> Handle(
             GetAllCustomersForAdminQuery request,
@@ -20,15 +21,19 @@ namespace Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin
             var query = unitOfWork.Repository<User>()
                 .GetQueryableAsNoTracking()
                 .IgnoreQueryFilters()
-                .AsNoTracking()
                 .Where(u => u.Type == UserType.Customer);
 
             // 2. تطبيق الفلترة إذا وُجدت
             if (!string.IsNullOrWhiteSpace(request.SearchTerm))
             {
                 var search = request.SearchTerm.Trim();
+                var searchHash = blindIndexer.Compute(search);
+
                 query = query.Where(c => c.FirstName.Contains(search) ||
                                          c.LastName.Contains(search) ||
+                                         c.Phones.Any(phone =>
+                                             phone.PhoneNumberHash == searchHash ||
+                                             phone.PhoneNumberLast4.Contains(search)) ||
                                          c.Email.Contains(search));
             }
 
@@ -43,9 +48,9 @@ namespace Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin
                     FirstName = c.FirstName,
                     LastName = c.LastName,
                     Email = c.Email,
-                    PhoneNumber = c.Phones
+                    PhoneNumberLast4 = c.Phones
                         .OrderByDescending(phone => phone.IsDefault)
-                        .Select(phone => phone.PhoneNumber)
+                        .Select(phone => phone.PhoneNumberLast4)
                         .FirstOrDefault(),
                     CreatedAt = c.CreatedAt,
                     UpdatedAt = c.UpdatedAt,

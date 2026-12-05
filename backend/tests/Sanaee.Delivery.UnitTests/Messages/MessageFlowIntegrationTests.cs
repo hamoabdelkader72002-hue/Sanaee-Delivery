@@ -204,7 +204,7 @@ public sealed class MessageFlowIntegrationTests
             FirstName = "Test",
             LastName = "Customer",
             Email = "chat.customer@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -216,7 +216,7 @@ public sealed class MessageFlowIntegrationTests
             FirstName = "Test",
             LastName = "Provider",
             Email = "chat.provider@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -226,7 +226,7 @@ public sealed class MessageFlowIntegrationTests
         {
             ProviderId = 1,
             UserId = providerUser.UserId,
-            NationalNumber = "12345678901234",
+            EncryptedNationalNumber = "12345678901234",
             IsAvailable = true
         };
 

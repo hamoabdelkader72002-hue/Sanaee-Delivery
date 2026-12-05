@@ -159,8 +159,12 @@ public class ProviderListItemDto
     public bool IsUserActive { get; set; }
 
     public int ProviderId { get; set; }
-    public string NationalNumber { get; set; } = string.Empty;
+    public string NationalNumberLast4 { get; set; } = string.Empty;
     public bool IsProviderAvailable { get; set; }
+
+    /// <summary>الرقم القومي مقنّعًا للعرض في القائمة (بدون فك تشفير).</summary>
+    public string MaskedNationalNumber =>
+        string.IsNullOrEmpty(NationalNumberLast4) ? "—" : $"********{NationalNumberLast4}";
 
     /// <summary>موثّق = 3 مستندات على الأقل وكلها مقبولة (يحسبها الـ API).</summary>
     public bool Verified { get; set; }

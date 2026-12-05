@@ -136,7 +136,9 @@ public sealed class Items19To21Tests
         {
             ProviderId = 30,
             UserId = user.UserId,
-            NationalNumber = "11111111111111",
+            EncryptedNationalNumber = TestSecurity.Encryption().Encrypt("11111111111111"),
+            NationalNumberHash = TestSecurity.BlindIndex().Compute("11111111111111"),
+            NationalNumberLast4 = "1111",
             IsAvailable = true
         };
 
@@ -149,7 +151,7 @@ public sealed class Items19To21Tests
             cfg => cfg.AddProfile<ProviderMappingProfile>(),
             NullLoggerFactory.Instance).CreateMapper();
 
-        var handler = new GetProviderByIdQueryHandler(database.UnitOfWork, mapper);
+        var handler = new GetProviderByIdQueryHandler(database.UnitOfWork, mapper, TestSecurity.Encryption());
         var result = await handler.Handle(new GetProviderByIdQuery(provider.ProviderId), CancellationToken.None);
 
         Assert.Equal("Mohamed", result.FirstName);
@@ -209,7 +211,7 @@ public sealed class Items19To21Tests
         {
             ProviderId = 30,
             UserId = providerUser.UserId,
-            NationalNumber = "22222222222222",
+            EncryptedNationalNumber = "22222222222222",
             IsAvailable = true
         };
 
@@ -302,7 +304,7 @@ public sealed class Items19To21Tests
             FirstName = firstName,
             LastName = "Test",
             Email = $"{firstName.ToLowerInvariant()}@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = type,
             IsActive = isActive,
             CreatedAt = DateTime.UtcNow

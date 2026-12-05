@@ -81,7 +81,10 @@ public sealed class OtpRegistrationIntegrationTests
         var createHandler = new CreateCustomerCommandHandler(
             database.UnitOfWork,
             Mock.Of<IMapper>(),
-            otpService);
+            otpService,
+            TestSecurity.PasswordHasher(),
+            TestSecurity.Encryption(),
+            TestSecurity.BlindIndex());
 
         var userId = await createHandler.Handle(
             new CreateCustomerCommand(
@@ -104,7 +107,7 @@ public sealed class OtpRegistrationIntegrationTests
         Assert.True(user.IsActive);
         Assert.True(wallet.IsActive);
         Assert.Equal(0m, wallet.Balance);
-        Assert.Equal(CustomerPhone, phone.PhoneNumber);
+        Assert.Equal(CustomerPhone, TestSecurity.Encryption().Decrypt(phone.EncryptedPhoneNumber));
 
         // الرمز يُستهلك بعد نجاح التسجيل.
         Assert.Throws<BadRequestException>(() =>
@@ -128,7 +131,10 @@ public sealed class OtpRegistrationIntegrationTests
         var createHandler = new CreateProviderCommandHandler(
             database.UnitOfWork,
             Mock.Of<IMapper>(),
-            otpService);
+            otpService,
+            TestSecurity.PasswordHasher(),
+            TestSecurity.Encryption(),
+            TestSecurity.BlindIndex());
 
         var providerId = await createHandler.Handle(
             new CreateProviderCommand(

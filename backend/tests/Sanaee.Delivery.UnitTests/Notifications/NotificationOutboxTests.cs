@@ -59,7 +59,7 @@ public sealed class NotificationOutboxTests
             FirstName = "Test",
             LastName = "User",
             Email = "notification@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -73,7 +73,8 @@ public sealed class NotificationOutboxTests
         var delivery = new NotificationDeliveryService(
             database.UnitOfWork,
             configuration.Object,
-            NullLogger<NotificationDeliveryService>.Instance);
+            NullLogger<NotificationDeliveryService>.Instance,
+            TestSecurity.Encryption());
 
         var delivered = await delivery.DeliverAsync(
             new NotificationMessage(25, "عنوان", "نص"),
@@ -93,7 +94,8 @@ public sealed class NotificationOutboxTests
         var delivery = new NotificationDeliveryService(
             database.UnitOfWork,
             configuration.Object,
-            NullLogger<NotificationDeliveryService>.Instance);
+            NullLogger<NotificationDeliveryService>.Instance,
+            TestSecurity.Encryption());
 
         var delivered = await delivery.DeliverAsync(
             new NotificationMessage(9999, "عنوان", "نص"),

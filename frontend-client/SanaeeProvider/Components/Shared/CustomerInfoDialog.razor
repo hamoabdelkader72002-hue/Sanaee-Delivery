@@ -40,7 +40,7 @@
             </div>
             <div class="d-flex justify-space-between py-1">
                 <span class="muted">الهاتف</span>
-                <span dir="ltr">@(string.IsNullOrWhiteSpace(_customer.PhoneNumber) ? "—" : _customer.PhoneNumber)</span>
+                <span dir="ltr">@(string.IsNullOrWhiteSpace(_customer.PrimaryPhone) ? "-" : _customer.PrimaryPhone)</span>
             </div>
             <div class="d-flex justify-space-between py-1">
                 <span class="muted">التقييم</span>

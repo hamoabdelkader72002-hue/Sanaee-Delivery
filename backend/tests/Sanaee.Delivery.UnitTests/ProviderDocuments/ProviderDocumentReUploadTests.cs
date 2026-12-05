@@ -50,7 +50,7 @@ public sealed class ProviderDocumentReUploadTests
             FirstName = "Provider",
             LastName = "Test",
             Email = "reupload.provider@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -60,7 +60,7 @@ public sealed class ProviderDocumentReUploadTests
         {
             ProviderId = 701,
             UserId = providerUser.UserId,
-            NationalNumber = "70000000000001",
+            EncryptedNationalNumber = "70000000000001",
             IsAvailable = true
         };
 

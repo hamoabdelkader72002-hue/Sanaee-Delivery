@@ -51,5 +51,7 @@ namespace Core.Application.Resources
 
         public static string WalletAlreadyExists => Get("Wallet_AlreadyExists");
         public static string WalletOperationConflict => Get("Wallet_OperationConflict");
+
+        public static string WrongPassowrd => Get("User_WrongPasswordEntered");
     }
 }

@@ -1,5 +1,6 @@
 using AutoMapper;
 using Application.Features.Providers.Profiles;
+using Core.Application.Common.Contracts.Security;
 using Core.Application.Features.Orders.Profiles;
 using Core.Application.Features.Orders.Queries.GetAllOrdersByCustomer;
 using Core.Application.Features.Orders.Queries.GetAllOrdersForAdmin;
@@ -14,22 +15,45 @@ namespace Sanaee.Delivery.UnitTests.Admin;
 
 public sealed class AdminQueryFiltersTests
 {
+    private static readonly IEncryptionService Encryption = TestSecurity.Encryption();
+    private static readonly IBlindIndexService BlindIndex = TestSecurity.BlindIndex();
+
+    private static UserPhone MakePhone(int id, int userId, string plain) => new()
+    {
+        PhoneId = id,
+        UserId = userId,
+        IsDefault = true,
+        EncryptedPhoneNumber = Encryption.Encrypt(plain),
+        PhoneNumberHash = BlindIndex.Compute(plain),
+        PhoneNumberLast4 = plain[^4..]
+    };
+
+    private static Provider MakeProvider(int id, int userId, string national, bool available) => new()
+    {
+        ProviderId = id,
+        UserId = userId,
+        IsAvailable = available,
+        EncryptedNationalNumber = Encryption.Encrypt(national),
+        NationalNumberHash = BlindIndex.Compute(national),
+        NationalNumberLast4 = national[^4..]
+    };
+
     [Fact]
     public async Task Providers_SearchByNamePhoneAndNationalNumber_ReturnsMatchingProvider()
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper());
+        var handler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
 
         var byName = await handler.Handle(
             new GetAllProvidersQuery(SearchTerm: "Mohamed"),
             CancellationToken.None);
         Assert.Single(byName.Items);
         Assert.Equal(30, byName.Items[0].ProviderId);
-        Assert.Equal("+201234567890", byName.Items[0].PhoneNumber);
+        Assert.Contains("7890", byName.Items[0].Phones);
 
         var byPhone = await handler.Handle(
-            new GetAllProvidersQuery(SearchTerm: "987654"),
+            new GetAllProvidersQuery(SearchTerm: "3210"),
             CancellationToken.None);
         Assert.Single(byPhone.Items);
         Assert.Equal(31, byPhone.Items[0].ProviderId);
@@ -46,7 +70,7 @@ public sealed class AdminQueryFiltersTests
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper());
+        var handler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
 
         var byCategory = await handler.Handle(
             new GetAllProvidersQuery(CategoryId: 41),
@@ -77,7 +101,7 @@ public sealed class AdminQueryFiltersTests
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper());
+        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
 
         var byOrderNumber = await handler.Handle(
             new GetAllOrdersForAdminQuery(SearchTerm: "100"),
@@ -92,7 +116,7 @@ public sealed class AdminQueryFiltersTests
         Assert.Equal(101, byCustomerName.Items[0].OrderId);
 
         var byPhone = await handler.Handle(
-            new GetAllOrdersForAdminQuery(SearchTerm: "444444"),
+            new GetAllOrdersForAdminQuery(SearchTerm: "4444"),
             CancellationToken.None);
         Assert.Single(byPhone.Items);
         Assert.Equal(101, byPhone.Items[0].OrderId);
@@ -108,7 +132,7 @@ public sealed class AdminQueryFiltersTests
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper());
+        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
 
         var completed = await handler.Handle(
             new GetAllOrdersForAdminQuery(Status: OrderStatus.Completed),
@@ -166,7 +190,7 @@ public sealed class AdminQueryFiltersTests
         await database.Context.SaveChangesAsync();
         database.Context.ChangeTracker.Clear();
 
-        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper());
+        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
 
         var deletedUserOrder = await ordersHandler.Handle(
             new GetAllOrdersForAdminQuery(SearchTerm: "Mona"),
@@ -183,7 +207,7 @@ public sealed class AdminQueryFiltersTests
         Assert.Equal(new[] { 102, 100 }, deletedCategoryOrders.Items.Select(order => order.OrderId));
         Assert.All(deletedCategoryOrders.Items, order => Assert.True(order.IsCategoryDeleted));
 
-        var providersHandler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper());
+        var providersHandler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
 
         var deletedProvider = await providersHandler.Handle(
             new GetAllProvidersQuery(SearchTerm: "Sara"),
@@ -260,14 +284,14 @@ public sealed class AdminQueryFiltersTests
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
 
-        var providerHandler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper());
+        var providerHandler = new GetAllProvidersQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
         var providers = await providerHandler.Handle(
             new GetAllProvidersQuery(PageNumber: 1, PageSize: 1),
             CancellationToken.None);
         Assert.Equal(2, providers.TotalCount);
         Assert.Equal(31, providers.Items[0].ProviderId);
 
-        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper());
+        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
         var orders = await ordersHandler.Handle(
             new GetAllOrdersForAdminQuery(PageNumber: 2, PageSize: 2),
             CancellationToken.None);
@@ -296,7 +320,7 @@ public sealed class AdminQueryFiltersTests
             FirstName = "Ahmed",
             LastName = "Ali",
             Email = "ahmed@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
@@ -308,7 +332,7 @@ public sealed class AdminQueryFiltersTests
             FirstName = "Mona",
             LastName = "Sayed",
             Email = "mona@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc)
@@ -320,7 +344,7 @@ public sealed class AdminQueryFiltersTests
             FirstName = "Mohamed",
             LastName = "Hassan",
             Email = "mohamed@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = true,
             CreatedAt = new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Utc)
@@ -332,7 +356,7 @@ public sealed class AdminQueryFiltersTests
             FirstName = "Sara",
             LastName = "Ibrahim",
             Email = "sara@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = false,
             CreatedAt = new DateTime(2026, 2, 15, 0, 0, 0, DateTimeKind.Utc)
@@ -340,28 +364,16 @@ public sealed class AdminQueryFiltersTests
 
         var phones = new[]
         {
-            new UserPhone { PhoneId = 1, UserId = 10, PhoneNumber = "+203333333333", IsDefault = true },
-            new UserPhone { PhoneId = 2, UserId = 11, PhoneNumber = "+204444444444", IsDefault = true },
-            new UserPhone { PhoneId = 3, UserId = 20, PhoneNumber = "+201234567890", IsDefault = true },
-            new UserPhone { PhoneId = 4, UserId = 21, PhoneNumber = "+209876543210", IsDefault = true }
+            MakePhone(1, 10, "+203333333333"),
+            MakePhone(2, 11, "+204444444444"),
+            MakePhone(3, 20, "+201234567890"),
+            MakePhone(4, 21, "+209876543210")
         };
 
         var providers = new[]
         {
-            new Provider
-            {
-                ProviderId = 30,
-                UserId = 20,
-                NationalNumber = "11111111111111",
-                IsAvailable = true
-            },
-            new Provider
-            {
-                ProviderId = 31,
-                UserId = 21,
-                NationalNumber = "22222222222222",
-                IsAvailable = false
-            }
+            MakeProvider(30, 20, "11111111111111", true),
+            MakeProvider(31, 21, "22222222222222", false)
         };
 
         var categories = new[]

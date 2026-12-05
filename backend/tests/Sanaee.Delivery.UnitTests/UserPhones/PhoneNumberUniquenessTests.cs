@@ -46,7 +46,10 @@ public sealed class PhoneNumberUniquenessTests
         var createHandler = new CreateCustomerCommandHandler(
             database.UnitOfWork,
             Mock.Of<IMapper>(),
-            otpService);
+            otpService,
+            TestSecurity.PasswordHasher(),
+            TestSecurity.Encryption(),
+            TestSecurity.BlindIndex());
 
         var userId = await createHandler.Handle(
             new CreateCustomerCommand(
@@ -62,7 +65,7 @@ public sealed class PhoneNumberUniquenessTests
         var storedPhone = await database.Context.UserPhones
             .SingleAsync(phone => phone.UserId == userId);
 
-        Assert.Equal("+201271161548", storedPhone.PhoneNumber);
+        Assert.Equal("+201271161548", TestSecurity.Encryption().Decrypt(storedPhone.EncryptedPhoneNumber));
     }
 
     [Fact]
@@ -76,7 +79,7 @@ public sealed class PhoneNumberUniquenessTests
             FirstName = "Existing",
             LastName = "Customer",
             Email = "existing.phone@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -86,7 +89,9 @@ public sealed class PhoneNumberUniquenessTests
         database.Context.UserPhones.Add(new UserPhone
         {
             UserId = existingUser.UserId,
-            PhoneNumber = "+201271161548",
+            EncryptedPhoneNumber = TestSecurity.Encryption().Encrypt("+201271161548"),
+            PhoneNumberHash = TestSecurity.BlindIndex().Compute("+201271161548"),
+            PhoneNumberLast4 = "1548",
             IsDefault = true
         });
         await database.Context.SaveChangesAsync();
@@ -94,7 +99,10 @@ public sealed class PhoneNumberUniquenessTests
         var handler = new CreateCustomerCommandHandler(
             database.UnitOfWork,
             Mock.Of<IMapper>(),
-            Mock.Of<IOtpService>());
+            Mock.Of<IOtpService>(),
+            TestSecurity.PasswordHasher(),
+            TestSecurity.Encryption(),
+            TestSecurity.BlindIndex());
 
         await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
             new CreateCustomerCommand(

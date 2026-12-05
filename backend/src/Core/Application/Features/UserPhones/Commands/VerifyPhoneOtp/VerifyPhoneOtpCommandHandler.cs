@@ -6,16 +6,20 @@ using Core.Application.Common.Utilities;
 using Microsoft.EntityFrameworkCore;
 using Core.Domain.Entities;
 using MediatR;
+using Core.Application.Common.Contracts.Security;
 
 namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
 {
     public sealed class VerifyPhoneOtpCommandHandler(
         IOtpService otpService,
-        IUnitOfWork unitOfWork) : IRequestHandler<VerifyPhoneOtpCommand>
+        IUnitOfWork unitOfWork,
+        IBlindIndexService blindIndexer,
+        IEncryptionService encryptor) : IRequestHandler<VerifyPhoneOtpCommand>
     {
         public async Task Handle(VerifyPhoneOtpCommand request, CancellationToken cts)
         {
             var normalizedPhone = PhoneNumberNormalizer.NormalizeOrThrow(request.PhoneNumber);
+            var normalizedPhoneHash = blindIndexer.Compute(normalizedPhone);
 
             otpService.Verify(
                 normalizedPhone,
@@ -26,11 +30,11 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
 
             var existingPhoneInSystem = await phoneRepo
                 .GetQueryable()
-                .FirstOrDefaultAsync(up => up.PhoneNumber == normalizedPhone, cts);
+                .FirstOrDefaultAsync(up => up.PhoneNumberHash == normalizedPhoneHash, cts);
 
             var currentPhone = await phoneRepo
                 .GetQueryable()
-                .FirstOrDefaultAsync(up => up.UserId == request.UserId && up.PhoneNumber == normalizedPhone, cts);
+                .FirstOrDefaultAsync(up => up.UserId == request.UserId && up.PhoneNumberHash == normalizedPhoneHash, cts);
 
             try
             {
@@ -50,7 +54,10 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
                         var newPhone = new UserPhone
                         {
                             UserId = request.UserId,
-                            PhoneNumber = normalizedPhone,
+                            EncryptedPhoneNumber = encryptor.Encrypt(normalizedPhone),
+                            PhoneNumberHash = normalizedPhoneHash,
+                            PhoneNumberLast4 = normalizedPhone[^4..],
+
                         };
 
                         await phoneRepo.AddAsync(newPhone, ct);

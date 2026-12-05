@@ -12,7 +12,6 @@ namespace Application.Features.Providers.Profiles
         {
             CreateMap<Provider, ProviderDto>()
                 .ForMember(dest => dest.ProviderId, opt => opt.MapFrom(src => src.ProviderId))
-                .ForMember(dest => dest.NationalNumber, opt => opt.MapFrom(src => src.NationalNumber))
                 .ForMember(dest => dest.IsAvailable, opt => opt.MapFrom(src => src.IsAvailable))
                 .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.User.FirstName))
                 .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.User.LastName));
@@ -23,11 +22,10 @@ namespace Application.Features.Providers.Profiles
             .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.User.FirstName))
             .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.User.LastName))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
-            .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src =>
+            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src =>
                 src.User.Phones
                     .OrderByDescending(phone => phone.IsDefault)
-                    .Select(phone => phone.PhoneNumber)
-                    .FirstOrDefault()))
+                    .Select(phone => phone.PhoneNumberLast4)))
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.User.CreatedAt))
             .ForMember(dest => dest.AverageRating, opt => opt.MapFrom(src => src.User.AverageRating))
             .ForMember(dest => dest.TotalReviewCount, opt => opt.MapFrom(src => src.User.TotalReviewCount))
@@ -36,7 +34,7 @@ namespace Application.Features.Providers.Profiles
 
             // Provider Data
             .ForMember(dest => dest.ProviderId, opt => opt.MapFrom(src => src.ProviderId))
-            .ForMember(dest => dest.NationalNumber, opt => opt.MapFrom(src => src.NationalNumber))
+            .ForMember(dest => dest.NationalNumberLast4, opt => opt.MapFrom(src => src.NationalNumberLast4))
             .ForMember(dest => dest.IsProviderAvailable, opt => opt.MapFrom(src => src.IsAvailable))
             // التوثيق: المستندات الأساسية الثلاثة فقط (بدون تصاريح التصنيفات) وكلها مقبولة.
             .ForMember(dest => dest.Verified, opt => opt.MapFrom(src =>
@@ -59,11 +57,9 @@ namespace Application.Features.Providers.Profiles
             .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.User.FirstName))
             .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.User.LastName))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
-            .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src =>
-                src.User.Phones
-                    .OrderByDescending(phone => phone.IsDefault)
-                    .Select(phone => phone.PhoneNumber)
-                    .FirstOrDefault()))
+            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src =>
+                src.User.Phones.OrderByDescending(phone => phone.IsDefault)))
+
             .ForMember(dest => dest.AverageRating, opt => opt.MapFrom(src => src.User.AverageRating))
             .ForMember(dest => dest.TotalReviewCount, opt => opt.MapFrom(src => src.User.TotalReviewCount))
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.User.CreatedAt))
@@ -73,7 +69,6 @@ namespace Application.Features.Providers.Profiles
 
             // Provider Data
             .ForMember(dest => dest.ProviderId, opt => opt.MapFrom(src => src.ProviderId))
-            .ForMember(dest => dest.NationalNumber, opt => opt.MapFrom(src => src.NationalNumber))
             .ForMember(dest => dest.IsProviderAvailable, opt => opt.MapFrom(src => src.IsAvailable))
 
             // Category Data

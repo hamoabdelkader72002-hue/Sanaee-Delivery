@@ -1,11 +1,12 @@
 ﻿using AutoMapper;
 using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Contracts.Security;
 using Core.Application.Features.UserPhones.Dto;
 using MediatR;
 
 namespace Core.Application.Features.UserPhones.Queries.GetDefaultPhone
 {
-    public sealed class GetDefaultPhoneQueryHandler(IUnitOfWork unitOfWork, IMapper mapper) : IRequestHandler<GetDefaultPhoneQuery, GetUserPhonesDto?>
+    public sealed class GetDefaultPhoneQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, IEncryptionService encryptor) : IRequestHandler<GetDefaultPhoneQuery, GetUserPhonesDto?>
     {
         public async Task<GetUserPhonesDto?> Handle(GetDefaultPhoneQuery request, CancellationToken cts)
         {
@@ -20,8 +21,22 @@ namespace Core.Application.Features.UserPhones.Queries.GetDefaultPhone
                 phone = phones.FirstOrDefault();
             }
 
+            var result = mapper.Map<GetUserPhonesDto>(phone);
+
+            if(phone is not null)
+                result.PhoneNumber = SafeDecrypt(phone.EncryptedPhoneNumber);
+
             // لا يوجد رقم هاتف: 200 مع null أفضل من 404 مربك للعميل.
-            return phone is null ? null : mapper.Map<GetUserPhonesDto>(phone);
+            return phone is null ? null : result;
+        }
+
+
+        private string? SafeDecrypt(string? encrypted)
+        {
+            if (string.IsNullOrWhiteSpace(encrypted)) return null;
+
+            try { return encryptor.Decrypt(encrypted); }
+            catch { return null; }   // لا تُسقط الطلب بسبب قيمة تالفة
         }
     }
 }

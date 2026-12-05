@@ -159,13 +159,17 @@ public sealed class Items27To29Tests
         var defaultPhone = new UserPhone
         {
             UserId = user.UserId,
-            PhoneNumber = "+201000000001",
+            EncryptedPhoneNumber = TestSecurity.Encryption().Encrypt("+201000000001"),
+            PhoneNumberHash = TestSecurity.BlindIndex().Compute("+201000000001"),
+            PhoneNumberLast4 = "0001",
             IsDefault = true
         };
         var otherPhone = new UserPhone
         {
             UserId = user.UserId,
-            PhoneNumber = "+201000000002",
+            EncryptedPhoneNumber = TestSecurity.Encryption().Encrypt("+201000000002"),
+            PhoneNumberHash = TestSecurity.BlindIndex().Compute("+201000000002"),
+            PhoneNumberLast4 = "0002",
             IsDefault = false
         };
 
@@ -220,7 +224,10 @@ public sealed class Items27To29Tests
         var handler = new CreateCustomerCommandHandler(
             database.UnitOfWork,
             Mock.Of<IMapper>(),
-            Mock.Of<IOtpService>());
+            Mock.Of<IOtpService>(),
+            TestSecurity.PasswordHasher(),
+            TestSecurity.Encryption(),
+            TestSecurity.BlindIndex());
 
         var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
             new CreateCustomerCommand(
@@ -246,7 +253,10 @@ public sealed class Items27To29Tests
         var handler = new CreateProviderCommandHandler(
             database.UnitOfWork,
             Mock.Of<IMapper>(),
-            Mock.Of<IOtpService>());
+            Mock.Of<IOtpService>(),
+            TestSecurity.PasswordHasher(),
+            TestSecurity.Encryption(),
+            TestSecurity.BlindIndex());
 
         var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
             new CreateProviderCommand(
@@ -271,7 +281,7 @@ public sealed class Items27To29Tests
         var mapper = CreateMapper();
 
         var addressesHandler = new GetUserAddressesQueryHandler(database.UnitOfWork, mapper);
-        var phonesHandler = new GetDefaultPhoneQueryHandler(database.UnitOfWork, mapper);
+        var phonesHandler = new GetDefaultPhoneQueryHandler(database.UnitOfWork, mapper, TestSecurity.Encryption());
 
         var addresses = await addressesHandler.Handle(
             new GetUserAddressesQuery(9999),
@@ -385,7 +395,7 @@ public sealed class Items27To29Tests
             FirstName = "Test",
             LastName = type.ToString(),
             Email = email ?? $"user{id}@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = type,
             IsActive = true,
             CreatedAt = SystemClock.UtcNow

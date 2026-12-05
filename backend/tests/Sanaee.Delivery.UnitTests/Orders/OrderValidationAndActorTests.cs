@@ -109,7 +109,7 @@ public sealed class OrderValidationAndActorTests
             FirstName = "Test",
             LastName = "Customer",
             Email = "customer@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -121,7 +121,7 @@ public sealed class OrderValidationAndActorTests
             FirstName = "Other",
             LastName = "Customer",
             Email = "other@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -168,7 +168,7 @@ public sealed class OrderValidationAndActorTests
             FirstName = "Test",
             LastName = "Provider",
             Email = "provider@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Provider,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
@@ -178,7 +178,7 @@ public sealed class OrderValidationAndActorTests
         {
             ProviderId = 30,
             UserId = providerUser.UserId,
-            NationalNumber = "12345678901234",
+            EncryptedNationalNumber = "12345678901234",
             IsAvailable = true
         };
 

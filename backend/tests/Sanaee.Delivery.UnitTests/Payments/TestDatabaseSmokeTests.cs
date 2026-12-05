@@ -18,7 +18,7 @@ public sealed class TestDatabaseSmokeTests
             FirstName = "Test",
             LastName = "Customer",
             Email = "customer@example.com",
-            Password = "not-used",
+            HashedPassword = "not-used",
             Type = UserType.Customer,
             IsActive = true,
             CreatedAt = DateTime.UtcNow

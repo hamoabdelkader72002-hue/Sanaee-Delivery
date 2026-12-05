@@ -12,21 +12,28 @@ using Core.Domain.Enums;
 using AutoMapper;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Core.Application.Common.Contracts.Security;
+using System.Security.Cryptography;
 
 namespace Core.Application.Features.Providers.Commands.CreateProvider
 {
     public sealed class CreateProviderCommandHandler(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        IOtpService otpService) : IRequestHandler<CreateProviderCommand, int>
+        IOtpService otpService,
+        IPasswordHasher hasher,
+        IEncryptionService encrypter,
+        IBlindIndexService blindIndexer) : IRequestHandler<CreateProviderCommand, int>
     {
         public async Task<int> Handle(CreateProviderCommand request, CancellationToken cts)
         {
             var normalizedPhone = PhoneNumberNormalizer.NormalizeOrThrow(request.PhoneNumber);
 
+            var normalizedPhoneHash = blindIndexer.Compute(normalizedPhone);
+
             var phoneAlreadyExists = await unitOfWork.Repository<UserPhone>()
                 .GetQueryable()
-                .AnyAsync(p => p.PhoneNumber == normalizedPhone, cts);
+                .AnyAsync(p => p.PhoneNumberHash == normalizedPhoneHash, cts);
 
             if (phoneAlreadyExists)
                 throw new ConflictException(
@@ -62,7 +69,7 @@ namespace Core.Application.Features.Providers.Commands.CreateProvider
                 FirstName = request.FirstName,
                 LastName = request.LastName,
                 Email = request.Email.Trim(),
-                Password = request.Password,
+                HashedPassword = hasher.Hash(request.Password),
                 Type = UserType.Provider,
                 IsDeleted = false,
                 CreatedAt = SystemClock.UtcNow,
@@ -78,7 +85,9 @@ namespace Core.Application.Features.Providers.Commands.CreateProvider
 
             var phone = new UserPhone
             {
-                PhoneNumber = normalizedPhone,
+                EncryptedPhoneNumber = encrypter.Encrypt(normalizedPhone),
+                PhoneNumberHash = normalizedPhoneHash,
+                PhoneNumberLast4 = normalizedPhone[^4..],
                 UserId = user.UserId,
                 IsDefault = true
             };
@@ -94,9 +103,13 @@ namespace Core.Application.Features.Providers.Commands.CreateProvider
                 user.Addresses.Add(addressEntity);
             }
 
+            string InputNationalNumber = request.NationalNumber.Trim();
+
             var provider = new Provider
             {
-                NationalNumber = request.NationalNumber,
+                EncryptedNationalNumber = encrypter.Encrypt(InputNationalNumber),
+                NationalNumberHash = blindIndexer.Compute(InputNationalNumber),
+                NationalNumberLast4 = InputNationalNumber.Length >= 4 ? InputNationalNumber[^4..] : InputNationalNumber,
                 IsAvailable = false,
                 User = user,
             };

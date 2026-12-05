@@ -10,10 +10,12 @@ namespace Infrastructure.Persistence.Config
         {
             builder.HasKey(p => p.PhoneId);
 
-            builder.Property(p => p.PhoneNumber).HasMaxLength(20).IsRequired();
+            builder.Property(p => p.EncryptedPhoneNumber).HasMaxLength(200).IsRequired();
+            builder.Property(p => p.PhoneNumberHash).HasMaxLength(64).IsRequired();
+            builder.Property(p => p.PhoneNumberLast4).HasMaxLength(4);
 
             // رقم الهاتف هوية اتصال عالمية؛ يمنع تكراره بين المستخدمين.
-            builder.HasIndex(p => p.PhoneNumber)
+            builder.HasIndex(p => p.PhoneNumberHash)
                    .IsUnique()
                    .HasDatabaseName("UX_UserPhones_PhoneNumber");
 

@@ -11,11 +11,17 @@ namespace Application.Features.Customers.Profiles
         {
 
             CreateMap<User, UserDto>()
-                .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src =>
+                .ForMember(dest => dest.PhoneNumberLast4, opt => opt.MapFrom(src =>
                     src.Phones
                         .OrderByDescending(phone => phone.IsDefault)
-                        .Select(phone => phone.PhoneNumber)
+                        .Select(phone => phone.PhoneNumberLast4)
                         .FirstOrDefault()));
+
+            CreateMap<User, GetCustomerDto>()
+                .ForMember(dest => dest.Phones, opt => opt.MapFrom(
+                            src => src.Phones.OrderByDescending(phone => phone.IsDefault)));
+
+
         }
     }
 }

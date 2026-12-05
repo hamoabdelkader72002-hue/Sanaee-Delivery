@@ -1,5 +1,4 @@
 using Asp.Versioning;
-using Core.Application.Features.Customers.Commands.CreateCustomer;
 using Core.Application.Features.Customers.Queries.GetAllCustomersForAdmin;
 using Core.Application.Features.Customers.Queries.GetCustomerById;
 using Core.Application.Features.Customers.Dtos;
@@ -22,20 +21,8 @@ namespace API.Controllers
         }
 
 
-        [HttpPost]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult> CreateCustomer([FromBody] CreateCustomerCommand command)
-        {
-            var userId = await _mediator.Send(command);
-
-            return CreatedAtAction(nameof(GetCustomerById), new { id = userId }, new { id = userId , message = UserMessages.CustomerCreated});
-        }
-
-
-
         [HttpGet("{id}")]
-        public async Task<ActionResult<UserDto>> GetCustomerById(int id)
+        public async Task<ActionResult<GetCustomerDto>> GetCustomerById(int id)
         {
             var query = await _mediator.Send(new GetCustomerByIdQuery(id));
             return Ok(query);

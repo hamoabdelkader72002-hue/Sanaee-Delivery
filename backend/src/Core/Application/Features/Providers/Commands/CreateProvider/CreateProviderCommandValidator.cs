@@ -1,4 +1,5 @@
 
+using Core.Application.Common.Extentions;
 using Core.Application.Features.ApplicationHistories.Dtos;
 using Core.Application.Features.ProviderCategories.Dtos;
 using Core.Application.Features.ProviderDocuments.Dtos;
@@ -23,8 +24,7 @@ namespace Core.Application.Features.Providers.Commands.CreateProvider
                 .NotEmpty().WithMessage("البريد الإلكتروني مطلوب.")
                 .MaximumLength(150).WithMessage("البريد الإلكتروني يجب ألا يتجاوز 150 حرفًا.");
 
-            RuleFor(u => u.Password)
-                .NotEmpty().WithMessage("كلمة المرور مطلوبة.");
+            RuleFor(u => u.Password).Password();
 
             RuleFor(u => u.PhoneNumber)
                 .NotEmpty().WithMessage("رقم الهاتف مطلوب.")

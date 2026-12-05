@@ -1,9 +1,7 @@
 using Asp.Versioning;
 using Core.Application.Features.Providers.Queries.GetProviderByIdForAdmin;
 using Core.Application.Common.Models;
-using Core.Application.Features.ProviderCategories.Dtos;
 using Core.Application.Features.Providers.Commands.ChangeAvailability;
-using Core.Application.Features.Providers.Commands.CreateProvider;
 using Core.Application.Features.Providers.Dtos;
 using Core.Application.Features.Providers.Queries.GetAllProviders;
 using Core.Application.Features.Providers.Queries.GetProviderById;
@@ -21,19 +19,6 @@ namespace API.Controllers
         public ProvidersController(ISender mediator)
         {
             _mediator = mediator;
-        }
-
-
-        [HttpPost]
-        public async Task<ActionResult> CreateProvider([FromBody] CreateProviderCommand command)
-        {
-            int result = await _mediator.Send(command);
-            return CreatedAtAction
-                (
-                    nameof(GetProviderById),
-                    new { Id = result},
-                    new {id  = result, message = UserMessages.ProviderCreated}
-                );
         }
 
 

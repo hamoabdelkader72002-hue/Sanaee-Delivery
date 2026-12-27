@@ -3,30 +3,23 @@ using SanaeeProvider.Models;
 namespace SanaeeProvider.Services;
 
 /// <summary>
-/// جلسة المزوّد الحالية. في هذه النسخة التجريبية يتم تحديد المزوّد من الإعدادات
-/// أو من نافذة تبديل المزوّد، إلى أن تُضاف المصادقة لاحقًا.
+/// حالة عرض المزوّد (الملف الشخصي). الهوية (UserId و ProviderId) تأتي من AuthSession
+/// بعد تسجيل الدخول، لا من إعدادات ثابتة ولا من مبدّل مزوّدين.
 /// </summary>
 public class ProviderSession
 {
-    public ProviderSession(IConfiguration configuration)
+    private readonly AuthSession _auth;
+
+    public ProviderSession(AuthSession auth)
     {
-        ProviderId = configuration.GetValue("Provider:ProviderId", 1);
-        UserId = configuration.GetValue("Provider:UserId", 3);
+        _auth = auth;
     }
 
-    public int ProviderId { get; private set; }
-    public int UserId { get; private set; }
+    public int ProviderId => _auth.ProviderId ?? 0;
+    public int UserId => _auth.UserId;
     public ProviderProfile? Profile { get; private set; }
 
     public event Action? Changed;
-
-    public void SetProvider(int providerId)
-    {
-        if (providerId <= 0 || providerId == ProviderId) return;
-        ProviderId = providerId;
-        Profile = null;
-        Changed?.Invoke();
-    }
 
     public void SetProfile(ProviderProfile profile)
     {
@@ -35,8 +28,6 @@ public class ProviderSession
                       Profile.FullName != profile.FullName ||
                       Profile.IsProviderAvailable != profile.IsProviderAvailable;
 
-        if (profile.ProviderId > 0) ProviderId = profile.ProviderId;
-        if (profile.UserId > 0) UserId = profile.UserId;
         Profile = profile;
 
         if (changed)

@@ -5,30 +5,34 @@ using Core.Application.Common.Services;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Orders.Commands.CancelOrderByCustomer
 {
     public sealed class CancelOrderByCustomerCommandHandler(
         IUnitOfWork unitOfWork,
-        OrderRefundService refundService) : IRequestHandler<CancelOrderByCustomerCommand>
+        OrderRefundService refundService,
+        ICurrentUserService currentUser
+        ) : IRequestHandler<CancelOrderByCustomerCommand>
     {
         public async Task Handle(CancelOrderByCustomerCommand request, CancellationToken cts)
         {
-            var order =
-                await unitOfWork.Repository<Order>().GetByIdAsync(request.OrderId, cts);
+            var currentUserId = currentUser.GetRequiredUserId();
 
-            if (order is null)
-                throw new NotFoundException(nameof(Order), request.OrderId);
+
+            var order = await unitOfWork.Repository<Order>()
+                .GetByIdAsync(request.OrderId, cts)
+                ?? throw new NotFoundException(nameof(Order), request.OrderId);
+
+            OwnershipGuard.EnsureOwner(currentUser, order.UserId, nameof(Order), order.Id);
+            OwnershipGuard.EnsureRole(currentUser, UserType.Customer);
 
             // تحميل العرض المقبول حتى يصل معرّف المزوّد إلى أحداث الإلغاء والإشعارات.
             await LoadAcceptedOfferAsync(order, cts);
 
             // الإلغاء الذاتي للعميل: الفاعل الافتراضي هو صاحب الطلب.
-            var actorId = request.ActorId is > 0 ? request.ActorId.Value : order.UserId;
-            var actorRole = request.ActorRole ?? UserType.Customer;
-
-            if (actorRole != UserType.Customer)
-                throw new BadRequestException("دور الفاعل في إلغاء العميل يجب أن يكون Customer.");
+            var actorId = currentUser.GetRequiredUserId();
+            var actorRole = UserType.Customer;
 
             order.CancelByCustomer(request.ReasonId);
 

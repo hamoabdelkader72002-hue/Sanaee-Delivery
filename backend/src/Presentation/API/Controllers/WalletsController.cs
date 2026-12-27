@@ -1,3 +1,5 @@
+using API.Authorization;
+using Application.Common.Contracts;
 using Asp.Versioning;
 using Core.Application.Common.Contracts;
 using Core.Application.Common.Models;
@@ -7,9 +9,12 @@ using Core.Application.Features.Wallets.Commands.CreateWallet;
 using Core.Application.Features.Wallets.Commands.DeActivateWallet;
 using Core.Application.Features.Wallets.Dtos;
 using Core.Application.Features.Wallets.Queries.GetAllWalletsForAdmin;
+using Core.Application.Features.Wallets.Queries.GetMyWallet;
 using Core.Application.Features.Wallets.Queries.GetWalletById;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace API.Controllers
 {
@@ -21,15 +26,18 @@ namespace API.Controllers
 
         private readonly ISender _mediator;
         private readonly IAuditContext _auditContext;
+        private readonly ICurrentUserService _currentUser;
 
-        public WalletsController(ISender mediator, IAuditContext auditContext)
+        public WalletsController(ISender mediator, IAuditContext auditContext, ICurrentUserService currentUser)
         {
             _mediator = mediator;
             _auditContext = auditContext;
+            _currentUser = currentUser;
         }
 
 
-        [HttpPost("{id:int}")]
+        [HttpPost("{id}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> CreateWallet(int id)
         {
             var command = new CreateWalletCommand(id);
@@ -54,7 +62,8 @@ namespace API.Controllers
         // السحب يحتاج طلبًا ماليًا منفصلًا ومراجعة إدارية ومرجع تحويل.
 
 
-        [HttpPatch("Activate/{id}")]
+        [HttpPatch("activate/{id}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> ActivateWallet([FromQuery]  int WalletId, int id)
         {
 
@@ -65,7 +74,8 @@ namespace API.Controllers
         }
 
 
-        [HttpPatch("DeActivate/{id}")]
+        [HttpPatch("deactivate/{id}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> DeActivateWallet([FromQuery] int WalletId, int id)
         {
 
@@ -77,26 +87,40 @@ namespace API.Controllers
 
 
 
-        // المسار القياسي: المحفظة ومعرّف صاحبها في المسار وليس في Query منفصل.
-        [HttpGet("{walletId:int}/user/{userId:int}")]
-        public async Task<ActionResult<WalletDto>> GetWalletById(int walletId, int userId)
+        /// <summary>محفظة المستخدم الحالي (للعميل أو المزوّد).</summary>
+        [HttpGet("me")]
+        [Authorize]
+        public async Task<ActionResult<WalletDto>> GetMyWallet()
         {
+            var result = await _mediator.Send(new GetMyWalletQuery());
+            return Ok(result);
+        }
+
+
+        // المسار القياسي: المحفظة ومعرّف صاحبها في المسار وليس في Query منفصل.
+        [HttpGet("{walletId:int}")]
+        [Authorize]
+        public async Task<ActionResult<WalletDto>> GetWalletById(int walletId)
+        {
+            int userId = _currentUser.GetRequiredUserId();
+
             var result = await _mediator.Send(new GetWalletByIdQuery(walletId, userId));
             return Ok(result);
         }
 
 
-        // مسار قديم للتوافق: GET /api/Wallets/{userId}?WalletId=...
-        [HttpGet("{id}")]
-        public async Task<ActionResult<WalletDto>> GetWalletByIdLegacy([FromQuery] int WalletId, int id)
-        {
-            var result = await _mediator.Send(new GetWalletByIdQuery(WalletId, id));
-            return Ok(result);
-        }
+        //// مسار قديم للتوافق: GET /api/Wallets/{userId}?WalletId=...
+        //[HttpGet("{id}")]
+        //public async Task<ActionResult<WalletDto>> GetWalletByIdLegacy([FromQuery] int WalletId, int id)
+        //{
+        //    var result = await _mediator.Send(new GetWalletByIdQuery(WalletId, id));
+        //    return Ok(result);
+        //}
 
 
 
         [HttpGet("Admin")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<PagedResult<WalletDto>>> GetAllWallets([FromQuery] GetAllWalletsForAdminQuery query)
         {
             var result = await _mediator.Send(query);
@@ -107,8 +131,11 @@ namespace API.Controllers
         // ---------- عمليات الإدارة على المحافظ ----------
 
         [HttpPatch("admin/{walletId:int}/activate")]
-        public async Task<ActionResult> ActivateWalletByAdmin(int walletId, [FromQuery] int adminId)
+        [Authorize(AuthPolicies.AdminOnly)]
+        public async Task<ActionResult> ActivateWalletByAdmin(int walletId)
         {
+            var adminId = _currentUser.GetRequiredUserId();
+
             var command = new ChangeWalletStatusCommand(walletId, true, adminId, CurrentIpAddress(), CurrentUserAgent());
 
             await _mediator.Send(command);
@@ -117,8 +144,11 @@ namespace API.Controllers
 
 
         [HttpPatch("admin/{walletId:int}/deactivate")]
-        public async Task<ActionResult> DeactivateWalletByAdmin(int walletId, [FromQuery] int adminId)
+        [Authorize(AuthPolicies.AdminOnly)]
+        public async Task<ActionResult> DeactivateWalletByAdmin(int walletId)
         {
+            var adminId = _currentUser.GetRequiredUserId();
+
             var command = new ChangeWalletStatusCommand(walletId, false, adminId, CurrentIpAddress(), CurrentUserAgent());
 
             await _mediator.Send(command);
@@ -128,9 +158,12 @@ namespace API.Controllers
 
         /// <summary>إيداع إداري في محفظة أي مستخدم، مع تسجيل حركة في المحفظة.</summary>
         [HttpPost("admin/{walletId:int}/deposit")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> DepositByAdmin(int walletId, [FromBody] AdminWalletAdjustmentDto dto)
         {
-            var command = new AdjustWalletBalanceCommand(walletId, dto.Amount, true, dto.AdminId, dto.Note);
+            var adminId = _currentUser.GetRequiredUserId();
+
+            var command = new AdjustWalletBalanceCommand(walletId, dto.Amount, true, adminId, dto.Note);
 
             var balance = await _mediator.Send(command);
             return Ok(new { walletId, balance });
@@ -139,9 +172,12 @@ namespace API.Controllers
 
         /// <summary>خصم إداري من محفظة أي مستخدم، مع تسجيل حركة في المحفظة.</summary>
         [HttpPost("admin/{walletId:int}/withdraw")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> WithdrawByAdmin(int walletId, [FromBody] AdminWalletAdjustmentDto dto)
         {
-            var command = new AdjustWalletBalanceCommand(walletId, dto.Amount, false, dto.AdminId, dto.Note);
+            var adminId = _currentUser.GetRequiredUserId();
+
+            var command = new AdjustWalletBalanceCommand(walletId, dto.Amount, false, adminId, dto.Note);
 
             var balance = await _mediator.Send(command);
             return Ok(new { walletId, balance });

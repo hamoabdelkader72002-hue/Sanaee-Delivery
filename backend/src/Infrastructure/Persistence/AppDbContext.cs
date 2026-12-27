@@ -40,6 +40,7 @@ namespace Infrastructure.Persistence
         public DbSet<AuditLog> AuditLogs { get; set; } = null!;
         public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
         public DbSet<NotificationOutboxMessage> NotificationOutboxMessages { get; set; } = null!;
+        public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
         #endregion
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

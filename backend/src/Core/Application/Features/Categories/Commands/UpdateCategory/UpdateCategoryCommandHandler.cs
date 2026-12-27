@@ -6,15 +6,24 @@ using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Categories.Commands.UpdateCategory
 {
     public sealed class UpdateCategoryCommandHandler(
-        IUnitOfWork unitOfWork,
-        IAuditContext? auditContext = null) : IRequestHandler<UpdateCategoryCommand>
+            IUnitOfWork unitOfWork,
+            ICurrentUserService currentUser,
+            IAuditContext? auditContext = null
+
+        ) : IRequestHandler<UpdateCategoryCommand>
     {
         public async Task Handle(UpdateCategoryCommand request, CancellationToken cts)
         {
+            var currentUserId = currentUser.GetRequiredUserId();
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك صلاحية الوصول إلى هذه العملية.");
+
             var category = await unitOfWork.Repository<Category>().GetByIdAsync(request.CategoryId, cts);
 
             if (category is null)
@@ -22,7 +31,7 @@ namespace Core.Application.Features.Categories.Commands.UpdateCategory
 
             var actorId = await AuditActorResolver.ResolveRequiredAsync(
                 unitOfWork,
-                request.AdminId,
+                currentUserId,
                 auditContext,
                 cts,
                 "معرّف الإدارة (AdminId) مطلوب لتعديل التصنيف.");

@@ -134,7 +134,7 @@ public sealed class Items27To29Tests
         database.Context.Addresses.AddRange(defaultAddress, otherAddress);
         await database.Context.SaveChangesAsync();
 
-        var handler = new DeleteAddressCommandHandler(database.UnitOfWork);
+        var handler = new DeleteAddressCommandHandler(database.UnitOfWork, new TestCurrentUserService { UserIdValue = user.UserId, Role = nameof(UserType.Customer) });
         await handler.Handle(new DeleteAddressCommand(defaultAddress.AddressId), CancellationToken.None);
 
         database.Context.ChangeTracker.Clear();
@@ -177,9 +177,9 @@ public sealed class Items27To29Tests
         database.Context.UserPhones.AddRange(defaultPhone, otherPhone);
         await database.Context.SaveChangesAsync();
 
-        var handler = new DeleteUserPhoneCommandHandler(database.UnitOfWork);
+        var handler = new DeleteUserPhoneCommandHandler(database.UnitOfWork, new TestCurrentUserService { UserIdValue = user.UserId, Role = nameof(UserType.Customer) });
         await handler.Handle(
-            new DeleteUserPhoneCommand(defaultPhone.PhoneId, user.UserId),
+            new DeleteUserPhoneCommand(defaultPhone.PhoneId),
             CancellationToken.None);
 
         database.Context.ChangeTracker.Clear();
@@ -204,7 +204,7 @@ public sealed class Items27To29Tests
         });
         await database.Context.SaveChangesAsync();
 
-        var handler = new CreateCategoryCommandHandler(database.UnitOfWork);
+        var handler = new CreateCategoryCommandHandler(database.UnitOfWork, new TestCurrentUserService { UserIdValue = 1, Role = nameof(UserType.Admin) });
 
         var exception = await Assert.ThrowsAsync<ConflictException>(() => handler.Handle(
             new CreateCategoryCommand("  سباكة  ", null, null, null),
@@ -280,8 +280,8 @@ public sealed class Items27To29Tests
         await using var database = await TestDatabase.CreateAsync();
         var mapper = CreateMapper();
 
-        var addressesHandler = new GetUserAddressesQueryHandler(database.UnitOfWork, mapper);
-        var phonesHandler = new GetDefaultPhoneQueryHandler(database.UnitOfWork, mapper, TestSecurity.Encryption());
+        var addressesHandler = new GetUserAddressesQueryHandler(database.UnitOfWork, mapper, new TestCurrentUserService { UserIdValue = 9999, Role = nameof(UserType.Customer) });
+        var phonesHandler = new GetDefaultPhoneQueryHandler(database.UnitOfWork, mapper, TestSecurity.Encryption(), new TestCurrentUserService { UserIdValue = 9999, Role = nameof(UserType.Customer) });
 
         var addresses = await addressesHandler.Handle(
             new GetUserAddressesQuery(9999),
@@ -377,7 +377,7 @@ public sealed class Items27To29Tests
         database.Context.Wallets.AddRange(customerWallet, providerWallet);
         await database.Context.SaveChangesAsync();
 
-        var handler = new GetAllWalletsForAdminQueryHandler(database.UnitOfWork);
+        var handler = new GetAllWalletsForAdminQueryHandler(database.UnitOfWork, new TestCurrentUserService { UserIdValue = 1, Role = nameof(UserType.Admin) });
         var result = await handler.Handle(
             new GetAllWalletsForAdminQuery(
                 IsActive: false,

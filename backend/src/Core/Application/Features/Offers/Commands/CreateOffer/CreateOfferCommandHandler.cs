@@ -1,62 +1,61 @@
 using Core.Domain.Time;
-
-
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Offers.Commands.CreateOffer
 {
-    public sealed class CreateOfferCommandHandler(IUnitOfWork unitOfWork) :
-        IRequestHandler<CreateOfferCommand, int>
+    public sealed class CreateOfferCommandHandler(
+        IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser) : IRequestHandler<CreateOfferCommand, int>
     {
         public async Task<int> Handle(CreateOfferCommand request, CancellationToken cts)
         {
+            var userId = currentUser.GetRequiredUserId();
+
+            // المزوّد يُستخرج من المستخدم الحالي (لا من جسم الطلب)
             var provider = await unitOfWork.Repository<Provider>()
-                                           .GetQueryableAsSplitQuery()
-                                           .Include(x => x.ProviderDocuments)
-                                           .Include(x => x.ProviderCategories)
-                                           .Include(x => x.User)
-                                           .FirstOrDefaultAsync(x => x.ProviderId == request.providerId, cts);
+                .GetQueryableAsSplitQuery()
+                .Include(x => x.ProviderDocuments)
+                .Include(x => x.ProviderCategories)
+                .Include(x => x.User)
+                .FirstOrDefaultAsync(x => x.UserId == userId, cts);
 
             if (provider is null)
-                throw new NotFoundException(nameof(Provider), request.providerId);
+                throw new ForbiddenAccessException("هذا الحساب ليس حساب مزوّد.");
 
             if (!provider.IsAvailable || !provider.Verified || !provider.User.IsActive)
-                throw new ForbiddenAccessException("حساب الفني غير نشط او موقوف الان");
+                throw new ForbiddenAccessException("حساب المزوّد غير متاح أو غير موثّق حاليًا");
 
-
-            var order = await unitOfWork.Repository<Order>().GetByIdAsync(request.orderId, cts);
+            var order = await unitOfWork.Repository<Order>().GetByIdAsync(request.dto.orderId, cts);
 
             if (order is null)
-                throw new NotFoundException(nameof(Order), request.orderId);
+                throw new NotFoundException(nameof(Order), request.dto.orderId);
 
             if (order.Status != OrderStatus.Pending)
-                throw new BadRequestException("الطلب لم يعد في قائمة الانتظار");
+                throw new BadRequestException("الطلب لم يعد متاحًا لتقديم عروض جديدة");
 
             if (!provider.ProviderCategories.Any(pc => pc.CategoryId == order.CategoryId))
-                throw new BadRequestException("هذا الطلب غير مناسب للخدمة التي تقدمها");
+                throw new BadRequestException("لا يمكنك تقديم عرض على طلب خارج نطاق تخصصاتك");
 
-            // لا يمكن تقديم عرض على تصنيف قبل اعتماد تصريح العمل الخاص بهذا التصنيف.
             if (!provider.HasApprovedWorkPermitFor(order.CategoryId))
             {
                 throw new BadRequestException(
-                    "لا يمكن تقديم عرض على هذا التصنيف قبل اعتماد تصريح العمل الخاص به من الإدارة.",
+                    "لا يمكنك تقديم عرض على طلب في تصنيف يتطلب تصريح عمل معتمد غير متوفر في حسابك.",
                     "CATEGORY_WORK_PERMIT_REQUIRED");
             }
 
-            // قبل السماح بعرض جديد، نغلق أي عرض معلّق انتهت صلاحيته لنفس المزوّد والطلب
-            // حتى لا يمنعه الفهرس الفريد من التقديم مرة أخرى.
             var now = SystemClock.UtcNow;
             await unitOfWork.Repository<Offer>()
                 .GetQueryable()
                 .IgnoreQueryFilters()
                 .Where(x =>
-                    x.ProviderId == request.providerId &&
-                    x.OrderId == request.orderId &&
+                    x.ProviderId == provider.ProviderId &&
+                    x.OrderId == request.dto.orderId &&
                     x.Status == OfferStatus.Pending &&
                     x.ExpiresAt != null &&
                     x.ExpiresAt <= now)
@@ -65,27 +64,22 @@ namespace Core.Application.Features.Offers.Commands.CreateOffer
                     .SetProperty(x => x.UpdatedAt, now), cts);
 
             var hasActiveOffer = await unitOfWork.Repository<Offer>()
-                                                 .GetQueryable()
-                                                 .AnyAsync(x =>
-                                                                x.ProviderId == request.providerId &&
-                                                                x.OrderId == request.orderId &&
-                                                                x.Status == OfferStatus.Pending,
-                                                                cts);
+                .GetQueryable()
+                .AnyAsync(x =>
+                    x.ProviderId == provider.ProviderId &&
+                    x.OrderId == request.dto.orderId &&
+                    x.Status == OfferStatus.Pending, cts);
+
             if (hasActiveOffer)
-                throw new BadRequestException("هذا الفني بالفعل لديه عرض مقدم علي هذا الطلب ");
+                throw new BadRequestException("لديك عرض نشط بالفعل على هذا الطلب. انتظر انتهاءه أو قم بإلغائه.");
 
-
-            var offer = Offer.Create
-                (
-                    order,
-                    request.providerId,
-                    request.laborCost,
-                    request.materialCost,
-                    request.notes,
-                    request.arrivalTime
-                );
-
-
+            var offer = Offer.Create(
+                order,
+                provider.ProviderId,
+                request.dto.laborCost,
+                request.dto.materialCost,
+                request.dto.notes,
+                request.dto.arrivalTime);
 
             await unitOfWork.Repository<Offer>().AddAsync(offer, cts);
             await unitOfWork.CompleteAsync(cts);

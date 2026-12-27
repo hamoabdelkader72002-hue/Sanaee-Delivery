@@ -86,7 +86,9 @@ public sealed class OrderValidationAndActorTests
         await using var database = await TestDatabase.CreateAsync();
         await SeedAcceptedOrderAsync(database);
 
-        var handler = new InProgressOrderCommandHandler(database.UnitOfWork);
+        var handler = new InProgressOrderCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService { UserIdValue = 20, Role = nameof(UserType.Provider) });
 
         await handler.Handle(new InProgressOrderCommand(OrderId: 100), CancellationToken.None);
 

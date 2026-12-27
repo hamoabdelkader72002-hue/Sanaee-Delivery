@@ -22,7 +22,7 @@ namespace Core.Application.Common.Auditing
             CancellationToken cts,
             string missingActorMessage)
         {
-            var actorId = requestedActorId ?? auditContext?.ActorId;
+            var actorId = auditContext?.ActorId ?? requestedActorId;
 
             if (actorId is null or <= 0)
             {

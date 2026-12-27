@@ -24,6 +24,21 @@ namespace API.OpenApi
                         : "Sanaee Delivery backend API."
                 });
             }
+
+            options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+            {
+                Name = "Authorization",
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                In = ParameterLocation.Header,
+                Description = "أدخل التوكن فقط (بدون كلمة Bearer)."
+            });
+
+            options.AddSecurityRequirement(document  => new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = new List<string>()
+            });
         }
     }
 }

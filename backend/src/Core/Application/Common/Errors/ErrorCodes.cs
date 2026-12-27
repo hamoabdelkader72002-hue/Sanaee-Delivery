@@ -38,5 +38,12 @@ namespace Core.Application.Common.Errors
 
         public const string WalletAlreadyExists = "WALLET_ALREADY_EXISTS";
         public const string WalletOperationConflict = "WALLET_OPERATION_CONFLICT";
+
+        public const string InvalidCredentials = "AUTH_INVALID_CREDENTIALS";
+        public const string RefreshTokenInvalid = "AUTH_REFRESH_TOKEN_INVALID";
+        public const string RefreshTokenExpired = "AUTH_REFRESH_TOKEN_EXPIRED";
+        public const string RefreshTokenReused = "AUTH_REFRESH_TOKEN_REUSED";
+
+        public const string RateLimited = "RATE_LIMITED";
     }
 }

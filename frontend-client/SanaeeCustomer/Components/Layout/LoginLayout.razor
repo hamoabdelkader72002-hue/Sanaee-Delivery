@@ -1,0 +1,29 @@
+@inherits LayoutComponentBase
+
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider Theme="@_theme" />
+    <MudPopoverProvider />
+    <MudDialogProvider />
+    <MudSnackbarProvider />
+
+    @Body
+</MudRTLProvider>
+
+@code {
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#0f766e",
+            Secondary = "#d99a1b",
+            AppbarBackground = "#ffffff",
+            AppbarText = "#172033",
+            Background = "#f5f7fb",
+            Surface = "#ffffff",
+            DrawerBackground = "#0f1b2d",
+            DrawerText = "#e8eefc",
+            TextPrimary = "#172033",
+            TextSecondary = "#6c7a92"
+        }
+    };
+}

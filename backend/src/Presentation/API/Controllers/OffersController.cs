@@ -1,3 +1,4 @@
+using API.Authorization;
 using Asp.Versioning;
 using Core.Application.Features.Offers.Commands.AcceptOffer;
 using Core.Application.Features.Offers.Commands.CancelOffer;
@@ -7,9 +8,8 @@ using Core.Application.Features.Offers.Dtos;
 using Core.Application.Features.Offers.Queries.GetAcceptedOffer;
 using Core.Application.Features.Offers.Queries.GetAllOffersForOrder;
 using Core.Application.Features.Offers.Queries.GetOfferById;
-using Core.Application.Features.Orders.Queries.GetOrderById;
-using Core.Domain.Entities;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -28,6 +28,7 @@ namespace API.Controllers
 
 
         [HttpGet("accepted")]
+        [Authorize]
         public async Task<ActionResult<GetOfferDto>> GetAcceptedOffer([FromQuery] int OrderId)
         {
             var query = new GetAcceptedOfferQuery(OrderId);
@@ -38,6 +39,7 @@ namespace API.Controllers
 
 
         [HttpGet("{OfferId}")]
+        [Authorize]
         public async Task<ActionResult<GetOfferDto>> GetOfferById(int OfferId)
         {
             var query = new GetOfferByIdQuery(OfferId);
@@ -48,6 +50,7 @@ namespace API.Controllers
 
 
         [HttpGet]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyList<GetAllOffersForOrderDto>>> GetAllOffersForOrder([FromQuery] int OrderId)
         {
             var query = new GetAllOffersForOrderQuery(OrderId);
@@ -59,15 +62,20 @@ namespace API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult> CreateOffer([FromBody] CreateOfferCommand command)
+        [Authorize(AuthPolicies.ProviderOnly)]
+        public async Task<ActionResult> CreateOffer([FromBody] CreateOfferDto dto)
         {
+            var command = new CreateOfferCommand(dto);
+
             var result = await _mediator.Send(command);
+
             return CreatedAtAction(nameof(GetOfferById), new { OfferId = result }, new { id = result, message = UserMessages.OfferCreated });
         }
 
 
 
         [HttpPatch("reject/{OfferId}")]
+        [Authorize(AuthPolicies.CustomerOnly)]
         public async Task<ActionResult<IReadOnlyList<GetAllOffersForOrderDto>>> RejectOffer(int OfferId)
         {
             var command = new RejectOfferCommand(OfferId);
@@ -79,6 +87,7 @@ namespace API.Controllers
 
 
         [HttpPatch("cancel/{OfferId}")]
+        [Authorize(AuthPolicies.ProviderOnly)]
         public async Task<ActionResult<IReadOnlyList<GetAllOffersForOrderDto>>> CancelOffer(int OfferId)
         {
             var command = new CancelOfferCommand(OfferId);
@@ -90,6 +99,7 @@ namespace API.Controllers
 
 
         [HttpPatch("accept/{OfferId}")]
+        [Authorize(AuthPolicies.CustomerOnly)]
         public async Task<ActionResult<IReadOnlyList<GetAllOffersForOrderDto>>> AcceptOffer(int OfferId)
         {
             var command = new AcceptOfferCommand(OfferId);

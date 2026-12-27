@@ -31,3 +31,4 @@ obj/
 # -------------------------------------------------------------------
 # Files uploaded at runtime are user data, not source code.
 frontend-client/*/wwwroot/uploads/
+frontend-client/*/App_Data/

@@ -6,15 +6,20 @@ using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Wallets.Commands.DeActivateWallet
 {
     public sealed class DeActivateWalletCommandHandler(
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<DeActivateWalletCommand>
     {
         public async Task Handle(DeActivateWalletCommand request, CancellationToken cts)
         {
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك الصلاحية لتنفيذ هذه العملية.");
+
             var wallet = await unitOfWork.Repository<Wallet>().GetByIdAsync(request.WalletId, cts);
 
             if (wallet is null || request.UserId != wallet.UserId)

@@ -1,18 +1,24 @@
+using Application.Common.Contracts;
+using AutoMapper;
 using Core.Application.Common.Contracts.Persistence;
-using Core.Application.Features.Wallets.Dtos;
+using Core.Application.Common.Exceptions;
 using Core.Application.Common.Extentions;
 using Core.Application.Common.Models;
-using Microsoft.EntityFrameworkCore;
+using Core.Application.Features.Wallets.Dtos;
 using Core.Domain.Entities;
-using AutoMapper;
+using Core.Domain.Enums;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Wallets.Queries.GetAllWalletsForAdmin
 {
-    public class GetAllWalletsForAdminQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetAllWalletsForAdminQuery, PagedResult<WalletDto>>
+    public class GetAllWalletsForAdminQueryHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : IRequestHandler<GetAllWalletsForAdminQuery, PagedResult<WalletDto>>
     {
         public async Task<PagedResult<WalletDto>> Handle(GetAllWalletsForAdminQuery request, CancellationToken cts)
         {
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك الصلاحية لتنفيذ هذه العملية.");
+
             var query = unitOfWork.Repository<Wallet>()
                 .GetQueryableAsNoTracking()
                 .AsNoTracking()

@@ -1,7 +1,9 @@
+using API.Authorization;
 using Asp.Versioning;
 using Core.Application.Features.ApplicationHistories.Dtos;
 using Core.Application.Features.ApplicationHistories.Queries.GetProviderApplicationHistories;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -22,6 +24,7 @@ namespace API.Controllers
         // سجلات حالة طلب الانضمام تُنشأ فقط من ProviderApplicationWorkflowService
         // بعد تغيير المستندات؛ لا يوجد endpoint لإنشاء حالة يدوية.
         [HttpGet("{ProviderId}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<GetApplicationHistoriesDto>> GetProviderApplicationHistories(int ProviderId)
         {
             var query = new GetProviderApplicationHistoriesQuery(ProviderId);

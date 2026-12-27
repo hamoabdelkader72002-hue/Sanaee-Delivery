@@ -1,4 +1,9 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthSession Auth
+@inject AuthApiClient AuthApi
+@inject AuthStateProvider AuthState
+@inject NavigationManager Navigation
 
 <MudRTLProvider RightToLeft="true">
     <MudThemeProvider Theme="@AdminTheme.Theme" @bind-IsDarkMode="_isDark" />
@@ -15,12 +20,16 @@
             </a>
             <MudText Typo="Typo.caption" Class="mr-2" Style="opacity:.75;">لوحة الإدارة</MudText>
             <MudSpacer />
+            <MudText Typo="Typo.body2" Class="ml-2" Style="opacity:.85;">@Auth.FullName</MudText>
             <MudIconButton Icon="@(_isDark ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
                            Color="Color.Inherit" OnClick="@(() => _isDark = !_isDark)" />
             <MudMenu Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Inherit"
                      AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft">
-                <MudMenuItem Icon="@Icons.Material.Filled.Person">مدير النظام</MudMenuItem>
-                <MudMenuItem Icon="@Icons.Material.Filled.Settings">الإعدادات</MudMenuItem>
+                <MudMenuItem Icon="@Icons.Material.Filled.Person">
+                    @(string.IsNullOrWhiteSpace(Auth.FullName) ? "مدير النظام" : Auth.FullName)
+                </MudMenuItem>
+                <MudDivider />
+                <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="LogoutAsync">تسجيل الخروج</MudMenuItem>
             </MudMenu>
         </MudAppBar>
 
@@ -54,6 +63,30 @@
     private bool _isDark;
     private bool _drawerOpen = true;
 
-    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
-}
+    protected override void OnInitialized()
+    {
+        Auth.Changed += OnAuthChanged;
+    }
 
+    private void OnAuthChanged() => InvokeAsync(() =>
+    {
+        if (!Auth.IsAuthenticated)
+            Navigation.NavigateTo("/login", replace: true);
+
+        StateHasChanged();
+    });
+
+    private async Task LogoutAsync()
+    {
+        var accessToken = Auth.AccessToken;
+        var refreshToken = Auth.RefreshToken;
+
+        await AuthApi.LogoutAsync(accessToken, refreshToken);
+        Auth.Clear();
+        AuthState.NotifyChanged();
+    }
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    public void Dispose() => Auth.Changed -= OnAuthChanged;
+}

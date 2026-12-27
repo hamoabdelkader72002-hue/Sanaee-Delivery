@@ -1,5 +1,7 @@
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
+using Core.Application.Common.Services;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using Core.Domain.Exceptions;
@@ -9,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Offers.Commands.AcceptOffer
 {
-    public sealed class AcceptOfferCommandHandler(IUnitOfWork unitOfWork) : IRequestHandler<AcceptOfferCommand>
+    public sealed class AcceptOfferCommandHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : IRequestHandler<AcceptOfferCommand>
     {
         public async Task Handle(AcceptOfferCommand request, CancellationToken cts)
         {
@@ -26,6 +28,9 @@ namespace Core.Application.Features.Offers.Commands.AcceptOffer
 
             if (order is null)
                 throw new NotFoundException(nameof(Order), offer.OrderId);
+
+            // القبول للعميل صاحب الطلب فقط
+            OwnershipGuard.EnsureOwner(currentUser, order.UserId, nameof(Order), order.Id);
 
             // 1. تثبيت قيمة الاتفاق = أجرة العمل + المواد
             var agreedAmount = offer.LaborCost + (offer.MaterialCost ?? 0);

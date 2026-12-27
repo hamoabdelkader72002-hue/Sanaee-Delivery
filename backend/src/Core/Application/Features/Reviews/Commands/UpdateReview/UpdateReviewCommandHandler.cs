@@ -1,3 +1,4 @@
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
@@ -9,16 +10,22 @@ namespace Core.Application.Features.Reviews.Commands.UpdateReview
 {
     public sealed class UpdateReviewCommandHandler(
         IUnitOfWork unitOfWork,
-        IReviewWorkflowService reviewWorkflow) : IRequestHandler<UpdateReviewCommand>
+        IReviewWorkflowService reviewWorkflow,
+        ICurrentUserService currentUser) : IRequestHandler<UpdateReviewCommand>
     {
         public async Task Handle(UpdateReviewCommand request, CancellationToken cts)
         {
+            var reviewerId = currentUser.GetRequiredUserId();
+
             var review = await unitOfWork.Repository<Review>()
                 .GetQueryable()
                 .FirstOrDefaultAsync(r => r.ReviewId == request.ReviewId, cts);
 
             if (review is null)
                 throw new NotFoundException(nameof(Review), request.ReviewId);
+
+            if (reviewerId != request.ReviewerId)
+                throw new ForbiddenAccessException("لا يمكنك تعديل تقييم لم تكتبه.");
 
             if (review.ReviewerId != request.ReviewerId)
                 throw new ForbiddenAccessException("لا يمكنك تعديل تقييم لم تكتبه.");

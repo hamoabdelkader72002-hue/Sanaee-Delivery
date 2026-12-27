@@ -2,8 +2,9 @@
 @implements IDisposable
 @inject CustomerSession Session
 @inject CustomerApiClient Api
-@inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject AuthSession Auth
+@inject AuthApiClient AuthApi
+@inject AuthStateProvider AuthState
 @inject NavigationManager Navigation
 
 <MudRTLProvider RightToLeft="true">
@@ -28,11 +29,6 @@
 
         <MudSpacer />
 
-        <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined"
-                 Class="d-none d-sm-flex" Icon="@Icons.Material.Filled.Science">
-            وضع تجريبي
-        </MudChip>
-
         <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/profile">
             <MudAvatar Size="Size.Small" Color="Color.Primary" Style="font-weight:800;">
                 @Initials
@@ -40,8 +36,8 @@
             <span class="mr-2">@DisplayName</span>
         </MudButton>
 
-        <MudTooltip Text="تبديل العميل (وضع تجريبي)">
-            <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" Color="Color.Inherit" OnClick="SwitchCustomerAsync" />
+        <MudTooltip Text="تسجيل الخروج">
+            <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit" OnClick="LogoutAsync" />
         </MudTooltip>
     </MudAppBar>
 
@@ -79,7 +75,8 @@
         }
     };
 
-    private string DisplayName => Session.Profile?.FullName ?? $"عميل #{Session.UserId}";
+    private string DisplayName => Session.Profile?.FullName
+        ?? (string.IsNullOrWhiteSpace(Auth.FullName) ? $"عميل #{Session.UserId}" : Auth.FullName!);
 
     private string Initials
     {
@@ -97,6 +94,7 @@
     protected override async Task OnInitializedAsync()
     {
         Session.Changed += OnSessionChanged;
+        Auth.Changed += OnAuthChanged;
         await LoadProfileAsync();
     }
 
@@ -113,21 +111,32 @@
         StateHasChanged();
     });
 
-    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
-
-    private async Task SwitchCustomerAsync()
+    private void OnAuthChanged() => InvokeAsync(() =>
     {
-        var dialog = await DialogService.ShowAsync<CustomerSwitcherDialog>(
-            "تبديل العميل",
-            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
+        if (!Auth.IsAuthenticated)
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
 
-        var result = await dialog.Result;
-        if (result is not { Canceled: false, Data: int userId }) return;
+        StateHasChanged();
+    });
 
-        Session.SetUser(userId);
-        await LoadProfileAsync();
-        Navigation.NavigateTo("/", forceLoad: false);
+    private async Task LogoutAsync()
+    {
+        var accessToken = Auth.AccessToken;
+        var refreshToken = Auth.RefreshToken;
+
+        await AuthApi.LogoutAsync(accessToken, refreshToken);
+        Auth.Clear();
+        AuthState.NotifyChanged();
     }
 
-    public void Dispose() => Session.Changed -= OnSessionChanged;
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    public void Dispose()
+    {
+        Session.Changed -= OnSessionChanged;
+        Auth.Changed -= OnAuthChanged;
+    }
 }

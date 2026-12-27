@@ -2,6 +2,7 @@
 using Core.Application.Common.Exceptions;
 using Core.Application.Features.Offers.Commands.AcceptOffer;
 using Core.Application.Features.Offers.Commands.CreateOffer;
+using Core.Application.Features.Offers.Dtos;
 using Core.Application.Features.Orders.Commands.CancelOrderByCustomer;
 using Core.Application.Features.Payments.Commands.ConfirmCashPayment;
 using Core.Application.Features.Payments.Commands.CreatePayment;
@@ -34,15 +35,23 @@ public sealed class CriticalFlowIntegrationTests
             category,
             address);
 
-        var handler = new CreateOfferCommandHandler(database.UnitOfWork);
+        var handler = new CreateOfferCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = provider.UserId,
+                ProviderId = provider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
         var offerId = await handler.Handle(
-            new CreateOfferCommand(
-                order.Id,
-                notes: "عرض اختبار",
-                providerId: provider.ProviderId,
-                laborCost: 150m,
-                arrivalTime: DateTime.UtcNow.AddDays(1),
-                materialCost: 25m),
+            new CreateOfferCommand(new CreateOfferDto
+            {
+                orderId = order.Id,
+                notes = "عرض اختبار",
+                laborCost = 150m,
+                arrivalTime = DateTime.UtcNow.AddDays(1),
+                materialCost = 25m
+            }),
             CancellationToken.None);
 
         database.Context.ChangeTracker.Clear();
@@ -81,28 +90,51 @@ public sealed class CriticalFlowIntegrationTests
             category,
             address);
 
-        var createOfferHandler = new CreateOfferCommandHandler(database.UnitOfWork);
-        var firstOfferId = await createOfferHandler.Handle(
-            new CreateOfferCommand(
-                order.Id,
-                "عرض أول",
-                firstProvider.ProviderId,
-                150m,
-                DateTime.UtcNow.AddDays(1),
-                25m),
+        var firstOfferHandler = new CreateOfferCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = firstProvider.UserId,
+                ProviderId = firstProvider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
+        var firstOfferId = await firstOfferHandler.Handle(
+            new CreateOfferCommand(new CreateOfferDto
+            {
+                orderId = order.Id,
+                notes = "عرض أول",
+                laborCost = 150m,
+                arrivalTime = DateTime.UtcNow.AddDays(1),
+                materialCost = 25m
+            }),
             CancellationToken.None);
 
-        var secondOfferId = await createOfferHandler.Handle(
-            new CreateOfferCommand(
-                order.Id,
-                "عرض ثانٍ",
-                secondProvider.ProviderId,
-                120m,
-                DateTime.UtcNow.AddDays(2),
-                null),
+        var secondOfferHandler = new CreateOfferCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = secondProvider.UserId,
+                ProviderId = secondProvider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
+        var secondOfferId = await secondOfferHandler.Handle(
+            new CreateOfferCommand(new CreateOfferDto
+            {
+                orderId = order.Id,
+                notes = "عرض ثانٍ",
+                laborCost = 120m,
+                arrivalTime = DateTime.UtcNow.AddDays(2),
+                materialCost = null
+            }),
             CancellationToken.None);
 
-        var acceptHandler = new AcceptOfferCommandHandler(database.UnitOfWork);
+        var acceptHandler = new AcceptOfferCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = customer.UserId,
+                Role = nameof(UserType.Customer)
+            });
         await acceptHandler.Handle(
             new AcceptOfferCommand(firstOfferId),
             CancellationToken.None);
@@ -275,15 +307,18 @@ public sealed class CriticalFlowIntegrationTests
 
         var cancelHandler = new CancelOrderByCustomerCommandHandler(
             database.UnitOfWork,
-            refundService);
+            refundService,
+            new TestCurrentUserService
+            {
+                UserIdValue = customer.UserId,
+                Role = nameof(UserType.Customer)
+            });
 
         await cancelHandler.Handle(
             new CancelOrderByCustomerCommand(
                 order.Id,
                 reason.ReasonId,
-                "إلغاء اختباري",
-                customer.UserId,
-                UserType.Customer),
+                "إلغاء اختباري"),
             CancellationToken.None);
 
         database.Context.ChangeTracker.Clear();

@@ -1,4 +1,5 @@
-﻿@page "/chat/{OrderId:int}"
+@attribute [Authorize]
+@page "/chat/{OrderId:int}"
 @implements IDisposable
 @inject CustomerApiClient Api
 @inject CustomerSession Session

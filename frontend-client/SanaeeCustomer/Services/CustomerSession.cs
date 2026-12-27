@@ -3,28 +3,22 @@ using SanaeeCustomer.Models;
 namespace SanaeeCustomer.Services;
 
 /// <summary>
-/// جلسة العميل الحالية. في هذه النسخة التجريبية يتم تحديد العميل من الإعدادات
-/// أو من نافذة تبديل العميل، إلى أن تُضاف المصادقة لاحقًا.
+/// حالة عرض العميل (الملف الشخصي). هوية المستخدم تأتي من AuthSession بعد تسجيل الدخول،
+/// لا من إعدادات ثابتة ولا من مبدّل مستخدمين.
 /// </summary>
 public class CustomerSession
 {
-    public CustomerSession(IConfiguration configuration)
+    private readonly AuthSession _auth;
+
+    public CustomerSession(AuthSession auth)
     {
-        UserId = configuration.GetValue("Customer:UserId", 2);
+        _auth = auth;
     }
 
-    public int UserId { get; private set; }
+    public int UserId => _auth.UserId;
     public CustomerProfile? Profile { get; private set; }
 
     public event Action? Changed;
-
-    public void SetUser(int userId)
-    {
-        if (userId <= 0 || userId == UserId) return;
-        UserId = userId;
-        Profile = null;
-        Changed?.Invoke();
-    }
 
     public void SetProfile(CustomerProfile profile)
     {

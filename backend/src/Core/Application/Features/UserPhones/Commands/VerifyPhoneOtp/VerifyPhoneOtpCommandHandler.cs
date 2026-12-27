@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Core.Domain.Entities;
 using MediatR;
 using Core.Application.Common.Contracts.Security;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
 {
@@ -14,10 +15,13 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
         IOtpService otpService,
         IUnitOfWork unitOfWork,
         IBlindIndexService blindIndexer,
-        IEncryptionService encryptor) : IRequestHandler<VerifyPhoneOtpCommand>
+        IEncryptionService encryptor,
+        ICurrentUserService currentUser) : IRequestHandler<VerifyPhoneOtpCommand>
     {
         public async Task Handle(VerifyPhoneOtpCommand request, CancellationToken cts)
         {
+            int userId = currentUser.GetRequiredUserId();
+
             var normalizedPhone = PhoneNumberNormalizer.NormalizeOrThrow(request.PhoneNumber);
             var normalizedPhoneHash = blindIndexer.Compute(normalizedPhone);
 
@@ -34,7 +38,7 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
 
             var currentPhone = await phoneRepo
                 .GetQueryable()
-                .FirstOrDefaultAsync(up => up.UserId == request.UserId && up.PhoneNumberHash == normalizedPhoneHash, cts);
+                .FirstOrDefaultAsync(up => up.UserId == userId && up.PhoneNumberHash == normalizedPhoneHash, cts);
 
             try
             {
@@ -43,7 +47,7 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
                 await unitOfWork.ExecuteInTransactionAsync(async ct =>
                 {
                     if (existingPhoneInSystem is not null &&
-                        existingPhoneInSystem.UserId != request.UserId)
+                        existingPhoneInSystem.UserId != userId)
                     {
                         phoneRepo.Delete(existingPhoneInSystem);
                         await unitOfWork.CompleteAsync(ct);
@@ -53,7 +57,7 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
                     {
                         var newPhone = new UserPhone
                         {
-                            UserId = request.UserId,
+                            UserId = userId,
                             EncryptedPhoneNumber = encryptor.Encrypt(normalizedPhone),
                             PhoneNumberHash = normalizedPhoneHash,
                             PhoneNumberLast4 = normalizedPhone[^4..],

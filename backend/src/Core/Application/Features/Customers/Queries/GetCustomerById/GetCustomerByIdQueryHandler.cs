@@ -1,5 +1,6 @@
 ﻿
 
+using Application.Common.Contracts;
 using AutoMapper;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Contracts.Security;
@@ -14,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Customers.Queries.GetCustomerById
 {
-    public sealed class GetCustomerByIdQueryHandler(IUnitOfWork unitOfWork, IEncryptionService encryptor) : IRequestHandler<GetCustomerByIdQuery, GetCustomerDto>
+    public sealed class GetCustomerByIdQueryHandler(IUnitOfWork unitOfWork, IEncryptionService encryptor, ICurrentUserService currentUser) : IRequestHandler<GetCustomerByIdQuery, GetCustomerDto>
     {
         public async Task<GetCustomerDto> Handle(GetCustomerByIdQuery request, CancellationToken cts)
         {
@@ -26,6 +27,25 @@ namespace Core.Application.Features.Customers.Queries.GetCustomerById
 
             if (customer == null)
                 throw new NotFoundException(nameof(User), request.UserId);
+
+            var userId = currentUser.GetRequiredUserId();
+            var isAdmin = currentUser.IsInRole(nameof(UserType.Admin));
+
+            if (!isAdmin && userId != request.UserId)
+            {
+                if (!currentUser.IsInRole(nameof(UserType.Provider)))
+                    throw new ForbiddenAccessException("لا تملك صلاحية الوصول إلى هذا الملف.");
+
+                // المزوّد يرى بيانات العميل فقط إذا كان مرتبطًا به عبر طلب (عرض مقبول).
+                var hasSharedOrder = await unitOfWork.Repository<Order>()
+                    .GetQueryable()
+                    .AnyAsync(o => o.UserId == request.UserId &&
+                                   o.Offer != null &&
+                                   o.Offer.Provider.UserId == userId, cts);
+
+                if (!hasSharedOrder)
+                    throw new NotFoundException(nameof(User), request.UserId);
+            }
 
             var dto = new GetCustomerDto
             {

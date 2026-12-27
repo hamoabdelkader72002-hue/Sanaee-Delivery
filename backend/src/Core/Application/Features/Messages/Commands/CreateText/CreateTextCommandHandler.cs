@@ -1,4 +1,6 @@
-﻿using Core.Application.Common.Contracts.Persistence;
+﻿using Application.Common.Contracts;
+using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Exceptions;
 using Core.Application.Common.Services;
 using Core.Application.Features.Messages.Dtos;
 using Core.Domain.Entities;
@@ -8,19 +10,26 @@ namespace Core.Application.Features.Messages.Commands.CreateText
 {
     public sealed class CreateTextCommandHandler(
         IUnitOfWork unitOfWork,
-        MessageParticipantService participants) : IRequestHandler<CreateTextCommand, CreatedMessageDto>
+        MessageParticipantService participants,
+        ICurrentUserService currentUser
+    ) : IRequestHandler<CreateTextCommand, CreatedMessageDto>
     {
         public async Task<CreatedMessageDto> Handle(CreateTextCommand request, CancellationToken cts)
         {
+            var senderId = currentUser.GetRequiredUserId();
+
+            if (senderId != request.SenderId)
+                throw new ForbiddenAccessException("لا تمتلك الصلاحية لاجراء هذه العملية");
+
             await participants.EnsureValidParticipantsAsync(
                 request.dto.OrderId,
-                request.SenderId,
+                senderId,
                 request.dto.RecipientId,
                 cts);
 
             var MediaMessage = Message.CreateText
                 (
-                    request.SenderId,
+                    senderId,
                     request.dto.RecipientId,
                     request.dto.OrderId,
                     request.dto.Content

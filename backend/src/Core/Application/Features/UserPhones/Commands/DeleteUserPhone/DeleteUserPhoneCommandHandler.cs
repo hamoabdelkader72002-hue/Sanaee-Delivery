@@ -1,4 +1,5 @@
-﻿using Core.Application.Common.Contracts.Persistence;
+﻿using Application.Common.Contracts;
+using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using MediatR;
@@ -6,13 +7,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.UserPhones.Commands.DeleteUserPhone
 {
-    public sealed class DeleteUserPhoneCommandHandler(IUnitOfWork unitOfWork) : IRequestHandler<DeleteUserPhoneCommand>
+    public sealed class DeleteUserPhoneCommandHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : IRequestHandler<DeleteUserPhoneCommand>
     {
         public async Task Handle(DeleteUserPhoneCommand request, CancellationToken cts)
         {
             var phone = await unitOfWork.Repository<UserPhone>().GetByIdAsync(request.PhoneId, cts);
 
             if (phone is null)
+                throw new NotFoundException(nameof(UserPhone), request.PhoneId);
+
+            if (phone is null || phone.UserId != currentUser.GetRequiredUserId())
                 throw new NotFoundException(nameof(UserPhone), request.PhoneId);
 
             await unitOfWork.ExecuteInTransactionAsync(async ct =>

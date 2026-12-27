@@ -264,7 +264,9 @@ public sealed class PaymentFlowIntegrationTests
         await settlementService.SettleAsync(payment, CancellationToken.None);
         await database.Context.SaveChangesAsync();
 
-        var createHandler = new CreatePaymentComplaintCommandHandler(database.UnitOfWork);
+        var createHandler = new CreatePaymentComplaintCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService { UserIdValue = customer.UserId, Role = nameof(UserType.Customer) });
         var complaintId = await createHandler.Handle(
             new CreatePaymentComplaintCommand(
                 payment.PaymentId,

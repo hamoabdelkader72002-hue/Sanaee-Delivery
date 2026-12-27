@@ -9,21 +9,18 @@ namespace Core.Application.Features.Offers.Commands.CreateOffer
     {
         public CreateOfferCommandValidator()
         {
-            RuleFor(o => o.orderId)
+            RuleFor(o => o.dto.orderId)
                 .NotEmpty().WithMessage("معرف الطلب مطلوب");
 
-            RuleFor(o => o.providerId)
-                .NotEmpty().WithMessage("معرف الفني مطلوب");
-
-            RuleFor(o => o.laborCost)
+            RuleFor(o => o.dto.laborCost)
                 .NotEmpty().WithMessage("المصنعية مطلوبة")
                 .GreaterThan(0).WithMessage("المصنعية يجب ان تكون اكبر من الصفر");
 
-            RuleFor(o => o.materialCost)
+            RuleFor(o => o.dto.materialCost)
                 .GreaterThanOrEqualTo(0).WithMessage("تكلفة المواد لا يمكن أن تكون سالبة.")
-                .When(x => x.materialCost.HasValue);
+                .When(x => x.dto.materialCost.HasValue);
 
-            RuleFor(o => o.arrivalTime)
+            RuleFor(o => o.dto.arrivalTime)
                 .Must(arrivalTime => arrivalTime > SystemClock.UtcNow)
                 .WithMessage("وقت الوصول يجب أن يكون في المستقبل.");
         }

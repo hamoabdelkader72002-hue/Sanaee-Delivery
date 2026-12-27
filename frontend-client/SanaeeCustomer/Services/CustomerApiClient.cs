@@ -30,12 +30,6 @@ public class CustomerApiClient
     public Task<CustomerProfile?> GetProfileAsync(int userId)
         => GetItemAsync<CustomerProfile>($"api/Customers/{userId}");
 
-    public async Task<IReadOnlyList<CustomerSummary>> GetCustomersAsync()
-    {
-        var items = await GetListAsync<CustomerSummary>("api/Customers/admin?pageNumber=1&pageSize=100");
-        return items.Where(c => !c.IsDeleted).ToList();
-    }
-
     public async Task<IReadOnlyList<CategoryItem>> GetCategoriesAsync()
         => await GetListAsync<CategoryItem>("api/Categories");
 
@@ -43,13 +37,10 @@ public class CustomerApiClient
         => GetItemAsync<CategoryItem>($"api/Categories/{categoryId}");
 
     public async Task<IReadOnlyList<AddressItem>> GetAddressesAsync(int userId)
-        => await GetListAsync<AddressItem>($"api/Addresses/{userId}");
+        => await GetListAsync<AddressItem>("api/Addresses/all");
 
-    public async Task<WalletInfo?> GetWalletAsync(int userId)
-    {
-        var wallets = await GetListAsync<WalletInfo>("api/Wallets/Admin?pageNumber=1&pageSize=100");
-        return wallets.FirstOrDefault(w => w.UserId == userId);
-    }
+    public Task<WalletInfo?> GetWalletAsync(int userId)
+        => GetItemAsync<WalletInfo>("api/Wallets/me");
 
     public async Task<IReadOnlyList<WalletTransaction>> GetWalletTransactionsAsync(int walletId)
         => await GetListAsync<WalletTransaction>($"api/WalletTransaction/wallet/{walletId}");
@@ -100,13 +91,13 @@ public class CustomerApiClient
         => await GetListAsync<MessageItem>($"api/Messages?OrderId={orderId}&PageNumber=1&PageSize=100");
 
     public Task<ProviderAdminInfo?> GetProviderAsync(int providerId)
-        => GetItemAsync<ProviderAdminInfo>($"api/Providers/admin/{providerId}");
+        => GetItemAsync<ProviderAdminInfo>($"api/Providers/{providerId}/public");
 
     // ---------- إنشاء وتحديث ----------
 
     public async Task<int?> CreateOrderAsync(int userId, CreateOrderRequest request)
     {
-        var result = await PostItemAsync<CreateOrderResult>($"api/Orders/{userId}", request);
+        var result = await PostItemAsync<CreateOrderResult>("api/Orders", request);
         return result?.OrderId;
     }
 
@@ -127,9 +118,7 @@ public class CustomerApiClient
         {
             orderId,
             reasonId,
-            notes,
-            actorId = userId,
-            actorRole = "Customer"
+            notes
         });
 
     public async Task<int?> CreatePaymentAsync(CreatePaymentRequest request)
@@ -139,16 +128,13 @@ public class CustomerApiClient
     }
 
     public Task<CashPaymentCode?> GetCashCodeAsync(int paymentId, int userId)
-        => GetItemAsync<CashPaymentCode>($"api/Payments/{paymentId}/cash-code?userId={userId}");
+        => GetItemAsync<CashPaymentCode>($"api/Payments/{paymentId}/cash-code");
 
     public Task<bool> ConfirmCashAsync(int paymentId, string code)
         => SendNoContentAsync(HttpMethod.Post, $"api/Payments/{paymentId}/confirm-cash", new { code });
 
     public async Task<IReadOnlyList<PaymentInfo>> GetPaymentsForOrderAsync(int orderId)
-    {
-        var payments = await GetListAsync<PaymentInfo>("api/Payments/admin?PageNumber=1&PageSize=100");
-        return payments.Where(p => p.OrderId == orderId).ToList();
-    }
+        => await GetListAsync<PaymentInfo>($"api/Payments/order/{orderId}");
 
     public async Task<IReadOnlyList<OrderAmendmentInfo>> GetOrderAmendmentsAsync(int orderId)
         => await GetListAsync<OrderAmendmentInfo>($"api/Orders/{orderId}/amendments");
@@ -160,15 +146,14 @@ public class CustomerApiClient
             materialCost,
             reason,
             photos = (string?)null,
-            requestedByUserId,
             requestedByRole = "Customer"
         });
 
     public Task<bool> DisputePaymentAsync(int paymentId, int userId, string reason)
-        => SendNoContentAsync(HttpMethod.Post, $"api/Payments/{paymentId}/dispute", new { userId, reason });
+        => SendNoContentAsync(HttpMethod.Post, $"api/Payments/{paymentId}/dispute", new { reason });
 
     public Task<bool> CreateComplaintAsync(int paymentId, int userId, string reason)
-        => SendNoContentAsync(HttpMethod.Post, $"api/Payments/{paymentId}/complaints", new { userId, reason });
+        => SendNoContentAsync(HttpMethod.Post, $"api/Payments/{paymentId}/complaints", new { reason });
 
     public Task<bool> SendTextAsync(int orderId, int senderId, int recipientId, string content)
         => SendNoContentAsync(HttpMethod.Post, "api/Messages/text", new
@@ -205,6 +190,23 @@ public class CustomerApiClient
             reviewerId,
             dto = new { rating, comment, revieweeId, orderId }
         });
+
+    // ---------- التسجيل ----------
+
+    public async Task<bool> SendRegistrationOtpAsync(string phoneNumber)
+    {
+        var result = await PostItemAsync<MessageResult>(
+            "api/UserPhones/send-otp",
+            new { phoneNumber, purpose = "Registration" });
+
+        return result is not null;
+    }
+
+    public async Task<int?> RegisterAsync(CustomerRegistrationRequest request)
+    {
+        var result = await PostItemAsync<RegisterResult>("api/auth/register/customer", request);
+        return result?.Id;
+    }
 
     // ---------- HTTP helpers ----------
 

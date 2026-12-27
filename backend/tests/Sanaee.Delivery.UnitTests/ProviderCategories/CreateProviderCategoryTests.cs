@@ -45,7 +45,14 @@ public sealed class CreateProviderCategoryTests
         database.Context.Providers.Add(provider);
         await database.Context.SaveChangesAsync();
 
-        var handler = new CreateProviderCategoryCommandHandler(database.UnitOfWork);
+        var handler = new CreateProviderCategoryCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = user.UserId,
+                ProviderId = provider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
 
         var exception = await Assert.ThrowsAsync<BadRequestException>(() =>
             handler.Handle(
@@ -72,7 +79,14 @@ public sealed class CreateProviderCategoryTests
             database.Context,
             category.CategoryId);
 
-        var handler = new CreateProviderCategoryCommandHandler(database.UnitOfWork);
+        var handler = new CreateProviderCategoryCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = provider.UserId,
+                ProviderId = provider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
 
         var id = await handler.Handle(
             new CreateProviderCategoryCommand(

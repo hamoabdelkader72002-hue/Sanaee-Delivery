@@ -25,9 +25,6 @@ namespace Core.Application.Features.Orders.Commands.RequestOrderAmendment
                 .MinimumLength(5).WithMessage("يرجى كتابة سبب واضح للتعديل.")
                 .MaximumLength(500).WithMessage("سبب التعديل طويل جداً.");
 
-            RuleFor(p => p.RequestedByUserId)
-                .NotEmpty().WithMessage("رقم مقدّم الطلب مطلوب.");
-
             RuleFor(p => p.RequestedByRole)
                 .IsInEnum().WithMessage("جهة طلب التعديل غير صحيحة.");
         }

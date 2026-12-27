@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Persistence.Security
+namespace Infrastructure.Persistence.Security
 {
     public class AesGcmEncryptionService : IEncryptionService
     {

@@ -1,3 +1,4 @@
+using Application.Common.Contracts;
 using Core.Application.Common.Auditing;
 using Core.Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
@@ -12,6 +13,7 @@ namespace Core.Application.Features.Payments.Commands.CreatePaymentComplaint
 {
     public sealed class CreatePaymentComplaintCommandHandler(
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<CreatePaymentComplaintCommand, int>
     {
         public async Task<int> Handle(CreatePaymentComplaintCommand request, CancellationToken cts)
@@ -22,8 +24,8 @@ namespace Core.Application.Features.Payments.Commands.CreatePaymentComplaint
             if (payment is null)
                 throw new NotFoundException(nameof(Payment), request.PaymentId);
 
-            if (payment.UserId != request.UserId)
-                throw new ForbiddenAccessException("لا يمكنك تقديم شكوى على دفعة لا تخصك.");
+            if (payment.UserId != currentUser.GetRequiredUserId())
+                throw new NotFoundException(nameof(Payment), request.PaymentId);
 
             if (payment.Method != PaymentMethod.Cash || payment.Type != PaymentType.OrderPayment)
                 throw new BadRequestException(

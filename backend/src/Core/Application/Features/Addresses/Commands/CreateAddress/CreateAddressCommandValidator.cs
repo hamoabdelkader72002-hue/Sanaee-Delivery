@@ -24,7 +24,6 @@ namespace Core.Application.Features.Addresses.Commands.CreateAddress
 
             RuleFor(a => a.Notes).MaximumLength(500);
 
-            RuleFor(a => a.UserId).GreaterThan(0).WithMessage("معرّف المستخدم مطلوب.");
         }
     }
 }

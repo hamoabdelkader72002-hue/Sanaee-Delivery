@@ -7,9 +7,6 @@ namespace Core.Application.Features.UserPhones.Commands.DeleteUserPhone
     {
         public DeleteUserPhoneCommandValidator()
         {
-            RuleFor(up => up.UserId)
-                .NotEmpty().WithMessage("معرّف المستخدم مطلوب.");
-
             RuleFor(up => up.PhoneId)
                 .NotEmpty().WithMessage("معرّف الهاتف مطلوب.");
         }

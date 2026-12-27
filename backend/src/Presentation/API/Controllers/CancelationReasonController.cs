@@ -1,3 +1,4 @@
+using API.Authorization;
 using Asp.Versioning;
 using Application.Features.CancellationReasons.Commands.CreateCancelationReason;
 using Application.Features.CancellationReasons.Dto;
@@ -12,6 +13,7 @@ using Core.Application.Features.CancellationReasons.Queries.GetCustomerCancelati
 using Core.Application.Features.CancellationReasons.Queries.GetProviderCancelationReasons;
 using Core.Domain.Entities;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -30,8 +32,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpGet("{ReasonId}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<GetCancelationReasonByIdDto>> GetCancelationReasonById(int ReasonId)
         {
             var query = new GetCancelationReasonByIdQuery(ReasonId);
@@ -41,8 +43,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpGet]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyList<CancelationReason>>> GetAllCancelationReasonByAdmin()
         {
             var query = new GetAllCancelationReasonByAdminQuery();
@@ -52,8 +54,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpGet("customer-reasons")]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyList<GetUserCancelationReasonDto>>> GetCustomerCancelationReasons()
         {
             var query = new GetCustomerCancelationReasonsQuery();
@@ -63,8 +65,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpGet("provider-reasons")]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyList<GetUserCancelationReasonDto>>> GetProviderCancelationReasons()
         {
             var query = new GetProviderCancelationReasonQuery();
@@ -74,8 +76,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpGet("Admin-reasons")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<IReadOnlyList<GetUserCancelationReasonDto>>> GetAdminCancelationReasons()
         {
             var query = new GetAdminCancelationReasonsQuery();
@@ -85,8 +87,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpPost]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> CreateCancelationReason([FromBody] CreateCancelationReasonCommand command)
         {
             var result = await _mediator.Send(command);
@@ -94,9 +96,8 @@ namespace API.Controllers
         }
 
 
-
-
         [HttpPut]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> UpdateCancelationReason([FromBody] UpdateCancelationReasonCommand command)
         {
             await _mediator.Send(command);
@@ -104,8 +105,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpPatch("Activate/{ReasonId}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> ActivateCancelationReason(int ReasonId)
         {
             var command = new ActivateCancelationReasonCommand(ReasonId);
@@ -115,8 +116,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpPatch("Deactivate/{ReasonId}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> DeactivateCancelationReason(int ReasonId)
         {
             var command = new DeactivateCancelationReasonCommand(ReasonId);
@@ -124,8 +125,5 @@ namespace API.Controllers
             await _mediator.Send(command);
             return NoContent();
         }
-
-
-
     }
 }

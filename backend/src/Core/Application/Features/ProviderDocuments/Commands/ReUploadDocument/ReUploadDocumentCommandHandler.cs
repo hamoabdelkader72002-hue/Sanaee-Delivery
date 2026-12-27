@@ -8,23 +8,30 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.ProviderDocuments.Commands.ReUploadDocument
 {
     public sealed class ReUploadDocumentCommandHandler(
         IUnitOfWork unitOfWork,
         ProviderApplicationWorkflowService applicationWorkflow,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<ReUploadDocumentCommand, int>
     {
         public async Task<int> Handle(ReUploadDocumentCommand request, CancellationToken cts)
         {
+            var provider = await unitOfWork.Repository<Provider>()
+                                    .GetQueryable()
+                                    .FirstOrDefaultAsync(p => p.UserId == currentUser.GetRequiredUserId(), cts)
+                                    ?? throw new ForbiddenAccessException("هذا الحساب ليس مزوّدًا.");
+
             var document = await unitOfWork.Repository<ProviderDocument>()
                 .GetQueryable()
                 .Include(d => d.Provider)
                     .ThenInclude(p => p.ProviderDocuments)
                 .FirstOrDefaultAsync(
                     d => d.DocumentId == request.DocumentId &&
-                         d.ProviderId == request.ProviderId,
+                         d.ProviderId == provider.ProviderId,
                     cts);
 
             if (document is null)

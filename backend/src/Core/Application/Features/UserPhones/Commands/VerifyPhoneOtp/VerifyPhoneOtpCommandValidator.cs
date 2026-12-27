@@ -8,9 +8,6 @@ namespace Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp
     {
         public VerifyPhoneOtpCommandValidator()
         {
-            RuleFor(up => up.UserId)
-                .NotEmpty().WithMessage("معرّف المستخدم مطلوب.");
-
             RuleFor(up => up.PhoneNumber)
                 .NotEmpty().WithMessage("رقم الهاتف مطلوب.")
                 .Matches(@"^\+?[0-9]{8,15}$")

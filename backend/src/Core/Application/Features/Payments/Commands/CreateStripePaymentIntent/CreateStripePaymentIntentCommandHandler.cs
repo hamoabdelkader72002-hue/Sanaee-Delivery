@@ -1,3 +1,4 @@
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Application.Common.Payments;
@@ -10,7 +11,8 @@ namespace Core.Application.Features.Payments.Commands.CreateStripePaymentIntent
 {
     public sealed class CreateStripePaymentIntentCommandHandler(
         IUnitOfWork unitOfWork,
-        IExternalPaymentGateway paymentGateway)
+        IExternalPaymentGateway paymentGateway,
+        ICurrentUserService currentUser)
         : IRequestHandler<CreateStripePaymentIntentCommand, StripePaymentIntentDto>
     {
         public async Task<StripePaymentIntentDto> Handle(
@@ -23,8 +25,8 @@ namespace Core.Application.Features.Payments.Commands.CreateStripePaymentIntent
             if (payment is null)
                 throw new NotFoundException(nameof(Payment), request.PaymentId);
 
-            if (payment.UserId != request.UserId)
-                throw new ForbiddenAccessException("لا يمكن بدء دفع لا يخص هذا المستخدم.");
+            if (payment.UserId != currentUser.GetRequiredUserId())
+                throw new NotFoundException(nameof(Payment), request.PaymentId);
 
             if (payment.Method != PaymentMethod.CreditCard)
                 throw new BadRequestException("هذه الدفعة ليست دفعة بطاقة إلكترونية.");

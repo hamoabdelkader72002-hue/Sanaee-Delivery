@@ -1,3 +1,5 @@
+using API.Authorization;
+using Application.Common.Contracts;
 using Asp.Versioning;
 using Core.Application.Common.Models;
 using Core.Application.Features.Messages.Commands.CreateLocation;
@@ -9,6 +11,7 @@ using Core.Application.Features.Messages.Dtos;
 using Core.Application.Features.Messages.Queries.GetMessageById;
 using Core.Application.Features.Messages.Queries.GetOrderMessages;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -19,15 +22,18 @@ namespace API.Controllers
     public class MessagesController : ControllerBase
     {
         private readonly ISender _mediator;
+        private readonly ICurrentUserService _currentUser;
 
-        public MessagesController(ISender mediator)
+        public MessagesController(ISender mediator, ICurrentUserService currentUser)
         {
             _mediator = mediator;
+            _currentUser = currentUser;
         }
 
 
 
         [HttpGet("{id}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<GetMessageDto>> GetMessageById(int id)
         {
             var query = new GetMessageByIdQuery(id);
@@ -38,6 +44,7 @@ namespace API.Controllers
 
 
         [HttpGet]
+        [Authorize]
         public async Task<ActionResult<PagedResult<GetMessageDto>>> GetOrderMessages(
             [FromQuery] int OrderId,
             [FromQuery] int PageNumber = 1,
@@ -51,9 +58,15 @@ namespace API.Controllers
 
 
         [HttpPost("location")]
-        public async Task<ActionResult> CreateLocation([FromBody] CreateLocationCommand command)
+        [Authorize]
+        public async Task<ActionResult> CreateLocation([FromBody] CreateLocationDto dto)
         {
+            var senderId = _currentUser.GetRequiredUserId();
+
+            var command = new CreateLocationCommand(senderId, dto);
+
             var result = await _mediator.Send(command);
+
             return CreatedAtAction(
                 nameof(GetMessageById),
                 new { id = result.Id },
@@ -67,8 +80,13 @@ namespace API.Controllers
 
 
         [HttpPost("media")]
-        public async Task<ActionResult> CreateMedia([FromBody] CreateMediaCommand command)
+        [Authorize]
+        public async Task<ActionResult> CreateMedia([FromBody] CreateMediaDto dto)
         {
+            var senderId = _currentUser.GetRequiredUserId();
+
+            var command = new CreateMediaCommand(senderId, dto);
+
             var result = await _mediator.Send(command);
             return CreatedAtAction(
                 nameof(GetMessageById),
@@ -83,8 +101,13 @@ namespace API.Controllers
 
 
         [HttpPost("text")]
-        public async Task<ActionResult> CreateText([FromBody] CreateTextCommand command)
+        [Authorize]
+        public async Task<ActionResult> CreateText([FromBody] CreateTextDto dto)
         {
+            var senderId = _currentUser.GetRequiredUserId();
+
+            var command = new CreateTextCommand(senderId, dto);
+
             var result = await _mediator.Send(command);
             return CreatedAtAction(
                 nameof(GetMessageById),
@@ -99,8 +122,13 @@ namespace API.Controllers
 
 
         [HttpPost("voice")]
-        public async Task<ActionResult> CreateVoiceNote([FromBody] CreateVoiceNoteCommand command)
+        [Authorize]
+        public async Task<ActionResult> CreateVoiceNote([FromBody] CreateVoiceNoteDto dto)
         {
+            var senderId = _currentUser.GetRequiredUserId();
+
+            var command = new CreateVoiceNoteCommand(senderId, dto);
+
             var result = await _mediator.Send(command);
             return CreatedAtAction(
                 nameof(GetMessageById),
@@ -116,8 +144,13 @@ namespace API.Controllers
 
 
         [HttpPatch]
-        public async Task<ActionResult> MarkAsRead([FromBody] MarkAsReadCommand command)
+        [Authorize]
+        public async Task<ActionResult> MarkAsRead([FromBody] int orderId)
         {
+            var senderId = _currentUser.GetRequiredUserId();
+
+            var command = new MarkAsReadCommand(senderId, orderId);
+
             await _mediator.Send(command);
             return NoContent();
         }

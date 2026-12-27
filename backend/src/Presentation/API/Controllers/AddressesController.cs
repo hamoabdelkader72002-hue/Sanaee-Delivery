@@ -9,6 +9,9 @@ using Core.Application.Features.Addresses.Queries.GetDefaultAddress;
 using Core.Application.Features.Addresses.Queries.GetUserAddresses;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Application.Common.Contracts;
+using Microsoft.AspNetCore.Authorization;
+using API.Contracts;
 
 namespace API.Controllers
 {
@@ -19,15 +22,30 @@ namespace API.Controllers
     public class AddressesController : ControllerBase
     {
         private readonly ISender _mediator;
+        private readonly ICurrentUserService _currentUser;
 
-        public AddressesController(ISender mediator)
+        public AddressesController(ISender mediator, ICurrentUserService currentUser)
         {
             _mediator = mediator;
+            _currentUser = currentUser;
         }
 
         [HttpPost]
-        public async Task<ActionResult> CreateAddress([FromBody] CreateAddressCommand command)
+        [Authorize]
+        public async Task<ActionResult> CreateAddress([FromBody] CreateAddressRequest request)
         {
+            var command = new CreateAddressCommand(
+                request.Title,
+                request.City,
+                request.Region,
+                request.Street,
+                request.BuildingNumber,
+                request.ApartmentNumber,
+                request.Notes,
+                request.Latitude,
+                request.Longitude,
+                request.IsDefault);
+
             var AddressId = await _mediator.Send(command);
             return CreatedAtAction
                 (
@@ -39,6 +57,7 @@ namespace API.Controllers
 
         [HttpPut]
         [Route("{id}")]
+        [Authorize]
         public async Task<ActionResult> UpdateAddress(int id, [FromBody] CreateUadateAddressDto dto)
         {
             var command = new UpdateAddressCommand(id, dto);
@@ -50,8 +69,10 @@ namespace API.Controllers
 
         [HttpDelete]
         [Route("{id}")]
+        [Authorize]
         public async Task<ActionResult> DeleteAddress(int id)
         {
+
             await _mediator.Send(new DeleteAddressCommand(id));
             return NoContent();
         }
@@ -59,24 +80,31 @@ namespace API.Controllers
 
         [HttpPatch]
         [Route("{id}/set-default")]
-        public async Task<ActionResult> SetDefaultAddress(int id, [FromQuery] int userId)
+        public async Task<ActionResult> SetDefaultAddress(int id)
         {
-            await _mediator.Send(new SetDefaultAddressCommand(id, userId));
+
+            await _mediator.Send(new SetDefaultAddressCommand(id));
             return NoContent();
         }
 
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<IReadOnlyList<AddressDto>>> GetUserAddresses(int id)
+        [HttpGet("all")]
+        [Authorize]
+        public async Task<ActionResult<IReadOnlyList<AddressDto>>> GetUserAddresses()
         {
-            var result = await _mediator.Send(new GetUserAddressesQuery(id));
+            var userId = _currentUser.GetRequiredUserId();
+
+            var result = await _mediator.Send(new GetUserAddressesQuery(userId));
             return Ok(result);
         }
 
 
         [HttpGet("default")]
-        public async Task<ActionResult<AddressDto?>> GetDefaultAddress([FromQuery] int userId)
+        [Authorize]
+        public async Task<ActionResult<AddressDto?>> GetDefaultAddress()
         {
+            int userId = _currentUser.GetRequiredUserId();
+
             var result = await _mediator.Send(new GetDefaultAddressQuery(userId));
 
             // JsonResult صريح حتى يبقى الرد 200 مع body = null،
@@ -88,16 +116,20 @@ namespace API.Controllers
         // المسار القياسي لعنوان واحد. نُبقي المسار القديم بالـ Query أدناه
         // حتى لا تنكسر أي واجهة قديمة تعتمد عليه.
         [HttpGet("details/{id:int}")]
+        [Authorize]
         public async Task<ActionResult<AddressDto>> GetAddressById(int id)
         {
+
             var result = await _mediator.Send(new GetAddressByIdQuery(id));
             return Ok(result);
         }
 
 
         [HttpGet]
+        [Authorize]
         public async Task<ActionResult<AddressDto>> GetAddressByIdFromQuery([FromQuery] int Id)
         {
+
             var result = await _mediator.Send(new GetAddressByIdQuery(Id));
             return Ok(result);
         }

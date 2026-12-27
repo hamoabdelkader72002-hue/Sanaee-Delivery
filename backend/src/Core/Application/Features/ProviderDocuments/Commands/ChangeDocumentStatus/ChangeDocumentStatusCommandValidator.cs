@@ -8,10 +8,10 @@ namespace Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentSta
     {
         public ChangeDocumentStatusCommandValidator()
         {
-            RuleFor(d => d.DocumentId)
+            RuleFor(d => d.dto.DocumentId)
                 .NotEmpty().WithMessage("معرّف المزوّد مطلوب.");
 
-            RuleFor(d => d.status)
+            RuleFor(d => d.dto.status)
                 .IsInEnum().WithMessage("حالة المستند غير صالحة.");
 
             RuleFor(d => d.AdminId)

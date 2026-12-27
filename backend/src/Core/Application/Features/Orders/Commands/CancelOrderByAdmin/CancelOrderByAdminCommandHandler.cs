@@ -7,12 +7,14 @@ using Core.Application.Common.Services;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Orders.Commands.CancelOrderByAdmin
 {
     public sealed class CancelOrderByAdminCommandHandler(
         IUnitOfWork unitOfWork,
         OrderRefundService refundService,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<CancelOrderByAdminCommand>
     {
         public async Task Handle(CancelOrderByAdminCommand request, CancellationToken cts)
@@ -23,6 +25,9 @@ namespace Core.Application.Features.Orders.Commands.CancelOrderByAdmin
             if (order is null)
                 throw new NotFoundException(nameof(Order), request.OrderId);
 
+            OwnershipGuard.EnsureOwner(currentUser, order.UserId, nameof(Order), order.Id);
+            OwnershipGuard.EnsureRole(currentUser, UserType.Admin);
+
             // تحميل العرض المقبول حتى يصل معرّف المزوّد إلى أحداث الإلغاء والإشعارات.
             if (order.AcceptedOfferId is int offerId && order.Offer is null)
                 order.Offer = await unitOfWork.Repository<Offer>().GetByIdAsync(offerId, cts);
@@ -30,15 +35,12 @@ namespace Core.Application.Features.Orders.Commands.CancelOrderByAdmin
             // الإدارة هي الفاعل الحقيقي هنا؛ لا يجوز تسجيل العميل بدلًا منها.
             var actorId = await AuditActorResolver.ResolveRequiredAsync(
                 unitOfWork,
-                request.AdminId ?? request.ActorId,
+                currentUser.GetRequiredUserId(),
                 auditContext,
                 cts,
                 "معرّف الإدارة (AdminId) مطلوب لإلغاء الطلب من لوحة التحكم.");
 
-            var actorRole = request.ActorRole ?? UserType.Admin;
-
-            if (actorRole != UserType.Admin)
-                throw new BadRequestException("دور الفاعل في إلغاء الإدارة يجب أن يكون Admin.");
+            var actorRole = UserType.Admin;
 
             order.CancelByAdmin(
                 request.ReasonId,

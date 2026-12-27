@@ -108,6 +108,18 @@ namespace Api.Exceptions
                     ex.Message,
                     ex.Code),
 
+                UnauthorizedException ex => CreateProblem(
+                    StatusCodes.Status401Unauthorized,
+                    ErrorMessages.Forbidden,
+                    ex.Message,
+                    ex.Code),
+
+                TooManyRequestsException ex => CreateProblem(
+                    StatusCodes.Status429TooManyRequests,
+                    "طلبات كثيرة جدًا",
+                    ex.Message,
+                    ex.Code),
+
                 _ => CreateProblem(
                     StatusCodes.Status500InternalServerError,
                     ErrorMessages.InternalServerError,

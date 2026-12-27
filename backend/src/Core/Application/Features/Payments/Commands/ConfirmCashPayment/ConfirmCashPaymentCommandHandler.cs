@@ -1,3 +1,4 @@
+using Application.Common.Contracts;
 using Core.Domain.Time;
 using Core.Application.Common.Auditing;
 using Core.Application.Common.Contracts;
@@ -15,6 +16,7 @@ namespace Core.Application.Features.Payments.Commands.ConfirmCashPayment
     public sealed class ConfirmCashPaymentCommandHandler(
         IUnitOfWork unitOfWork,
         OrderSettlementService settlementService,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<ConfirmCashPaymentCommand>
     {
         public async Task Handle(ConfirmCashPaymentCommand request, CancellationToken cts)
@@ -24,6 +26,21 @@ namespace Core.Application.Features.Payments.Commands.ConfirmCashPayment
 
             if (payment is null)
                 throw new NotFoundException(nameof(Payment), request.PaymentId);
+
+            // تأكيد التحصيل النقدي متاح للعميل صاحب الدفعة أو مزوّد الطلب أو الأدمن
+            var actorId = currentUser.GetRequiredUserId();
+            var isCustomer = actorId == payment.UserId;
+
+            if (!isCustomer && !currentUser.IsInRole(nameof(UserType.Admin)) && payment.OrderId is int orderId)
+            {
+                var order = await unitOfWork.Repository<Order>().GetByIdAsync(orderId, cts);
+                if (order is null)
+                    throw new NotFoundException(nameof(Order), orderId);
+
+                var providerActor = await OrderActorResolver.ResolveProviderAsync(unitOfWork, order, cts);
+                if (providerActor.ActorId != actorId)
+                    throw new ForbiddenAccessException("تأكيد التحصيل النقدي متاح للعميل صاحب الدفعة أو مزوّد الطلب فقط.");
+            }
 
             if (payment.Method != PaymentMethod.Cash || payment.Type != PaymentType.OrderPayment)
                 throw new BadRequestException("هذه العملية ليست تحصيلاً نقدياً لطلب.");
@@ -51,8 +68,8 @@ namespace Core.Application.Features.Payments.Commands.ConfirmCashPayment
                         EntityId = payment.PaymentId,
                         Action = ActionType.CashCollected,
                         Reason = $"تأكيد العميل للتحصيل النقدي للطلب #{payment.OrderId}",
-                        PerformedById = payment.UserId,
-                        IsSelfAction = true,
+                        PerformedById = actorId,
+                        IsSelfAction = isCustomer,
                         CreatedDate = SystemClock.UtcNow
                     }.WithRequestContext(auditContext);
 

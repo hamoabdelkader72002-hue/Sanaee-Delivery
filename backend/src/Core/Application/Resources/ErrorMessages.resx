@@ -106,4 +106,14 @@
   <data name="Wallet_OperationConflict" xml:space="preserve">
     <value>تعارضت العملية مع عملية أخرى على المحفظة. أعد المحاولة.</value>
   </data>
+
+	<data name="Auth_InvalidCredentials" xml:space="preserve">
+    <value>بيانات الدخول غير صحيحة.</value>
+  </data>
+	<data name="Auth_RefreshTokenInvalid" xml:space="preserve">
+    <value>الجلسة غير صالحة. سجّل الدخول من جديد.</value>
+  </data>
+	<data name="Auth_RefreshTokenExpired" xml:space="preserve">
+    <value>انتهت صلاحية الجلسة. سجّل الدخول من جديد.</value>
+  </data>
 </root>

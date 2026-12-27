@@ -20,6 +20,16 @@
         DocumentStatusChanged = 16,
         ProviderPenalized = 17,
         ComplaintOpened = 18,
-        ComplaintResolved = 19
+        ComplaintResolved = 19,
+        LoginSucceeded = 20,
+        LoginFailed = 21,
+        TokenRefreshed = 22,
+        RefreshTokenReused = 23,
+        Logout = 24,
+        PasswordChanged = 25,
+        PasswordResetRequested = 26,
+        PasswordReset = 27,
+        AccountLocked = 28,
+        SecurityAlert = 29
     }
 }

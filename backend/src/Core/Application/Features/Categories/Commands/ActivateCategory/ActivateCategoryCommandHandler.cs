@@ -8,15 +8,22 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Application.Features.Categories.Commands.ActivateCategory
 {
     public class ActivateCategoryCommandHandler(
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<ActivateCategoryCommand>
     {
         public async Task Handle(ActivateCategoryCommand request, CancellationToken cts)
         {
+            var currentUserId = currentUser.GetRequiredUserId();
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك صلاحية الوصول إلى هذه العملية.");
+
             var category = await unitOfWork.Repository<Category>()
                                            .GetQueryable()
                                            .IgnoreQueryFilters()
@@ -27,7 +34,7 @@ namespace Application.Features.Categories.Commands.ActivateCategory
 
             var actorId = await AuditActorResolver.ResolveRequiredAsync(
                 unitOfWork,
-                request.AdminId,
+                currentUserId,
                 auditContext,
                 cts,
                 "معرّف الإدارة (AdminId) مطلوب لتفعيل التصنيف.");

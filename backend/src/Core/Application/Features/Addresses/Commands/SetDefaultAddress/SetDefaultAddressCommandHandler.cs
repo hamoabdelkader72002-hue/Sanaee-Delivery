@@ -1,4 +1,5 @@
 ﻿
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
@@ -6,16 +7,18 @@ using MediatR;
 
 namespace Core.Application.Features.Addresses.Commands.SetDefaultAddress
 {
-    public class SetDefaultAddressCommandHandler(IUnitOfWork unitOfWork)
+    public class SetDefaultAddressCommandHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         : IRequestHandler<SetDefaultAddressCommand>
     {
         public async Task Handle(SetDefaultAddressCommand request, CancellationToken cts)
         {
+            var userId = currentUser.GetRequiredUserId();
+
             // 1️⃣ جلب العنوان المطلوب تعيينه كافتراضي
             var targetAddress = await unitOfWork.AddressRepository.GetByIdAsync(request.AddressId, cts);
 
             // 2️⃣ التحقق من وجود العنوان وأنه ينتمي بالفعل لهذا المستخدم (الأمان والحماية)
-            if (targetAddress is null || targetAddress.UserId != request.UserId)
+            if (targetAddress is null || targetAddress.UserId != userId)
             {
                 throw new NotFoundException(nameof(Address), request.AddressId);
             }
@@ -27,7 +30,7 @@ namespace Core.Application.Features.Addresses.Commands.SetDefaultAddress
             }
 
             // 4️⃣ جلب العنوان الافتراضي الحالي للمستخدم (إن وجد)
-            var currentDefaultAddress = await unitOfWork.AddressRepository.GetDefaultAddressAsync(request.UserId, cts);
+            var currentDefaultAddress = await unitOfWork.AddressRepository.GetDefaultAddressAsync(userId, cts);
 
             // 5️⃣ إذا كان هناك عنوان افتراضي سابق، قم بتعطيله (IsDefault = false)
             if (currentDefaultAddress is not null)

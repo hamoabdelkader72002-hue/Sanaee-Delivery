@@ -7,16 +7,21 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Wallets.Commands.AdminWalletOperations
 {
     public sealed class ChangeWalletStatusCommandHandler(
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null)
         : IRequestHandler<ChangeWalletStatusCommand>
     {
         public async Task Handle(ChangeWalletStatusCommand request, CancellationToken cts)
         {
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك الصلاحية لتنفيذ هذه العملية.");
+
             // IgnoreQueryFilters: المحفظة الموقوفة لا يراها الفلتر العام، وهذه العملية مخصّصة لتفعيلها.
             var wallet = await unitOfWork.Repository<Wallet>()
                                         .GetQueryable()

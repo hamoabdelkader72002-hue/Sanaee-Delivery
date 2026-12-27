@@ -9,13 +9,21 @@ using Microsoft.EntityFrameworkCore;
 using Core.Domain.Entities;
 using AutoMapper;
 using MediatR;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Application.Common.Contracts;
+using Core.Domain.Enums;
+using Core.Application.Common.Exceptions;
 
 namespace Core.Application.Features.Orders.Queries.GetAllOrdersForAdmin
 {
-    public sealed class GetAllOrdersForAdminQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, IBlindIndexService blindIndexer) : IRequestHandler<GetAllOrdersForAdminQuery, PagedResult<GetAllOrdersDto>>
+    public sealed class GetAllOrdersForAdminQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, IBlindIndexService blindIndexer, ICurrentUserService currentUser) : IRequestHandler<GetAllOrdersForAdminQuery, PagedResult<GetAllOrdersDto>>
     {
         public async Task<PagedResult<GetAllOrdersDto>> Handle(GetAllOrdersForAdminQuery request, CancellationToken cts)
         {
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك صلاحية الوصول لهذا العنصر.");
+
             // شاشة الإدارة يجب أن ترى الطلبات حتى لو كان العميل أو التصنيف
             // أو العنوان محذوفًا حذفًا ناعمًا، مع إظهار حالة الحذف في الـ DTO.
             var query = unitOfWork.Repository<Order>()

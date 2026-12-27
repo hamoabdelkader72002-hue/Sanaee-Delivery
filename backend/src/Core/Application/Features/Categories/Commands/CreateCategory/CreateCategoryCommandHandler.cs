@@ -1,17 +1,27 @@
-﻿using Core.Application.Common.Contracts.Persistence;
+﻿using Application.Common.Contracts;
+using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Errors;
 using Core.Application.Common.Exceptions;
 using Core.Application.Resources;
 using Core.Domain.Entities;
+using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Categories.Commands.CreateCategory
 {
-    public sealed class CreateCategoryCommandHandler(IUnitOfWork unitOfWork) : IRequestHandler<CreateCategoryCommand, int>
+    public sealed class CreateCategoryCommandHandler(
+        IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser
+    ) : IRequestHandler<CreateCategoryCommand, int>
     {
         public async Task<int> Handle(CreateCategoryCommand request, CancellationToken cts)
         {
+            var currentUserId = currentUser.GetRequiredUserId();
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                    throw new ForbiddenAccessException("لا تملك صلاحية الوصول إلى هذه العملية.");
+
             var name = request.Name.Trim();
             var normalizedName = name.ToLowerInvariant();
 

@@ -14,8 +14,7 @@ namespace Core.Application.Features.Addresses.Commands.CreateAddress
         string? Notes,
         double? Latitude,
         double? Longitude,
-        bool IsDefault,
-        int UserId
+        bool IsDefault
     ) : IRequest<int>;
     
 }

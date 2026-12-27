@@ -1,3 +1,4 @@
+using API.Authorization;
 using Asp.Versioning;
 using Core.Application.Common.Models;
 using Core.Domain.Enums;
@@ -7,6 +8,7 @@ using Core.Application.Features.WalletTransactions.Queries.GetAllTransactionsByW
 using Core.Application.Features.WalletTransactions.Queries.GetAllWalletTransactionsByAdmin;
 using Core.Application.Features.WalletTransactions.Queries.GetTransactionById;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -26,6 +28,7 @@ namespace API.Controllers
 
 
         [HttpPost]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> CreateWalletTransaction([FromBody] CreateWalletTransactionCommand command)
         {
             var id = await _mediator.Send(command);
@@ -34,6 +37,7 @@ namespace API.Controllers
 
 
         [HttpGet("admin")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<PagedResult<GetWalletTransactionDto>>> GetAllWalletTransactionsByAdmin([FromQuery] GetAllWalletTransactionsByAdminQuery command)
         {
             var result = await _mediator.Send(command);
@@ -42,6 +46,7 @@ namespace API.Controllers
 
 
         [HttpGet("wallet/{id}")]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyList<GetWalletTransactionDto>>> GetAllTransactionsByWalletId(
             int id,
             [FromQuery] TransactionType? type = null,
@@ -55,6 +60,7 @@ namespace API.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize]
         public async Task<ActionResult<GetWalletTransactionDto>> GetTransactionById(int id)
         {
             var command = new GetTransactionByIdQuery(id);
@@ -63,4 +69,3 @@ namespace API.Controllers
         }
     }
 }
-  

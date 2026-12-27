@@ -23,16 +23,22 @@ namespace Core.Application
 
             services.AddMediatR(cfg =>
             {
+                // مهم: MediatR 12+ لا يسجّل RequestPreProcessorBehavior تلقائيًا.
+                // AutoRegisterRequestProcessors يكتشف الـ IRequestPreProcessor (مثل LoggingBehavior)
+                // لكن يجب تسجيل الـ Behavior الذي يستدعيها صراحةً، وإلا فلن تُنفَّذ أبدًا.
+                cfg.AutoRegisterRequestProcessors = true;
+
                 cfg.RegisterServicesFromAssembly(assembly);
 
                 // معالجات الإشعارات الخاصة بالـ API مثل SignalR موجودة في تجميعة
                 // العرض، لذلك يجب تسجيلها صراحةً إلى جانب معالجات التطبيق.
                 foreach (var additionalAssembly in additionalHandlerAssemblies.Distinct())
                     cfg.RegisterServicesFromAssembly(additionalAssembly);
+
+                cfg.AddOpenBehavior(typeof(RequestPreProcessorBehavior<,>));
             });
 
             services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
-            services.AddTransient(typeof(IRequestPreProcessor<>), typeof(LoggingBehavior<>));
 
             services.AddSingleton(TimeProvider.System);
             services.AddScoped<CorrelationContext>();

@@ -22,6 +22,7 @@
     <!-- اسم ثابت للمورد حتى لا يتغيّر مع RootNamespace أو اسم التجميعة. -->
     <EmbeddedResource Update="Resources\ErrorMessages.resx">
       <LogicalName>Core.Application.Resources.ErrorMessages.resources</LogicalName>
+      <Generator></Generator>
     </EmbeddedResource>
     <EmbeddedResource Update="Resources\UserMessages.resx">
       <LogicalName>Core.Application.Resources.UserMessages.resources</LogicalName>
@@ -32,9 +33,6 @@
     <Folder Include="Features\ApplicationHistories\Queries\GetAllApplicationHistories\" />
     <Folder Include="Features\AuditLogs\Commands\" />
     <Folder Include="Features\AuditLogs\Queries\" />
-    <Folder Include="Features\Auth\Commands\Login\" />
-    <Folder Include="Features\Auth\Commands\Logout\" />
-    <Folder Include="Features\Auth\Commands\RefreshToken\" />
     <Folder Include="Features\Orders\Queries\GetAllOrders\" />
   </ItemGroup>
 

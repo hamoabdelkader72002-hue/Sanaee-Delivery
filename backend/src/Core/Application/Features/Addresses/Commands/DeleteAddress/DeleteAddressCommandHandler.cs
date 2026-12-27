@@ -1,4 +1,5 @@
-﻿using Core.Application.Common.Contracts.Persistence;
+﻿using Application.Common.Contracts;
+using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
 using MediatR;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Addresses.Commands.DeleteAddress
 {
-    public sealed class DeleteAddressCommandHandler(IUnitOfWork unitOfWork)
+    public sealed class DeleteAddressCommandHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         : IRequestHandler<DeleteAddressCommand>
     {
         public async Task Handle(DeleteAddressCommand request, CancellationToken cts)
@@ -15,7 +16,7 @@ namespace Core.Application.Features.Addresses.Commands.DeleteAddress
             var address = await unitOfWork.Repository<Address>().GetByIdAsync(request.AddressId, cts);
 
             // 2. التحقق من وجود العنصر
-            if (address == null)
+            if (address == null || address.UserId != currentUser.GetRequiredUserId())
             {
                 throw new NotFoundException(nameof(Address), request.AddressId);
             }

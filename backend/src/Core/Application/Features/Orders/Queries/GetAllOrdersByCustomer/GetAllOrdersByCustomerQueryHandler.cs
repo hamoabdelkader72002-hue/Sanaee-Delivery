@@ -1,5 +1,6 @@
 
 
+using Application.Common.Contracts;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Core.Application.Common.Contracts.Persistence;
@@ -11,14 +12,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Orders.Queries.GetAllOrdersByCustomer
 {
-    public sealed class GetAllOrdersByCustomerQueryHandler(IUnitOfWork unitOfWork, IMapper mapper) : IRequestHandler<GetAllOrdersByCustomerQuery, IReadOnlyList<GetAllOrdersForCustomerDto>>
+    public sealed class GetAllOrdersByCustomerQueryHandler(
+        IUnitOfWork unitOfWork,
+        IMapper mapper,
+        ICurrentUserService currentUser
+    ) : IRequestHandler<GetAllOrdersByCustomerQuery, IReadOnlyList<GetAllOrdersForCustomerDto>>
     {
         public async Task<IReadOnlyList<GetAllOrdersForCustomerDto>> Handle(GetAllOrdersByCustomerQuery request, CancellationToken cts)
         {
+            var userId = currentUser.GetRequiredUserId();
+            var isAdmin = currentUser.IsInRole(nameof(UserType.Admin));
+
+            var customerId = isAdmin ? request.CustomerId : userId;   // للعميل: نفسه دائمًا
+
             var query = unitOfWork.Repository<Order>()
                 .GetQueryableAsNoTracking()
-                .AsNoTracking()
-                .Where(order => order.UserId == request.CustomerId);
+                .Where(order => order.UserId == customerId);
 
             // 1. الحالة: افتراضيًا نستبعد المكتمل والملغى، وعند اختيار حالة
             // محددة نعرضها (بما فيها المكتمل أو الملغى) لعرض السجل الكامل.

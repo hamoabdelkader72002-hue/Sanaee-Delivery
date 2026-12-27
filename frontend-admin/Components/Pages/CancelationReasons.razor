@@ -1,4 +1,5 @@
-﻿@page "/cancelation-reasons"
+@attribute [Authorize]
+@page "/cancelation-reasons"
 @inject AdminApiClient Api
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar

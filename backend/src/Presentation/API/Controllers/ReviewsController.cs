@@ -12,6 +12,10 @@ using Core.Application.Features.Reviews.Queries.GetReviewsByRevieweeId;
 using Core.Application.Features.Reviews.Queries.GetReviewsByRevieweeIdPaged;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Application.Common.Contracts;
+using System.Transactions;
+using Microsoft.AspNetCore.Authorization;
+using API.Authorization;
 
 namespace API.Controllers
 {
@@ -22,15 +26,18 @@ namespace API.Controllers
     public class ReviewsController : ControllerBase
     {
         private readonly ISender _mediator;
+        private readonly ICurrentUserService _currentUser;
 
-        public ReviewsController(ISender mediator)
+        public ReviewsController(ISender mediator, ICurrentUserService currentUser)
         {
             _mediator = mediator;
+            _currentUser = currentUser;
         }
 
 
 
         [HttpGet("{id:int}")]
+        [Authorize]
         public async Task<ActionResult<GetReviewByIdDto>> GetReviewById(int id)
         {
             var query = new GetReviewByIdQuery(id);
@@ -41,9 +48,12 @@ namespace API.Controllers
 
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<GetReviewsByRevieweeIdDto>>> GetReviewsByRevieweeId(int RevieweeId)
+        [Authorize]
+        public async Task<ActionResult<IReadOnlyList<GetReviewsByRevieweeIdDto>>> GetReviewsByRevieweeId()
         {
-            var query = new GetReviewsByRevieweeIdQuery(RevieweeId);
+            var revieweeId = _currentUser.GetRequiredUserId();
+
+            var query = new GetReviewsByRevieweeIdQuery(revieweeId);
 
             var result = await _mediator.Send(query);
             return Ok(result);
@@ -51,6 +61,7 @@ namespace API.Controllers
 
 
         [HttpGet("admin")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<PagedResult<AdminReviewDto>>> GetAllReviewsForAdmin(
             [FromQuery] GetAllReviewsForAdminQuery query)
         {
@@ -60,6 +71,7 @@ namespace API.Controllers
 
 
         [HttpGet("reviewee/{revieweeId:int}")]
+        [Authorize]
         public async Task<ActionResult<PagedResult<GetReviewsByRevieweeIdDto>>> GetReviewsByRevieweeIdPaged(
             int revieweeId,
             [FromQuery] int pageNumber = 1,
@@ -74,14 +86,20 @@ namespace API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult> CreateReview([FromBody] CreateReviewCommand command)
+        [Authorize]
+        public async Task<ActionResult> CreateReview([FromBody] CreateReviewDto dto)
         {
+            var reviewerId = _currentUser.GetRequiredUserId();
+
+            var command = new CreateReviewCommand(reviewerId, dto);
+
             var result = await _mediator.Send(command);
             return CreatedAtAction(nameof(GetReviewById), new {id = result}, new {id = result, message = UserMessages.ReviewCreated});
         }
 
 
         [HttpPut]
+        [Authorize]
         public async Task<ActionResult> UpdateReview([FromBody] UpdateReviewCommand command)
         {
             await _mediator.Send(command);
@@ -91,6 +109,7 @@ namespace API.Controllers
 
 
         [HttpDelete("{id:int}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> DeleteReviewByAdmin(int id)
         {
             var command = new DeleteReviewByAdminCommand(id);
@@ -101,6 +120,7 @@ namespace API.Controllers
 
 
         [HttpPatch("{id:int}/restore")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> RestoreReviewByAdmin(int id)
         {
             await _mediator.Send(new RestoreReviewByAdminCommand(id));

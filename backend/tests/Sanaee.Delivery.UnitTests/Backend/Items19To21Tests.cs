@@ -176,7 +176,7 @@ public sealed class Items19To21Tests
         database.Context.Wallets.Add(wallet);
         await database.Context.SaveChangesAsync();
 
-        var handler = new AdjustWalletBalanceCommandHandler(database.UnitOfWork);
+        var handler = new AdjustWalletBalanceCommandHandler(database.UnitOfWork, new TestCurrentUserService { UserIdValue = admin.UserId, Role = nameof(UserType.Admin) });
 
         var afterDeposit = await handler.Handle(
             new AdjustWalletBalanceCommand(wallet.WalletId, 25m, true, admin.UserId, "تصحيح"),

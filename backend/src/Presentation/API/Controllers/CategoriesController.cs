@@ -12,6 +12,10 @@ using Core.Application.Features.Categories.Dtos;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;
 using Core.Application.Features.Categories.Queries.GetCategoryByIdForAdmin;
+using Core.Application.Common.Contracts;
+using API.Services;
+using Microsoft.AspNetCore.Authorization;
+using API.Authorization;
 
 namespace API.Controllers
 {
@@ -21,14 +25,17 @@ namespace API.Controllers
     public class CategoriesController : ControllerBase
     {
         private readonly ISender _mediator;
+        private readonly IAuditContext _auditContext;
 
-        public CategoriesController(ISender mediator)
+        public CategoriesController(ISender mediator, IAuditContext auditContext)
         {
             _mediator = mediator;
+            _auditContext = auditContext;
         }
 
 
         [HttpPost]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> CreateCategory([FromBody] CreateCategoryCommand command)
         {
             int CategoryId = await _mediator.Send(command);
@@ -43,12 +50,12 @@ namespace API.Controllers
 
 
         [HttpPut("{id}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> UpdateCategory(
             int id,
-            [FromBody] CategoryDto dto,
-            [FromQuery] int? adminId = null)
+            [FromBody] CategoryDto dto)
         {
-            var command = new UpdateCategoryCommand(id, dto, adminId);
+            var command = new UpdateCategoryCommand(id, dto);
 
             await _mediator.Send(command);
             return NoContent();
@@ -57,11 +64,10 @@ namespace API.Controllers
 
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult> DeleteCategory(
-            int id,
-            [FromQuery] int? adminId = null)
+        [Authorize(AuthPolicies.AdminOnly)]
+        public async Task<ActionResult> DeleteCategory(int id)
         {
-            var command = new DeleteCategoryCommand(id, adminId);
+            var command = new DeleteCategoryCommand(id);
 
             await _mediator.Send(command);
             return NoContent();
@@ -70,11 +76,10 @@ namespace API.Controllers
 
 
         [HttpPatch("{id}")]
-        public async Task<ActionResult> RestoreCategory(
-            int id,
-            [FromQuery] int? adminId = null)
+        [Authorize(AuthPolicies.AdminOnly)]
+        public async Task<ActionResult> RestoreCategory(int id)
         {
-            var command = new RestoreCategoryCommand(id, adminId);
+            var command = new RestoreCategoryCommand(id);
 
             await _mediator.Send(command);
             return NoContent();
@@ -83,11 +88,10 @@ namespace API.Controllers
 
 
         [HttpPatch("activate/{id}")]
-        public async Task<ActionResult> ActivateCategory(
-            int id,
-            [FromQuery] int? adminId = null)
+        [Authorize(AuthPolicies.AdminOnly)]
+        public async Task<ActionResult> ActivateCategory(int id)
         {
-            var command = new ActivateCategoryCommand(id, adminId);
+            var command = new ActivateCategoryCommand(id);
 
             await _mediator.Send(command);
             return NoContent();
@@ -96,11 +100,10 @@ namespace API.Controllers
 
 
         [HttpPatch("deactivate/{id}")]
-        public async Task<ActionResult> DeactivateCategory(
-            int id,
-            [FromQuery] int? adminId = null)
+        [Authorize(AuthPolicies.AdminOnly)]
+        public async Task<ActionResult> DeactivateCategory(int id)
         {
-            var command = new DeactivateCategoryCommand(id, adminId);
+            var command = new DeactivateCategoryCommand(id);
 
             await _mediator.Send(command);
             return NoContent();
@@ -109,6 +112,7 @@ namespace API.Controllers
 
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<GetCategoryDto>> GetCategoryById(int id)
         {
             var query = new GetCategoryByIdQuery(id);
@@ -119,6 +123,7 @@ namespace API.Controllers
 
 
         [HttpGet("admin/{id}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<GetCategoryByAdminDto>> GetCategoryByIdForAdmin(int id)
         {
             var query = new GetCategoryByIdForAdminQuery(id);
@@ -130,6 +135,7 @@ namespace API.Controllers
 
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<GetCategoryDto>> GetAllCategories([FromQuery] GetAllCategoriesQuery query)
         {
             var result = await _mediator.Send(query);
@@ -139,6 +145,7 @@ namespace API.Controllers
 
 
         [HttpGet("admin")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<PagedResult<GetCategoryByAdminDto>>> GetAllCategoriesByAdmin([FromQuery] GetAllCategoriesByAdminQuery query)
         {
 

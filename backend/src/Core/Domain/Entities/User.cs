@@ -18,6 +18,10 @@ namespace Core.Domain.Entities
         public float? AverageRating { get; set; }
         public int? TotalReviewCount { get; set; }
         public bool IsActive { get; set; }
+        public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
+        public DateTime? LastLoginAt { get; set; }
+        public int FailedLoginCount { get; set; }
+        public DateTime? LockoutEnd { get; set; }
 
 
         public ICollection<Address> Addresses { get; set; } = new List<Address>();
@@ -26,6 +30,7 @@ namespace Core.Domain.Entities
         public ICollection<UserPhone> Phones { get; set; } = new List<UserPhone>();
         public Provider? Provider { get; set; }
         public Wallet Wallet { get; set; } = null!;
+        public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
 
 

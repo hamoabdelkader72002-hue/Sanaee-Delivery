@@ -10,6 +10,5 @@ namespace Core.Application.Features.Orders.Commands.RequestOrderAmendment
         decimal? MaterialCost,
         string Reason,
         string? Photos,
-        int RequestedByUserId,
         AmendmentRequesterRole RequestedByRole) : IRequest<int>;
 }

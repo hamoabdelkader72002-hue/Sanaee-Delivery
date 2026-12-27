@@ -53,5 +53,9 @@ namespace Core.Application.Resources
         public static string WalletOperationConflict => Get("Wallet_OperationConflict");
 
         public static string WrongPassowrd => Get("User_WrongPasswordEntered");
+
+        public static string InvalidCredentials => Get("Auth_InvalidCredentials");
+        public static string RefreshTokenInvalid => Get("Auth_RefreshTokenInvalid");
+        public static string RefreshTokenExpired => Get("Auth_RefreshTokenExpired");
     }
 }

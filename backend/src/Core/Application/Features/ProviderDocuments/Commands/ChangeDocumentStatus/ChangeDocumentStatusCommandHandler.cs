@@ -26,11 +26,11 @@ namespace Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentSta
                                             .GetQueryable()
                                             .Include(d => d.Provider)
                                                 .ThenInclude(p => p.ProviderDocuments)
-                                            .FirstOrDefaultAsync(d => d.DocumentId == request.DocumentId, cts);
+                                            .FirstOrDefaultAsync(d => d.DocumentId == request.dto.DocumentId, cts);
 
 
             if (document is null)
-                throw new NotFoundException(nameof(ProviderDocument), request.DocumentId);
+                throw new NotFoundException(nameof(ProviderDocument), request.dto.DocumentId);
 
             // تغيير حالة المستند إجراء إداري، ولا يجوز نسبته للمزوّد عند غياب AdminId.
             var actorId = await AuditActorResolver.ResolveRequiredAsync(
@@ -42,10 +42,10 @@ namespace Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentSta
 
             var previousStatus = document.Status;
 
-            if (request.status == DocumentStatus.Approved) document.Accept();
-            else if (request.status == DocumentStatus.Rejected) document.Reject();
-            else if (request.status == DocumentStatus.Expired) document.MarkAsExpired();
-            else if (request.status == DocumentStatus.ReUploadRequired) document.ReUploadRequired();
+            if (request.dto.status == DocumentStatus.Approved) document.Accept();
+            else if (request.dto.status == DocumentStatus.Rejected) document.Reject();
+            else if (request.dto.status == DocumentStatus.Expired) document.MarkAsExpired();
+            else if (request.dto.status == DocumentStatus.ReUploadRequired) document.ReUploadRequired();
 
             document.ChangedBy = actorId;
 
@@ -54,7 +54,7 @@ namespace Core.Application.Features.ProviderDocuments.Commands.ChangeDocumentSta
                 EntityName = EntityName.ProviderDocument,
                 EntityId = document.DocumentId,
                 Action = ActionType.DocumentStatusChanged,
-                Reason = $"تغيير حالة المستند من {previousStatus} إلى {request.status}",
+                Reason = $"تغيير حالة المستند من {previousStatus} إلى {request.dto.status}",
                 PerformedById = actorId,
                 IsSelfAction = false,
                 CreatedDate = SystemClock.UtcNow

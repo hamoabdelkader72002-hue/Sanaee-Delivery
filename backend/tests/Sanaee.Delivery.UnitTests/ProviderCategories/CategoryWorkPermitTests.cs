@@ -1,5 +1,6 @@
 using Core.Application.Common.Exceptions;
 using Core.Application.Features.Offers.Commands.CreateOffer;
+using Core.Application.Features.Offers.Dtos;
 using Core.Application.Features.ProviderCategories.Commands.CreateProviderCategory;
 using Core.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,14 @@ public sealed class CategoryWorkPermitTests
             newCategory,
             address);
 
-        var categoryHandler = new CreateProviderCategoryCommandHandler(database.UnitOfWork);
+        var categoryHandler = new CreateProviderCategoryCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = provider.UserId,
+                ProviderId = provider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
         var providerCategoryId = await categoryHandler.Handle(
             new CreateProviderCategoryCommand(
                 YearsOfExperience: 5,
@@ -46,17 +54,25 @@ public sealed class CategoryWorkPermitTests
 
         database.Context.ChangeTracker.Clear();
 
-        var offerHandler = new CreateOfferCommandHandler(database.UnitOfWork);
+        var offerHandler = new CreateOfferCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = provider.UserId,
+                ProviderId = provider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
 
         var exception = await Assert.ThrowsAsync<BadRequestException>(() =>
             offerHandler.Handle(
-                new CreateOfferCommand(
-                    order.Id,
-                    notes: "عرض قبل اعتماد التصريح",
-                    providerId: provider.ProviderId,
-                    laborCost: 150m,
-                    arrivalTime: DateTime.UtcNow.AddDays(1),
-                    materialCost: 25m),
+                new CreateOfferCommand(new CreateOfferDto
+                {
+                    orderId = order.Id,
+                    notes = "عرض قبل اعتماد التصريح",
+                    laborCost = 150m,
+                    arrivalTime = DateTime.UtcNow.AddDays(1),
+                    materialCost = 25m
+                }),
                 CancellationToken.None));
 
         Assert.Equal("CATEGORY_WORK_PERMIT_REQUIRED", exception.Code);
@@ -73,13 +89,14 @@ public sealed class CategoryWorkPermitTests
         database.Context.ChangeTracker.Clear();
 
         var offerId = await offerHandler.Handle(
-            new CreateOfferCommand(
-                order.Id,
-                notes: "عرض بعد اعتماد التصريح",
-                providerId: provider.ProviderId,
-                laborCost: 150m,
-                arrivalTime: DateTime.UtcNow.AddDays(1),
-                materialCost: 25m),
+            new CreateOfferCommand(new CreateOfferDto
+            {
+                orderId = order.Id,
+                notes = "عرض بعد اعتماد التصريح",
+                laborCost = 150m,
+                arrivalTime = DateTime.UtcNow.AddDays(1),
+                materialCost = 25m
+            }),
             CancellationToken.None);
 
         Assert.True(offerId > 0);
@@ -103,16 +120,24 @@ public sealed class CategoryWorkPermitTests
             category,
             address);
 
-        var offerHandler = new CreateOfferCommandHandler(database.UnitOfWork);
+        var offerHandler = new CreateOfferCommandHandler(
+            database.UnitOfWork,
+            new TestCurrentUserService
+            {
+                UserIdValue = provider.UserId,
+                ProviderId = provider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
 
         var offerId = await offerHandler.Handle(
-            new CreateOfferCommand(
-                order.Id,
-                notes: "عرض على تصنيف قديم",
-                providerId: provider.ProviderId,
-                laborCost: 100m,
-                arrivalTime: DateTime.UtcNow.AddDays(1),
-                materialCost: null),
+            new CreateOfferCommand(new CreateOfferDto
+            {
+                orderId = order.Id,
+                notes = "عرض على تصنيف قديم",
+                laborCost = 100m,
+                arrivalTime = DateTime.UtcNow.AddDays(1),
+                materialCost = null
+            }),
             CancellationToken.None);
 
         Assert.True(offerId > 0);

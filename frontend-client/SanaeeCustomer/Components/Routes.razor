@@ -1,17 +1,27 @@
 ﻿@using SanaeeCustomer.Components.Layout
+@using Microsoft.AspNetCore.Components.Authorization
 
-<Router AppAssembly="typeof(Program).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
-    </Found>
-    <NotFound>
-        <LayoutView Layout="typeof(MainLayout)">
-            <div class="empty">
-                <h3>الصفحة غير موجودة</h3>
-                <p>الرابط الذي تحاول الوصول إليه غير متاح.</p>
-                <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary">العودة للرئيسية</MudButton>
-            </div>
-        </LayoutView>
-    </NotFound>
-</Router>
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+                <NotAuthorized>
+                    <RedirectToLogin />
+                </NotAuthorized>
+                <Authorizing>
+                    <div style="padding:3rem;text-align:center;">جارٍ التحقق من الجلسة...</div>
+                </Authorizing>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <LayoutView Layout="typeof(MainLayout)">
+                <div class="empty">
+                    <h3>الصفحة غير موجودة</h3>
+                    <p>تأكد من الرابط أو ارجع إلى الصفحة الرئيسية.</p>
+                    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary">الصفحة الرئيسية</MudButton>
+                </div>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>

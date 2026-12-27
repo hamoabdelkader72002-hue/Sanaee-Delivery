@@ -1,48 +1,56 @@
-﻿using Core.Application.Common.Contracts.Persistence;
+﻿using System.Security.Claims;
+using Core.Application.Common.Contracts.Persistence;
 using Core.Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Hubs
 {
     /// <summary>
-    /// Hub المحادثات. كل طلب له مجموعة مستقلة باسم Order_{id}
-    /// حتى يصل بث الرسالة إلى طرفي المحادثة فقط.
+    /// Hub المحادثات. كل عميل ينضم لمجموعة الطلب Order_{id}
+    /// فقط إذا كان طرفًا في الطلب (العميل صاحبه أو المزوّد المقبول).
     /// </summary>
+    [Authorize]
     public class ChatHub(IUnitOfWork unitOfWork) : Hub
     {
+        private int CurrentUserId
+        {
+            get
+            {
+                var raw = Context.User?.FindFirst("sub")?.Value
+                       ?? Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                return int.TryParse(raw, out var id) && id > 0
+                    ? id
+                    : throw new HubException("غير مصرّح.");
+            }
+        }
+
         private const string OrderGroupPrefix = "Order_";
 
         public static string OrderGroupName(int orderId) => $"{OrderGroupPrefix}{orderId}";
 
         /// <summary>
-        /// ينضم اتصال العميل إلى مجموعة الطلب بعد التحقق من أنه أحد طرفي الطلب.
-        /// ملاحظة: ربط userId بهوية الدخول الفعلية يأتي مع تفعيل المصادقة.
+        /// ينضم المستخدم الحالي لمجموعة الطلب بعد التأكد من أنه طرف فيه.
         /// </summary>
-        public async Task JoinOrderGroup(int orderId, int userId)
+        public async Task JoinOrderGroup(int orderId)
         {
-            await EnsureOrderParticipantAsync(orderId, userId);
+            await EnsureOrderParticipantAsync(orderId, CurrentUserId);
 
             await Groups.AddToGroupAsync(
                 Context.ConnectionId,
                 OrderGroupName(orderId));
         }
 
-        /// <summary>
-        /// اسم مختصر متوافق مع العملاء التي تستخدم JoinOrder.
-        /// </summary>
-        public Task JoinOrder(int orderId, int userId)
-            => JoinOrderGroup(orderId, userId);
+        public Task JoinOrder(int orderId)
+            => JoinOrderGroup(orderId);
 
         public Task LeaveOrderGroup(int orderId)
             => Groups.RemoveFromGroupAsync(
                 Context.ConnectionId,
                 OrderGroupName(orderId));
 
-        /// <summary>
-        /// اسم مختصر متوافق مع العملاء التي تستخدم LeaveOrder.
-        /// SignalR يزيل الاتصال من كل المجموعات تلقائيًا عند قطع الاتصال.
-        /// </summary>
         public Task LeaveOrder(int orderId)
             => LeaveOrderGroup(orderId);
 
@@ -67,7 +75,7 @@ namespace API.Hubs
             var isProvider = orderParticipants.ProviderUserId == userId;
 
             if (!isCustomer && !isProvider)
-                throw new HubException("لا يمكنك الانضمام إلى محادثة طلب لا تخصك.");
+                throw new HubException("لا تملك صلاحية الانضمام إلى محادثة هذا الطلب.");
         }
     }
 }

@@ -7,15 +7,22 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Categories.Commands.RestoreCategory
 {
     internal class RestoreCategoryCommandHandler(
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<RestoreCategoryCommand>
     {
         public async Task Handle(RestoreCategoryCommand request, CancellationToken cts)
         {
+            var currentUserId = currentUser.GetRequiredUserId();
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك صلاحية الوصول إلى هذه العملية.");
+
             var category = await unitOfWork.Repository<Category>()
                                            .GetQueryable()
                                            .IgnoreQueryFilters()
@@ -26,7 +33,7 @@ namespace Core.Application.Features.Categories.Commands.RestoreCategory
 
             var actorId = await AuditActorResolver.ResolveRequiredAsync(
                 unitOfWork,
-                request.AdminId,
+                currentUserId,
                 auditContext,
                 cts,
                 "معرّف الإدارة (AdminId) مطلوب لاستعادة التصنيف.");

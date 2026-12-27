@@ -1,7 +1,7 @@
-﻿
-
+﻿using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
+using Core.Application.Common.Services;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
@@ -9,24 +9,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.ProviderCategories.Commands.CreateProviderCategory
 {
-    public sealed class CreateProviderCategoryCommandHandler(IUnitOfWork unitOfWork) :
+    public sealed class CreateProviderCategoryCommandHandler(
+        IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser) :
         IRequestHandler<CreateProviderCategoryCommand, int>
     {
         public async Task<int> Handle(CreateProviderCategoryCommand request, CancellationToken cts)
         {
+            var currentProviderId = await OwnershipGuard.ResolveProviderIdAsync(unitOfWork, currentUser, cts);
+
+            if (request.ProviderId != currentProviderId)
+                throw new ForbiddenAccessException("لا تملك صلاحية إضافة تخصص لمزوّد آخر.");
+
             var provider = await unitOfWork.Repository<Provider>()
                 .GetQueryable()
                 .Include(p => p.ProviderDocuments)
-                .FirstOrDefaultAsync(p => p.ProviderId == request.ProviderId, cts)
-                ?? throw new NotFoundException(nameof(Provider), request.ProviderId);
+                .FirstOrDefaultAsync(p => p.ProviderId == currentProviderId, cts)
+                ?? throw new NotFoundException(nameof(Provider), currentProviderId);
 
-            // لا يُسمح بإضافة تصنيف إلا للمزوّد الموثّق بالكامل:
-            // المستندات الثلاثة (الرقم القومي + الفيش + تصريح العمل) معتمدة جميعها من الإدارة.
+            // لا يُسمح بإضافة تخصص جديد إلا لمزوّد موثّق (المستندات الأساسية الثلاثة معتمدة).
             if (!provider.IsVerified())
             {
                 throw new BadRequestException(
-                    "لا يمكن إضافة تصنيف جديد قبل اعتماد جميع مستندات التوثيق (الرقم القومي والفيش وتصريح العمل). " +
-                    "ارفع المستندات الناقصة وانتظر موافقة الإدارة.",
+                    "لا يمكن إضافة تخصص جديد قبل توثيق الحساب (الرقم القومي، صحيفة الحالة الجنائية، وتصريح العمل). " +
+                    "أكمل توثيق مستنداتك الأساسية أولًا ثم أضف التخصص.",
                     "PROVIDER_NOT_VERIFIED");
             }
 
@@ -40,27 +46,27 @@ namespace Core.Application.Features.ProviderCategories.Commands.CreateProviderCa
             var alreadyHasCategory = await unitOfWork.Repository<ProviderCategory>()
                 .GetQueryable()
                 .AnyAsync(pc =>
-                    pc.ProviderId == request.ProviderId &&
+                    pc.ProviderId == currentProviderId &&
                     pc.CategoryId == request.CategoryId, cts);
 
             if (alreadyHasCategory)
-                throw new ConflictException("هذا التصنيف مضاف بالفعل إلى حسابك.");
+                throw new ConflictException("هذا التخصص مضاف بالفعل إلى حسابك.");
 
             var providerCategory = new ProviderCategory
             {
                 YearsOfExperience = request.YearsOfExperience,
-                ProviderId = request.ProviderId,
+                ProviderId = currentProviderId,
                 CategoryId = request.CategoryId
             };
 
             await unitOfWork.Repository<ProviderCategory>().AddAsync(providerCategory, cts);
 
-            // إضافة التصنيف لا تنتظر اعتماد تصريح العمل؛ يُنشأ المستند بحالة Pending
-            // ويظل التصنيف قائمًا، لكن لا يمكن تقديم عروض عليه حتى تعتمد الإدارة التصريح.
+            // إنشاء تصريح عمل خاص بالتصنيف الجديد بحالة Pending
+            // ولا يؤثر على توثيق الحساب الأساسي.
             var workPermit = ProviderDocument.Create(
                 DocumentType.WorkPermit,
                 request.DocumentUrl,
-                request.ProviderId,
+                currentProviderId,
                 request.CategoryId);
 
             await unitOfWork.Repository<ProviderDocument>().AddAsync(workPermit, cts);

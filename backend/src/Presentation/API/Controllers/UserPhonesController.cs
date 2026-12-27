@@ -1,13 +1,15 @@
 using Asp.Versioning;
 using Core.Application.Features.UserPhones.Commands.DeleteUserPhone;
-using Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp;
 using Core.Application.Features.UserPhones.Commands.SendPhoneOtp;
-using Core.Application.Features.UserPhones.Dto;
-using Microsoft.AspNetCore.Mvc;
-using MediatR;
-using Core.Application.Features.UserPhones.Queries.GetUserPhones;
-using Core.Application.Features.UserPhones.Queries.GetDefaultPhone;
 using Core.Application.Features.UserPhones.Commands.SetDefaultPhone;
+using Core.Application.Features.UserPhones.Commands.VerifyPhoneOtp;
+using Core.Application.Features.UserPhones.Dto;
+using Core.Application.Features.UserPhones.Queries.GetDefaultPhone;
+using Core.Application.Features.UserPhones.Queries.GetUserPhones;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace API.Controllers
 {
@@ -24,7 +26,9 @@ namespace API.Controllers
         }
 
 
+        [AllowAnonymous]
         [HttpPost("send-otp")]
+        [EnableRateLimiting("otp-ip")]
         public async Task<IActionResult> SendPhoneOtp([FromBody] SendphoneOtpCommand command)
         {
             var result = await _mediator.Send(command);
@@ -32,12 +36,14 @@ namespace API.Controllers
         }
 
 
-        [HttpPost("verify-otp/{id}")]
-        public async Task<IActionResult> VerifyPhoneOtp(int id, [FromBody] VerifyOtpDto dto)
+        [HttpPost("verify-otp")]
+        [EnableRateLimiting("otp-ip")]
+        
+        public async Task<IActionResult> VerifyPhoneOtp([FromBody] VerifyOtpDto dto)
         {
             //var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-            var command = new VerifyPhoneOtpCommand(id, dto.PhoneNumber, dto.Code);
+            var command = new VerifyPhoneOtpCommand(dto.PhoneNumber, dto.Code);
 
             await _mediator.Send(command);
             return Created
@@ -48,10 +54,11 @@ namespace API.Controllers
         }
 
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteUserPhone(int id, [FromQuery] int PhoneId)
+        [HttpDelete]
+        [Authorize]
+        public async Task<IActionResult> DeleteUserPhone([FromQuery] int PhoneId)
         {
-            var command = new DeleteUserPhoneCommand(PhoneId, id);
+            var command = new DeleteUserPhoneCommand(PhoneId);
 
             await _mediator.Send(command);
             return NoContent();
@@ -59,6 +66,7 @@ namespace API.Controllers
 
 
         [HttpGet("{id}")]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyList<GetUserPhonesDto>>> GetUserPhones(int id)
         {
             var query = new GetUserPhonesQuery(id);
@@ -70,6 +78,7 @@ namespace API.Controllers
 
 
         [HttpGet("default/{id}")]
+        [Authorize]
         public async Task<ActionResult<GetUserPhonesDto?>> GetDefaultPhone(int id)
         {
             var query = new GetDefaultPhoneQuery(id);
@@ -82,10 +91,11 @@ namespace API.Controllers
         }
 
 
-        [HttpPatch("set-default/{id}")]
-        public async Task<ActionResult<IReadOnlyList<GetUserPhonesDto>>> SetDefaultPhone(int id, [FromQuery] int PhoneId)
+        [HttpPatch("set-default")]
+        [Authorize]
+        public async Task<ActionResult<IReadOnlyList<GetUserPhonesDto>>> SetDefaultPhone([FromQuery] int PhoneId)
         {
-            var command = new SetDefaultPhoneCommand(PhoneId, id);
+            var command = new SetDefaultPhoneCommand(PhoneId);
 
             await _mediator.Send(command);
             return NoContent();

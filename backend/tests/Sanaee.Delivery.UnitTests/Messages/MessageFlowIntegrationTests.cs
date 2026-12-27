@@ -41,7 +41,10 @@ public sealed class MessageFlowIntegrationTests
         database.Context.Messages.AddRange(first, second, third);
         await database.Context.SaveChangesAsync();
 
-        var handler = new GetOrderMessagesQueryHandler(database.UnitOfWork, CreateMapper());
+        var handler = new GetOrderMessagesQueryHandler(
+            database.UnitOfWork,
+            CreateMapper(),
+            new TestCurrentUserService { UserIdValue = customer.UserId, Role = nameof(UserType.Customer) });
 
         var firstPage = await handler.Handle(
             new GetOrderMessagesQuery(order.Id, PageNumber: 1, PageSize: 2),
@@ -115,7 +118,8 @@ public sealed class MessageFlowIntegrationTests
 
         var handler = new CreateTextCommandHandler(
             database.UnitOfWork,
-            new MessageParticipantService(database.UnitOfWork));
+            new MessageParticipantService(database.UnitOfWork),
+            new TestCurrentUserService { UserIdValue = customer.UserId, Role = nameof(UserType.Customer) });
 
         var result = await handler.Handle(
             new CreateTextCommand(
@@ -153,6 +157,7 @@ public sealed class MessageFlowIntegrationTests
         var handler = new MarkAsReadCommandHandler(
             database.UnitOfWork,
             broadcaster,
+            new TestCurrentUserService { UserIdValue = customer.UserId, Role = nameof(UserType.Customer) },
             NullLogger<MarkAsReadCommandHandler>.Instance);
 
         await handler.Handle(

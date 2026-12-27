@@ -7,16 +7,21 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Wallets.Commands.AdminWalletOperations
 {
     public sealed class AdjustWalletBalanceCommandHandler(
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null)
         : IRequestHandler<AdjustWalletBalanceCommand, decimal>
     {
         public async Task<decimal> Handle(AdjustWalletBalanceCommand request, CancellationToken cts)
         {
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك الصلاحية لتنفيذ هذه العملية.");
+
             // IgnoreQueryFilters: يسمح للإدارة بتعديل رصيد محفظة موقوفة أيضًا.
             var wallet = await unitOfWork.Repository<Wallet>()
                                         .GetQueryable()

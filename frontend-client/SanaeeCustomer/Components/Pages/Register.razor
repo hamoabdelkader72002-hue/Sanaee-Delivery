@@ -1,0 +1,293 @@
+@page "/register"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@using System.Text.RegularExpressions
+@inject CustomerApiClient Api
+@inject AuthApiClient AuthApi
+@inject AuthSession Auth
+@inject AuthStateProvider AuthState
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>إنشاء حساب | صنايعي دليفري</PageTitle>
+
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#0f766e 0%,#0f1b2d 100%);">
+    <MudPaper Width="560px" MaxWidth="100%" Class="pa-8" Style="border-radius:20px;">
+        <div class="d-flex flex-column align-center mb-4">
+            <MudAvatar Color="Color.Primary" Size="Size.Large" Style="border-radius:16px;">
+                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" Size="Size.Large" />
+            </MudAvatar>
+            <MudText Typo="Typo.h5" Class="mt-3" Style="font-weight:800;">إنشاء حساب عميل</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">أدخل بياناتك وأكّد رقم الهاتف عبر كود التحقق</MudText>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-4">
+                @_error
+            </MudAlert>
+        }
+
+        <MudGrid>
+            <MudItem xs="6">
+                <MudTextField @bind-Value="_firstName" Label="الاسم الأول" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+            </MudItem>
+            <MudItem xs="6">
+                <MudTextField @bind-Value="_lastName" Label="اسم العائلة" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_email" Label="البريد الإلكتروني" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+            </MudItem>
+            <MudItem xs="12">
+                <div class="d-flex gap-2 align-start">
+                    <MudTextField @bind-Value="_phoneNumber"
+                                  Label="رقم الهاتف (مثال: 01012345678)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Class="flex-grow-1"
+                                  Disabled="_busy" />
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               OnClick="SendOtpAsync"
+                               Disabled="@(_busy || _sendingOtp)"
+                               Style="margin-top:6px;white-space:nowrap;">
+                        @(_sendingOtp ? "جارٍ الإرسال..." : (_otpSent ? "إعادة إرسال" : "إرسال الكود"))
+                    </MudButton>
+                </div>
+                @if (_otpSent)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">تم إرسال كود التحقق إلى هاتفك.</MudText>
+                }
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_otpCode"
+                              Label="كود التحقق (OTP)"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              MaxLength="6"
+                              Disabled="_busy" />
+            </MudItem>
+            <MudItem xs="6">
+                <MudTextField @bind-Value="_password" Label="كلمة المرور" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password" Disabled="_busy" />
+            </MudItem>
+            <MudItem xs="6">
+                <MudTextField @bind-Value="_confirmPassword" Label="تأكيد كلمة المرور" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password" Disabled="_busy" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    كلمة المرور: 10 أحرف على الأقل، وتحتوي على حرف كبير وحرف صغير ورقم.
+                </MudText>
+            </MudItem>
+
+            <MudItem xs="12">
+                <MudSwitch T="bool" @bind-Value="_addAddress" Color="Color.Primary" Label="إضافة عنوان الآن (اختياري)" />
+            </MudItem>
+
+            @if (_addAddress)
+            {
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="_addrTitle" Label="اسم العنوان (مثال: المنزل)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="_addrCity" Label="المدينة" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="_addrRegion" Label="المنطقة" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="_addrStreet" Label="الشارع" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="_addrBuilding" Label="رقم المبنى (اختياري)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="_addrApartment" Label="رقم الشقة (اختياري)" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="_busy" />
+                </MudItem>
+            }
+        </MudGrid>
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Size="Size.Large"
+                   FullWidth="true"
+                   OnClick="RegisterAsync"
+                   Disabled="_busy"
+                   Class="mt-4">
+            @(_busy ? "جارٍ إنشاء الحساب..." : "إنشاء الحساب")
+        </MudButton>
+
+        <div class="text-center mt-4">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                لديك حساب بالفعل؟
+                <MudLink Href="/login" Color="Color.Primary">تسجيل الدخول</MudLink>
+            </MudText>
+        </div>
+    </MudPaper>
+</div>
+
+@code {
+    private static readonly Regex PhoneRegex = new(@"^\+?[0-9]{8,15}$", RegexOptions.Compiled);
+
+    private string? _firstName;
+    private string? _lastName;
+    private string? _email;
+    private string? _phoneNumber;
+    private string? _otpCode;
+    private string? _password;
+    private string? _confirmPassword;
+
+    private bool _addAddress;
+    private string? _addrTitle;
+    private string? _addrCity;
+    private string? _addrRegion;
+    private string? _addrStreet;
+    private string? _addrBuilding;
+    private string? _addrApartment;
+
+    private string? _error;
+    private bool _busy;
+    private bool _otpSent;
+    private bool _sendingOtp;
+
+    private static string CleanPhone(string? value)
+        => new string((value ?? string.Empty).Where(c => char.IsDigit(c) || c == '+').ToArray());
+
+    private async Task SendOtpAsync()
+    {
+        _error = null;
+
+        var phone = CleanPhone(_phoneNumber);
+        if (!PhoneRegex.IsMatch(phone))
+        {
+            _error = "أدخل رقم هاتف صحيحًا (أرقام فقط، مثال: 01012345678).";
+            return;
+        }
+
+        _sendingOtp = true;
+        var ok = await Api.SendRegistrationOtpAsync(phone);
+        _sendingOtp = false;
+
+        if (!ok)
+        {
+            _error = Api.LastError ?? "تعذّر إرسال كود التحقق.";
+            return;
+        }
+
+        _otpSent = true;
+        Snackbar.Add("تم إرسال كود التحقق إلى هاتفك.", Severity.Success);
+    }
+
+    private async Task RegisterAsync()
+    {
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(_firstName) || string.IsNullOrWhiteSpace(_lastName))
+        {
+            _error = "الاسم الأول واسم العائلة مطلوبان.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_email) || !_email.Contains('@'))
+        {
+            _error = "أدخل بريدًا إلكترونيًا صحيحًا.";
+            return;
+        }
+
+        var phone = CleanPhone(_phoneNumber);
+        if (!PhoneRegex.IsMatch(phone))
+        {
+            _error = "أدخل رقم هاتف صحيحًا (أرقام فقط، مثال: 01012345678).";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_otpCode))
+        {
+            _error = "أدخل كود التحقق المرسل إلى هاتفك.";
+            return;
+        }
+
+        var passwordError = ValidatePassword(_password, _confirmPassword);
+        if (passwordError is not null)
+        {
+            _error = passwordError;
+            return;
+        }
+
+        RegistrationAddress? address = null;
+        if (_addAddress)
+        {
+            if (string.IsNullOrWhiteSpace(_addrTitle) || string.IsNullOrWhiteSpace(_addrCity) ||
+                string.IsNullOrWhiteSpace(_addrRegion) || string.IsNullOrWhiteSpace(_addrStreet))
+            {
+                _error = "أكمل بيانات العنوان (اسم العنوان، المدينة، المنطقة، الشارع) أو أزل تفعيل إضافة العنوان.";
+                return;
+            }
+
+            address = new RegistrationAddress
+            {
+                Title = _addrTitle!.Trim(),
+                City = _addrCity!.Trim(),
+                Region = _addrRegion!.Trim(),
+                Street = _addrStreet!.Trim(),
+                BuildingNumber = string.IsNullOrWhiteSpace(_addrBuilding) ? null : _addrBuilding!.Trim(),
+                ApartmentNumber = string.IsNullOrWhiteSpace(_addrApartment) ? null : _addrApartment!.Trim()
+            };
+        }
+
+        _busy = true;
+        var id = await Api.RegisterAsync(new CustomerRegistrationRequest
+        {
+            FirstName = _firstName!.Trim(),
+            LastName = _lastName!.Trim(),
+            Email = _email!.Trim(),
+            Password = _password!,
+            PhoneNumber = phone,
+            OtpCode = _otpCode!.Trim(),
+            Address = address
+        });
+        _busy = false;
+
+        if (id is null)
+        {
+            _error = Api.LastError ?? "تعذّر إنشاء الحساب.";
+            return;
+        }
+
+        // تسجيل دخول تلقائي بعد نجاح التسجيل
+        var login = await AuthApi.LoginAsync(_email!.Trim(), _password!);
+        if (login is not null && string.Equals(login.UserType, "Customer", StringComparison.OrdinalIgnoreCase))
+        {
+            Auth.Set(login);
+            AuthState.NotifyChanged();
+            Snackbar.Add("تم إنشاء الحساب وتسجيل الدخول بنجاح.", Severity.Success);
+            Navigation.NavigateTo("/", replace: true);
+            return;
+        }
+
+        Snackbar.Add("تم إنشاء الحساب بنجاح. سجّل الدخول الآن.", Severity.Success);
+        Navigation.NavigateTo("/login", replace: true);
+    }
+
+    private static string? ValidatePassword(string? password, string? confirm)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            return "كلمة المرور مطلوبة.";
+
+        if (password.Length < 10)
+            return "كلمة المرور يجب أن تكون 10 أحرف على الأقل.";
+
+        if (!password.Any(c => c >= 'a' && c <= 'z'))
+            return "كلمة المرور يجب أن تحتوي على حرف صغير واحد على الأقل (a-z).";
+
+        if (!password.Any(c => c >= 'A' && c <= 'Z'))
+            return "كلمة المرور يجب أن تحتوي على حرف كبير واحد على الأقل (A-Z).";
+
+        if (!password.Any(c => c >= '0' && c <= '9'))
+            return "كلمة المرور يجب أن تحتوي على رقم واحد على الأقل (0-9).";
+
+        if (!string.Equals(password, confirm, StringComparison.Ordinal))
+            return "تأكيد كلمة المرور غير مطابق.";
+
+        return null;
+    }
+}

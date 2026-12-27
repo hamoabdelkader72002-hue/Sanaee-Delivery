@@ -18,6 +18,9 @@ public sealed class AdminQueryFiltersTests
     private static readonly IEncryptionService Encryption = TestSecurity.Encryption();
     private static readonly IBlindIndexService BlindIndex = TestSecurity.BlindIndex();
 
+    private static TestCurrentUserService AdminUser() => new() { UserIdValue = 1, Role = nameof(UserType.Admin) };
+    private static TestCurrentUserService CustomerUser(int id) => new() { UserIdValue = id, Role = nameof(UserType.Customer) };
+
     private static UserPhone MakePhone(int id, int userId, string plain) => new()
     {
         PhoneId = id,
@@ -101,7 +104,7 @@ public sealed class AdminQueryFiltersTests
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
+        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex, AdminUser());
 
         var byOrderNumber = await handler.Handle(
             new GetAllOrdersForAdminQuery(SearchTerm: "100"),
@@ -132,7 +135,7 @@ public sealed class AdminQueryFiltersTests
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
+        var handler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex, AdminUser());
 
         var completed = await handler.Handle(
             new GetAllOrdersForAdminQuery(Status: OrderStatus.Completed),
@@ -190,7 +193,7 @@ public sealed class AdminQueryFiltersTests
         await database.Context.SaveChangesAsync();
         database.Context.ChangeTracker.Clear();
 
-        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
+        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex, AdminUser());
 
         var deletedUserOrder = await ordersHandler.Handle(
             new GetAllOrdersForAdminQuery(SearchTerm: "Mona"),
@@ -223,7 +226,7 @@ public sealed class AdminQueryFiltersTests
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllOrdersByCustomerQueryHandler(database.UnitOfWork, CreateMapper());
+        var handler = new GetAllOrdersByCustomerQueryHandler(database.UnitOfWork, CreateMapper(), CustomerUser(10));
 
         var active = await handler.Handle(
             new GetAllOrdersByCustomerQuery(CustomerId: 10),
@@ -249,7 +252,7 @@ public sealed class AdminQueryFiltersTests
     {
         await using var database = await TestDatabase.CreateAsync();
         await SeedAsync(database);
-        var handler = new GetAllOrdersByCustomerQueryHandler(database.UnitOfWork, CreateMapper());
+        var handler = new GetAllOrdersByCustomerQueryHandler(database.UnitOfWork, CreateMapper(), CustomerUser(10));
 
         var byOrderNumber = await handler.Handle(
             new GetAllOrdersByCustomerQuery(CustomerId: 10, SearchTerm: "103"),
@@ -263,7 +266,8 @@ public sealed class AdminQueryFiltersTests
         Assert.Single(byCategory);
         Assert.Equal(103, byCategory[0].OrderId);
 
-        var byDate = await handler.Handle(
+        var customer11Handler = new GetAllOrdersByCustomerQueryHandler(database.UnitOfWork, CreateMapper(), CustomerUser(11));
+        var byDate = await customer11Handler.Handle(
             new GetAllOrdersByCustomerQuery(
                 CustomerId: 11,
                 FromDate: new DateTime(2026, 2, 1),
@@ -291,7 +295,7 @@ public sealed class AdminQueryFiltersTests
         Assert.Equal(2, providers.TotalCount);
         Assert.Equal(31, providers.Items[0].ProviderId);
 
-        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex);
+        var ordersHandler = new GetAllOrdersForAdminQueryHandler(database.UnitOfWork, CreateMapper(), BlindIndex, AdminUser());
         var orders = await ordersHandler.Handle(
             new GetAllOrdersForAdminQuery(PageNumber: 2, PageSize: 2),
             CancellationToken.None);

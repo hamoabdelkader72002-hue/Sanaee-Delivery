@@ -12,6 +12,7 @@ namespace Sanaee.Delivery.UnitTests.Contract;
 public sealed class ApiContractTests : IClassFixture<ApiWebApplicationFactory>
 {
     private readonly HttpClient _client;
+    private readonly HttpClient _authClient;
 
     public ApiContractTests(ApiWebApplicationFactory factory)
     {
@@ -19,6 +20,8 @@ public sealed class ApiContractTests : IClassFixture<ApiWebApplicationFactory>
         {
             AllowAutoRedirect = false
         });
+
+        _authClient = factory.CreateAuthenticatedClient(userId: 1, role: "Admin");
     }
 
     [Fact]
@@ -42,7 +45,7 @@ public sealed class ApiContractTests : IClassFixture<ApiWebApplicationFactory>
     [Fact]
     public async Task GetOrder_WithInvalidId_ReturnsValidationProblemWithStableCode()
     {
-        var response = await _client.GetAsync("/api/Orders/0");
+        var response = await _authClient.GetAsync("/api/Orders/0");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -58,7 +61,7 @@ public sealed class ApiContractTests : IClassFixture<ApiWebApplicationFactory>
     [Fact]
     public async Task GetOrder_WhenMissing_ReturnsNotFoundProblemWithStableCode()
     {
-        var response = await _client.GetAsync("/api/Orders/999999");
+        var response = await _authClient.GetAsync("/api/Orders/999999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -89,7 +92,7 @@ public sealed class ApiContractTests : IClassFixture<ApiWebApplicationFactory>
 
         request.Headers.Add("X-Correlation-ID", "contract-test-correlation");
 
-        var response = await _client.SendAsync(request);
+        var response = await _authClient.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal(

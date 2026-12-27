@@ -18,6 +18,13 @@ namespace Core.Application.Common.Services
         private const int ExpiryMinutes = 10;
         private const int MaxVerificationAttempts = 5;
 
+        // حماية من إغراق رقم معيّن بالرسائل (SMS bombing) وتكاليف الإرسال:
+        // مهلة 60 ثانية بين كل إرسالين لنفس الرقم، وبحد أقصى 5 رموز خلال الساعة.
+        private const int CooldownSeconds = 60;
+        private const int MaxSendsPerHour = 5;
+        private static readonly TimeSpan SendCooldown = TimeSpan.FromSeconds(CooldownSeconds);
+        private static readonly TimeSpan HourlyWindow = TimeSpan.FromHours(1);
+
         public async Task SendAsync(
             string phoneNumber,
             OtpPurpose purpose,
@@ -27,6 +34,8 @@ namespace Core.Application.Common.Services
 
             if (!PhoneNumberNormalizer.IsValid(normalizedPhone))
                 throw new BadRequestException("رقم الهاتف مطلوب لإرسال رمز التحقق.");
+
+            EnsureSendAllowed(normalizedPhone);
 
             var code = RandomNumberGenerator
                 .GetInt32(100000, 1000000)
@@ -44,16 +53,68 @@ namespace Core.Application.Common.Services
                     "تعذّر إرسال رمز التحقق عبر SMS. حاول مرة أخرى بعد قليل.");
             }
 
+            var now = SystemClock.UtcNow;
             var challenge = new OtpChallenge(
                 Code: code,
                 Purpose: purpose,
                 PhoneNumber: normalizedPhone,
-                ExpiresAtUtc: SystemClock.UtcNow.AddMinutes(ExpiryMinutes),
+                ExpiresAtUtc: now.AddMinutes(ExpiryMinutes),
                 Attempts: 0);
 
             // لا يتم الحفظ إلا بعد نجاح الإرسال، حتى لا ينتج رمز صالح لم يصل للمستخدم.
             cache.Set(BuildKey(normalizedPhone, purpose), challenge, challenge.ExpiresAtUtc);
+
+            // بعد نجاح الإرسال فقط: تفعيل مهلة إعادة الإرسال وتسجيل الإرسال في عدّاد الساعة.
+            cache.Set(CooldownKey(normalizedPhone), true, SendCooldown);
+            RegisterHourlySend(normalizedPhone, now);
         }
+
+        private void EnsureSendAllowed(string normalizedPhone)
+        {
+            if (cache.TryGetValue(CooldownKey(normalizedPhone), out _))
+            {
+                throw new TooManyRequestsException(
+                    "تم إرسال رمز حديثًا. انتظر دقيقة قبل طلب رمز جديد.");
+            }
+
+            var now = SystemClock.UtcNow;
+            var sends = cache.Get<Queue<DateTime>>(QuotaKey(normalizedPhone));
+            if (sends is null)
+                return;
+
+            lock (sends)
+            {
+                Prune(sends, now);
+                if (sends.Count >= MaxSendsPerHour)
+                {
+                    throw new TooManyRequestsException(
+                        "تم تجاوز الحد الأقصى لعدد رموز التحقق لهذا الرقم خلال ساعة. حاول لاحقًا.");
+                }
+            }
+        }
+
+        private void RegisterHourlySend(string normalizedPhone, DateTime now)
+        {
+            var quotaKey = QuotaKey(normalizedPhone);
+            var sends = cache.Get<Queue<DateTime>>(quotaKey) ?? new Queue<DateTime>();
+
+            lock (sends)
+            {
+                Prune(sends, now);
+                sends.Enqueue(now);
+            }
+
+            cache.Set(quotaKey, sends, HourlyWindow);
+        }
+
+        private static void Prune(Queue<DateTime> sends, DateTime now)
+        {
+            while (sends.Count > 0 && now - sends.Peek() >= HourlyWindow)
+                sends.Dequeue();
+        }
+
+        private static string CooldownKey(string phoneNumber) => $"OTP:cooldown:{phoneNumber}";
+        private static string QuotaKey(string phoneNumber) => $"OTP:quota:{phoneNumber}";
 
         public void Verify(
             string phoneNumber,

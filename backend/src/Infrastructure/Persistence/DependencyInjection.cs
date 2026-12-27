@@ -2,16 +2,18 @@
 using Core.Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Payments;
+using Core.Application.Common.Settings;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Payments;
 using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Security;
 using Infrastructure.Persistence.Seed;
 using Infrastructure.Persistence.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Persistence.Security;
+using Stripe.Tax;
 
 namespace Persistence
 {
@@ -82,20 +84,62 @@ namespace Persistence
             services.AddSingleton(stripeOptions);
             services.AddSingleton<IExternalPaymentGateway, StripePaymentGateway>();
 
-            // 1. ربط الإعدادات والتحقق منها فور تشغيل التطبيق (Fail-Fast)
+            services.AddOptions<JwtSettings>()
+                .Bind(configuration.GetSection(JwtSettings.SectionName))
+                .Validate(s => !string.IsNullOrEmpty(s.Issuer), "Jwt:Issuer is required.")
+                .Validate(s => !string.IsNullOrEmpty(s.Audience), "Jwt:Audience is required.")
+                .Validate(s => s.GetSigningKeys().Count > 0, "Jwt:SigningKey or Jwt:Keys must be configured.")
+                .Validate(s => s.GetSigningKeys().All(k => IsValidSigningKey(k.Key)), "Jwt signing keys must be valid Base64 and at least 32 bytes.")
+                .Validate(s => s.GetSigningKeys().All(k => !string.IsNullOrEmpty(k.Kid)), "Jwt key ids (Kid) are required.")
+                .Validate(s => s.GetSigningKeys().Any(k => k.Kid == s.GetActiveKeyId()), "Jwt:ActiveKeyId must match one of the configured signing keys.")
+                .Validate(s => s.AccessTokenMinutes is > 0 and <= 120, "Jwt:AccessTokenMinutes must be (1..120).")
+                .Validate(s => s.RefreshTokenDays is > 0 and <= 90, "Jwt:RefreshTokenDays must be (1..90)")
+                .ValidateOnStart();
+
+            // ربط الإعدادات والتحقق منها فور تشغيل التطبيق (Fail-Fast)
             services.AddOptions<EncryptionSettings>()
                 .Bind(configuration.GetSection(EncryptionSettings.SectionName))
                 .Validate(settings => !string.IsNullOrWhiteSpace(settings.MasterKey), "Encryption:MasterKey is required.")
                 .Validate(settings => !string.IsNullOrWhiteSpace(settings.LookupKey), "Encryption:LookupKey is required.")
                 .ValidateOnStart();
 
-            // 2. تسجيل خدمة التشفير في الـ DI
+            // تسجيل ال AuthLockoutSettings في ال DI
+            services.AddOptions<AuthLockoutSettings>()
+                .Bind(configuration.GetSection(AuthLockoutSettings.SectionName))
+                .Validate(settings => settings.MaxFailedAttempts is > 0 and <= 20, "Auth:Lockout:MaxFailedAttempts must be (1..20).")
+                .Validate(settings => settings.LockoutMinutes is > 0 and <= 90, "Auth:Lockout:LockoutMinutes must be (1..90).")
+                .ValidateOnStart();
+
+            // تسجيل خدمة التشفير في الـ DI
             services.AddSingleton<IEncryptionService, AesGcmEncryptionService>();
 
-            //3. تسجيل خدمة Blind Index في الـ DI
+            // تسجيل خدمة Blind Index في الـ DI
             services.AddSingleton<IBlindIndexService, HmacBlindIndexService>();
+
+            // تسجيل خدمة ال Jwt في الـ DI
+            services.AddSingleton<ITokenService, JwtTokenService>();
 
             return services;
         }
+
+
+        private static bool IsValidSigningKey(string? signingKey)
+        {
+            if (string.IsNullOrWhiteSpace(signingKey))
+                return false;
+
+            try
+            {
+                // التحقق من أن المفتاح بصيغة Base64 صحيحة وطوله لا يقل عن 32 بايت (256-bit)
+                var keyBytes = Convert.FromBase64String(signingKey);
+                return keyBytes.Length >= 32;
+            }
+            catch(FormatException)
+            {
+                // إذا كان المفتاح نصاً عادياً وليس Base64، نتحقق أن طوله 32 حرفاً على الأقل
+                return false;
+            }
+        }
+
     }
 }

@@ -7,12 +7,14 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Reviews.Commands.CreateReview
 {
     public class CreateReviewCommandHandler(
         IUnitOfWork unitOfWork,
-        IReviewWorkflowService reviewWorkflow) : IRequestHandler<CreateReviewCommand, int>
+        IReviewWorkflowService reviewWorkflow,
+        ICurrentUserService currentUser) : IRequestHandler<CreateReviewCommand, int>
     {
         public async Task<int> Handle(CreateReviewCommand request, CancellationToken cts)
         {
@@ -20,6 +22,9 @@ namespace Core.Application.Features.Reviews.Commands.CreateReview
 
             if (order.Status != OrderStatus.Completed)
                 throw new BadRequestException("لا يمكن تقييم طلب غير مكتمل.");
+
+            if (request.ReviewerId != currentUser.GetRequiredUserId())
+                throw new ForbiddenAccessException("لا تمتلك الصلاحية لهذا الاجراء");
 
             var providerUserId = reviewWorkflow.GetProviderUserId(order);
             var isCustomerReview = request.ReviewerId == order.UserId;

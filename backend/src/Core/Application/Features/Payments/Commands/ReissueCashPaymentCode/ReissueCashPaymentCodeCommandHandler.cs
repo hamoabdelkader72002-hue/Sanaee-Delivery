@@ -9,12 +9,14 @@ using Core.Domain.Common;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Payments.Commands.ReissueCashPaymentCode
 {
     public sealed class ReissueCashPaymentCodeCommandHandler(
         IUnitOfWork unitOfWork,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        ICurrentUserService currentUser)
         : IRequestHandler<ReissueCashPaymentCodeCommand, CashPaymentCodeDto>
     {
         public async Task<CashPaymentCodeDto> Handle(ReissueCashPaymentCodeCommand request, CancellationToken cts)
@@ -25,8 +27,8 @@ namespace Core.Application.Features.Payments.Commands.ReissueCashPaymentCode
             if (payment is null)
                 throw new NotFoundException(nameof(Payment), request.PaymentId);
 
-            if (payment.UserId != request.UserId)
-                throw new ForbiddenAccessException("لا يمكن إعادة إرسال رمز التحقق لطلب دفع لا يخصك.");
+            if (payment.UserId != currentUser.GetRequiredUserId())
+                throw new NotFoundException(nameof(Payment), request.PaymentId);
 
             if (payment.Method != PaymentMethod.Cash || payment.Type != PaymentType.OrderPayment)
                 throw new BadRequestException("هذه العملية مخصصة للدفع النقدي للطلبات فقط.");

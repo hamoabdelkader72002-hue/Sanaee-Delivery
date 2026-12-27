@@ -15,7 +15,7 @@ namespace Core.Application.Features.AuditLogs.Dtos
         public string Reason { get; set; } = string.Empty;
         public DateTime CreatedDate { get; set; }
 
-        public int PerformedById { get; set; }
+        public int? PerformedById { get; set; }
         public string? PerformedByFirstName { get; set; }
         public string? PerformedByLastName { get; set; }
         public string? PerformedByEmail { get; set; }

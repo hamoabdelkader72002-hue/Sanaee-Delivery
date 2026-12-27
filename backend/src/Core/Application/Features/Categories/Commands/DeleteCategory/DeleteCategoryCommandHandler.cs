@@ -7,15 +7,22 @@ using Core.Domain.Entities;
 using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Categories.Commands.DeleteCategory
 {
     public sealed class DeleteCategoryCommandHandler(
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser,
         IAuditContext? auditContext = null) : IRequestHandler<DeleteCategoryCommand>
     {
         public async Task Handle(DeleteCategoryCommand request, CancellationToken cts)
         {
+            var currentUserId = currentUser.GetRequiredUserId();
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك صلاحية الوصول إلى هذه العملية.");
+
             var category =
                 await unitOfWork.Repository<Category>().GetByIdAsync(request.CategoryId, cts);
 
@@ -24,7 +31,7 @@ namespace Core.Application.Features.Categories.Commands.DeleteCategory
 
             var actorId = await AuditActorResolver.ResolveRequiredAsync(
                 unitOfWork,
-                request.AdminId,
+                currentUserId,
                 auditContext,
                 cts,
                 "معرّف الإدارة (AdminId) مطلوب لحذف التصنيف.");

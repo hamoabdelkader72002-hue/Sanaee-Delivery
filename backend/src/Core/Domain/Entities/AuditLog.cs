@@ -16,7 +16,7 @@ namespace Core.Domain.Entities
 
 
         // الشخص الذي قام بالإجراء (قد يكون الأدمن أو العميل نفسه)
-        public int PerformedById { get; set; }
+        public int? PerformedById { get; set; }
         public User? PerformedBy { get; set; }
 
         // تمييز هل الإجراء ذابي (Self-Service) أم من الإدارة

@@ -152,7 +152,7 @@ namespace Persistence.Migrations
                     b.Property<bool>("IsSelfAction")
                         .HasColumnType("bit");
 
-                    b.Property<int>("PerformedById")
+                    b.Property<int?>("PerformedById")
                         .HasColumnType("int");
 
                     b.Property<string>("Reason")
@@ -878,6 +878,48 @@ namespace Persistence.Migrations
                     b.ToTable("ProviderStatusHistories");
                 });
 
+            modelBuilder.Entity("Core.Domain.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("RefreshTokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("ExpiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReplacedByTokenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RefreshTokenId");
+
+                    b.HasIndex("ReplacedByTokenId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("Core.Domain.Entities.Review", b =>
                 {
                     b.Property<int>("ReviewId")
@@ -952,6 +994,9 @@ namespace Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int>("FailedLoginCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -967,10 +1012,21 @@ namespace Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("LockoutEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int?>("TotalReviewCount")
                         .HasColumnType("int");
@@ -1240,8 +1296,7 @@ namespace Persistence.Migrations
                     b.HasOne("Core.Domain.Entities.User", "PerformedBy")
                         .WithMany()
                         .HasForeignKey("PerformedById")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("PerformedBy");
                 });
@@ -1494,6 +1549,24 @@ namespace Persistence.Migrations
                     b.Navigation("Provider");
                 });
 
+            modelBuilder.Entity("Core.Domain.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("Core.Domain.Entities.RefreshToken", "ReplacedByToken")
+                        .WithMany()
+                        .HasForeignKey("ReplacedByTokenId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Core.Domain.Entities.User", "User")
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReplacedByToken");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Core.Domain.Entities.Review", b =>
                 {
                     b.HasOne("Core.Domain.Entities.Order", "Order")
@@ -1597,6 +1670,8 @@ namespace Persistence.Migrations
                     b.Navigation("Phones");
 
                     b.Navigation("Provider");
+
+                    b.Navigation("RefreshTokens");
 
                     b.Navigation("Wallet")
                         .IsRequired();

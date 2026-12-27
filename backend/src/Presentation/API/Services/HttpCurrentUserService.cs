@@ -1,5 +1,6 @@
-using System.Security.Claims;
 using Application.Common.Contracts;
+using Core.Application.Common.Exceptions;
+using System.Security.Claims;
 
 namespace API.Services
 {
@@ -22,5 +23,16 @@ namespace API.Services
         }
 
         public bool IsAuthenticated => HttpContext?.User?.Identity?.IsAuthenticated == true;
+
+        public int? ProviderId =>
+               int.TryParse(HttpContext?.User?.FindFirstValue("provider_id"), out var id) ? id : null;
+
+        public bool IsInRole(string role) =>
+            HttpContext?.User?.IsInRole(role) == true;
+
+        public int GetRequiredUserId() =>
+               int.TryParse(UserId, out var id) && id > 0
+                ? id
+                : throw new UnauthorizedException(ErrorMessages.InvalidCredentials);
     }
 }

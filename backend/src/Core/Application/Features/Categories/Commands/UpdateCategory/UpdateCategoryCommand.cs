@@ -7,8 +7,7 @@ namespace Core.Application.Features.Categories.Commands.UpdateCategory
     public sealed record UpdateCategoryCommand
         (
             int CategoryId,
-            CategoryDto dto,
-            int? AdminId = null
+            CategoryDto dto
 
         ) : IRequest;
     

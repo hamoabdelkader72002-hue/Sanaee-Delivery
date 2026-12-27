@@ -7,8 +7,6 @@ namespace Core.Application.Features.Orders.Commands.CancelOrderByAdmin
         int OrderId,
         int ReasonId,
         string? Notes,
-        bool IssueRefund,
-        int? AdminId = null,
-        int? ActorId = null,
-        UserType? ActorRole = null) : IRequest;
+        bool IssueRefund
+    ) : IRequest;
 }

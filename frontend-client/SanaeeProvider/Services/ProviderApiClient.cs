@@ -28,7 +28,7 @@ public class ProviderApiClient
     // ---------- الملف الشخصي ----------
 
     public Task<ProviderProfile?> GetProfileAsync(int providerId)
-        => GetItemAsync<ProviderProfile>($"api/Providers/admin/{providerId}");
+        => GetItemAsync<ProviderProfile>("api/Providers/me");
 
     /// <summary>بيانات العميل (مقدّم الطلب) لعرضها قبل تقديم العرض.</summary>
     public Task<CustomerInfo?> GetCustomerAsync(int userId)
@@ -106,7 +106,7 @@ public class ProviderApiClient
     public Task<bool> ReUploadProviderDocumentAsync(int providerId, int documentId, string documentUrl)
         => SendNoContentAsync(
             HttpMethod.Put,
-            $"api/ProviderDocuments/{providerId}/reupload/{documentId}",
+            $"api/ProviderDocuments/reupload/{documentId}",
             new { documentUrl });
 
     // ---------- الطلبات ----------
@@ -119,7 +119,7 @@ public class ProviderApiClient
 
         for (var page = 1; page <= 20; page++)
         {
-            var items = await GetListAsync<ProviderOrder>($"api/Orders/admin?PageNumber={page}&PageSize={pageSize}");
+            var items = await GetListAsync<ProviderOrder>($"api/Orders/provider?PageNumber={page}&PageSize={pageSize}");
             if (items.Count == 0) break;
 
             all.AddRange(items);
@@ -174,9 +174,7 @@ public class ProviderApiClient
         {
             orderId,
             reasonId,
-            notes,
-            actorId,
-            actorRole = "Provider"
+            notes
         });
 
     public async Task<IReadOnlyList<CancelReason>> GetCancelReasonsAsync()
@@ -187,27 +185,21 @@ public class ProviderApiClient
         => await GetListAsync<CancelReasonFull>("api/CancelationReason");
 
     public async Task<IReadOnlyList<PaymentInfo>> GetPaymentsForOrderAsync(int orderId)
-    {
-        var payments = await GetListAsync<PaymentInfo>("api/Payments/admin?PageNumber=1&PageSize=100");
-        return payments.Where(p => p.OrderId == orderId).ToList();
-    }
+        => await GetListAsync<PaymentInfo>($"api/Payments/order/{orderId}");
 
     public async Task<IReadOnlyList<OrderAmendmentInfo>> GetOrderAmendmentsAsync(int orderId)
         => await GetListAsync<OrderAmendmentInfo>($"api/Orders/{orderId}/amendments");
 
-    public Task<bool> RespondOrderAmendmentAsync(int amendmentId, int responderUserId, bool approve, string? note)
+    public Task<bool> RespondOrderAmendmentAsync(int amendmentId, bool approve, string? note)
         => SendNoContentAsync(
             HttpMethod.Post,
             approve ? $"api/Orders/amendments/{amendmentId}/approve" : $"api/Orders/amendments/{amendmentId}/reject",
-            new { responderUserId, note });
+            new { note });
 
     // ---------- المحفظة ----------
 
-    public async Task<WalletInfo?> GetWalletAsync(int userId)
-    {
-        var wallets = await GetListAsync<WalletInfo>("api/Wallets/Admin?pageNumber=1&pageSize=100");
-        return wallets.FirstOrDefault(w => w.UserId == userId);
-    }
+    public Task<WalletInfo?> GetWalletAsync(int userId)
+        => GetItemAsync<WalletInfo>("api/Wallets/me");
 
     public async Task<IReadOnlyList<WalletTransaction>> GetWalletTransactionsAsync(int walletId)
         => await GetListAsync<WalletTransaction>($"api/WalletTransaction/wallet/{walletId}");
@@ -255,6 +247,23 @@ public class ProviderApiClient
 
     public Task<bool> ToggleAvailabilityAsync(int providerId)
         => SendNoContentAsync(HttpMethod.Patch, $"api/Providers/{providerId}");
+
+    // ---------- التسجيل ----------
+
+    public async Task<bool> SendRegistrationOtpAsync(string phoneNumber)
+    {
+        var result = await PostItemAsync<MessageResult>(
+            "api/UserPhones/send-otp",
+            new { phoneNumber, purpose = "Registration" });
+
+        return result is not null;
+    }
+
+    public async Task<int?> RegisterAsync(ProviderRegistrationRequest request)
+    {
+        var result = await PostItemAsync<RegisterResult>("api/auth/register/provider", request);
+        return result?.Id;
+    }
 
     // ---------- HTTP helpers ----------
 

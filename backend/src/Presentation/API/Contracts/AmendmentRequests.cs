@@ -7,10 +7,8 @@ namespace API.Contracts
         decimal? MaterialCost,
         string Reason,
         string? Photos,
-        int RequestedByUserId,
         AmendmentRequesterRole RequestedByRole);
 
     public sealed record RespondAmendmentRequest(
-        int ResponderUserId,
         string? Note);
 }

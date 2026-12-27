@@ -77,7 +77,15 @@ public sealed class ProviderDocumentReUploadTests
         await database.Context.SaveChangesAsync();
 
         var workflow = new ProviderApplicationWorkflowService(database.UnitOfWork);
-        var handler = new ReUploadDocumentCommandHandler(database.UnitOfWork, workflow);
+        var handler = new ReUploadDocumentCommandHandler(
+            database.UnitOfWork,
+            workflow,
+            new TestCurrentUserService
+            {
+                UserIdValue = providerUser.UserId,
+                ProviderId = provider.ProviderId,
+                Role = nameof(UserType.Provider)
+            });
 
         var result = await handler.Handle(
             new ReUploadDocumentCommand(

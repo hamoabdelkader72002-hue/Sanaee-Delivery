@@ -1,0 +1,105 @@
+@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@inject AuthApiClient AuthApi
+@inject AuthSession Auth
+@inject AuthStateProvider AuthState
+@inject NavigationManager Navigation
+
+<PageTitle>تسجيل الدخول | صنايعي دليفري</PageTitle>
+
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#0f1b2d 0%,#0f766e 100%);">
+    <MudPaper Width="420px" MaxWidth="100%" Class="pa-8" Style="border-radius:20px;">
+        <div class="d-flex flex-column align-center mb-5">
+            <MudAvatar Color="Color.Primary" Size="Size.Large" Style="border-radius:16px;">
+                <MudIcon Icon="@Icons.Material.Filled.Engineering" Size="Size.Large" />
+            </MudAvatar>
+            <MudText Typo="Typo.h5" Class="mt-3" Style="font-weight:800;">صنايعي دليفري</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">بوابة المزوّد — سجّل الدخول للمتابعة</MudText>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-4">
+                @_error
+            </MudAlert>
+        }
+
+        <MudTextField @bind-Value="_emailOrPhone"
+                      Label="البريد الإلكتروني أو رقم الهاتف"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Class="mb-3"
+                      Disabled="_busy" />
+
+        <MudTextField @bind-Value="_password"
+                      Label="كلمة المرور"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      InputType="InputType.Password"
+                      Class="mb-5"
+                      Disabled="_busy" />
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Size="Size.Large"
+                   FullWidth="true"
+                   OnClick="LoginAsync"
+                   Disabled="_busy">
+            @(_busy ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول")
+        </MudButton>
+
+        <div class="text-center mt-4">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                ليس لديك حساب؟
+                <MudLink Href="/register" Color="Color.Primary">إنشاء حساب مزوّد</MudLink>
+            </MudText>
+        </div>
+    </MudPaper>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    private string? _emailOrPhone;
+    private string? _password;
+    private string? _error;
+    private bool _busy;
+
+    private async Task LoginAsync()
+    {
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(_emailOrPhone) || string.IsNullOrWhiteSpace(_password))
+        {
+            _error = "أدخل البريد الإلكتروني أو الهاتف وكلمة المرور.";
+            return;
+        }
+
+        _busy = true;
+        var result = await AuthApi.LoginAsync(_emailOrPhone.Trim(), _password);
+        _busy = false;
+
+        if (result is null)
+        {
+            _error = AuthApi.LastError ?? "بيانات الدخول غير صحيحة.";
+            return;
+        }
+
+        if (!string.Equals(result.UserType, "Provider", StringComparison.OrdinalIgnoreCase))
+        {
+            _error = "هذا الحساب ليس حساب مزوّد.";
+            return;
+        }
+
+        Auth.Set(result);
+        AuthState.NotifyChanged();
+
+        var target = string.IsNullOrWhiteSpace(ReturnUrl) || ReturnUrl.StartsWith("/login", StringComparison.OrdinalIgnoreCase)
+            ? "/"
+            : ReturnUrl!;
+
+        Navigation.NavigateTo(target, replace: true);
+    }
+}

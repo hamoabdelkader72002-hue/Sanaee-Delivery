@@ -2,20 +2,36 @@ using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Application.Features.Orders.Dtos;
 using Core.Domain.Entities;
+using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Orders.Queries.GetOrderAmendments
 {
-    public sealed class GetOrderAmendmentsQueryHandler(IUnitOfWork unitOfWork)
+    public sealed class GetOrderAmendmentsQueryHandler(
+        IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser)
         : IRequestHandler<GetOrderAmendmentsQuery, List<OrderAmendmentDto>>
     {
         public async Task<List<OrderAmendmentDto>> Handle(GetOrderAmendmentsQuery request, CancellationToken cts)
         {
-            var orderExists = await unitOfWork.Repository<Order>().GetQueryableAsNoTracking()
-                .AnyAsync(o => o.Id == request.OrderId, cts);
+            var order = await unitOfWork.Repository<Order>().GetQueryableAsNoTracking()
+                .Where(o => o.Id == request.OrderId)
+                .Select(o => new
+                {
+                    o.UserId,
+                    ProviderUserId = o.Offer != null ? (int?)o.Offer.Provider.UserId : null
+                })
+                .FirstOrDefaultAsync(cts);
 
-            if (!orderExists)
+            if (order is null)
+                throw new NotFoundException(nameof(Order), request.OrderId);
+
+            var userId = currentUser.GetRequiredUserId();
+            if (!currentUser.IsInRole(nameof(UserType.Admin)) &&
+                order.UserId != userId &&
+                order.ProviderUserId != userId)
                 throw new NotFoundException(nameof(Order), request.OrderId);
 
             var amendments = await unitOfWork.Repository<OrderAmendment>().GetQueryableAsNoTracking()

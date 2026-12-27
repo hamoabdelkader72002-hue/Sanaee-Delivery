@@ -1,14 +1,17 @@
 ﻿
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Domain.Entities;
 using MediatR;
 
 namespace Core.Application.Features.Addresses.Commands.CreateAddress
 {
-    public sealed class CreateAddressCommandHandler(IUnitOfWork unitOfWork) : IRequestHandler<CreateAddressCommand, int>
+    public sealed class CreateAddressCommandHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser) : IRequestHandler<CreateAddressCommand, int>
     {
         public async Task<int> Handle(CreateAddressCommand request, CancellationToken cts)
         {
+            int userId = currentUser.GetRequiredUserId();
+
             var address = new Address
             {
                 Title = request.Title,
@@ -21,7 +24,7 @@ namespace Core.Application.Features.Addresses.Commands.CreateAddress
                 Latitude = request.Latitude,
                 Longitude = request.Longitude,
                 IsDefault = request.IsDefault,
-                UserId = request.UserId,
+                UserId = userId,
                 IsDeleted = false,
                 DeletedAt = null
             };

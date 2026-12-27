@@ -1,18 +1,29 @@
+using Application.Common.Contracts;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Application.Features.Categories.Dtos;
 using Core.Domain.Entities;
+using Core.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Categories.Queries.GetCategoryByIdForAdmin
 {
-    public sealed class GetCategoryByIdForAdminQueryHandler(IUnitOfWork unitOfWork, IMapper mapper) : IRequestHandler<GetCategoryByIdForAdminQuery, GetCategoryByAdminDto>
+    public sealed class GetCategoryByIdForAdminQueryHandler(
+        IUnitOfWork unitOfWork,
+        IMapper mapper,
+        ICurrentUserService currentUser
+        ) : IRequestHandler<GetCategoryByIdForAdminQuery, GetCategoryByAdminDto>
     {
         public async Task<GetCategoryByAdminDto> Handle(GetCategoryByIdForAdminQuery request, CancellationToken cts)
         {
+            var currentUserId = currentUser.GetRequiredUserId();
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)))
+                throw new ForbiddenAccessException("لا تملك صلاحية الوصول إلى هذه العملية.");
+
             var category = await unitOfWork.Repository<Category>()
                                             .GetQueryableAsNoTracking()
                                             .IgnoreQueryFilters()

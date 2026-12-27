@@ -493,7 +493,7 @@
     private async Task RespondAmendmentAsync(OrderAmendmentDto amendment, bool approve)
     {
         _busy = true;
-        var ok = await Api.RespondOrderAmendmentAsync(amendment.AmendmentId, 1, approve, null);
+        var ok = await Api.RespondOrderAmendmentAsync(amendment.AmendmentId, approve, null);
         _busy = false;
         if (!ok)
         {

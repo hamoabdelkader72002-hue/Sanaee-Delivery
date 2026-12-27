@@ -1,3 +1,4 @@
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
@@ -12,7 +13,8 @@ namespace Core.Application.Features.Orders.Commands.RequestOrderAmendment
 {
     public sealed class RequestOrderAmendmentCommandHandler(
         IUnitOfWork unitOfWork,
-        INotificationService notificationService) : IRequestHandler<RequestOrderAmendmentCommand, int>
+        INotificationService notificationService,
+        ICurrentUserService currentUser) : IRequestHandler<RequestOrderAmendmentCommand, int>
     {
         public async Task<int> Handle(RequestOrderAmendmentCommand request, CancellationToken cts)
         {
@@ -24,13 +26,15 @@ namespace Core.Application.Features.Orders.Commands.RequestOrderAmendment
 
             var providerUserId = await ResolveProviderUserIdAsync(order, cts);
 
-            await EnsureRequesterCanAmendAsync(request, order, providerUserId, cts);
+            await EnsureRequesterCanAmendAsync(request, order, providerUserId, currentUser, cts);
 
             var hasPending = await unitOfWork.Repository<OrderAmendment>().GetQueryable()
                 .AnyAsync(a => a.OrderId == order.Id && a.Status == AmendmentStatus.Pending, cts);
 
             if (hasPending)
                 throw new DomainException("يوجد طلب تعديل معلّق على هذا الطلب. يجب البت فيه أولاً.");
+
+            var actorId = currentUser.GetRequiredUserId();
 
             var amendment = new OrderAmendment(
                 order.Id,
@@ -40,7 +44,7 @@ namespace Core.Application.Features.Orders.Commands.RequestOrderAmendment
                 request.Reason,
                 request.Photos,
                 request.RequestedByRole,
-                request.RequestedByUserId);
+                actorId);
 
             if (amendment.NewAmount == order.AgreedAmount)
                 throw new DomainException("قيمة الاتفاق الجديدة مطابقة للقيمة الحالية.");
@@ -88,22 +92,23 @@ namespace Core.Application.Features.Orders.Commands.RequestOrderAmendment
             RequestOrderAmendmentCommand request,
             Order order,
             int providerUserId,
+            ICurrentUserService currentUser,
             CancellationToken cts)
         {
             switch (request.RequestedByRole)
             {
                 case AmendmentRequesterRole.Customer:
-                    if (request.RequestedByUserId != order.UserId)
+                    if (currentUser.GetRequiredUserId() != order.UserId)
                         throw new ForbiddenAccessException("لا يمكن تعديل اتفاق طلب لا يخص هذا العميل.");
                     break;
 
                 case AmendmentRequesterRole.Provider:
-                    if (request.RequestedByUserId != providerUserId)
+                    if (currentUser.GetRequiredUserId() != providerUserId)
                         throw new ForbiddenAccessException("لا يمكن تعديل اتفاق طلب لا يخص هذا المزوّد.");
                     break;
 
                 case AmendmentRequesterRole.Admin:
-                    var user = await unitOfWork.Repository<User>().GetByIdAsync(request.RequestedByUserId, cts);
+                    var user = await unitOfWork.Repository<User>().GetByIdAsync(currentUser.GetRequiredUserId(), cts);
                     if (user is null || user.Type != UserType.Admin)
                         throw new ForbiddenAccessException("التعديل الإداري متاح لمشرف النظام فقط.");
                     break;

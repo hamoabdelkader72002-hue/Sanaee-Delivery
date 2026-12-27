@@ -1,6 +1,8 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
+using Core.Application.Common.Exceptions;
 using Core.Application.Features.Offers.Dtos;
 using Core.Domain.Entities;
 using Core.Domain.Enums;
@@ -10,22 +12,45 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Core.Application.Features.Offers.Queries.GetAllOffersForOrder
 {
-    public sealed class GetAllOffersForOrderQueryHandler(IUnitOfWork unitOfWork, IMapper mapper) : IRequestHandler<GetAllOffersForOrderQuery, IReadOnlyList<GetAllOffersForOrderDto>>
+    public sealed class GetAllOffersForOrderQueryHandler(
+        IUnitOfWork unitOfWork,
+        IMapper mapper,
+        ICurrentUserService currentUser) : IRequestHandler<GetAllOffersForOrderQuery, IReadOnlyList<GetAllOffersForOrderDto>>
     {
         public async Task<IReadOnlyList<GetAllOffersForOrderDto>> Handle(GetAllOffersForOrderQuery request, CancellationToken cts)
         {
-            // نعرض كل عروض الطلب الحقيقية بما فيها العروض التي انتهت صلاحيتها،
-            // لأن الفلتر العام على العرض كان يخفي العرض المنتهي تمامًا فيظهر للعميل
-            // أن "لا توجد عروض" رغم وجودها في قاعدة البيانات.
-            var offers = await unitOfWork.Repository<Offer>()
-                                         .GetQueryableAsNoTracking()
-                                         .IgnoreQueryFilters()
-                                         .Where(o => o.OrderId == request.OrderId)
-                                         .ProjectTo<GetAllOffersForOrderDto>(mapper.ConfigurationProvider)
-                                         .OrderByDescending(o => o.CreatedAt)
-                                         .ToListAsync(cts);
+            var order = await unitOfWork.Repository<Order>()
+                .GetQueryableAsNoTracking()
+                .Where(o => o.Id == request.OrderId)
+                .Select(o => new
+                {
+                    o.UserId,
+                    o.Status,
+                    ProviderUserIds = o.Offers.Select(of => of.Provider.UserId).ToList()
+                })
+                .FirstOrDefaultAsync(cts);
 
-            // تصحيح حالة العرض المنتهي في الذاكرة دون تعديل قاعدة البيانات.
+            if (order is null)
+                throw new NotFoundException(nameof(Order), request.OrderId);
+
+            var userId = currentUser.GetRequiredUserId();
+            var isProvider = currentUser.IsInRole(nameof(UserType.Provider));
+
+            if (!currentUser.IsInRole(nameof(UserType.Admin)) &&
+                order.UserId != userId &&
+                !order.ProviderUserIds.Contains(userId) &&
+                !(isProvider && order.Status == OrderStatus.Pending))
+                throw new NotFoundException(nameof(Order), request.OrderId);
+
+            var offers = await unitOfWork.Repository<Offer>()
+                .GetQueryableAsNoTracking()
+                .IgnoreQueryFilters()
+                .Where(o => o.OrderId == request.OrderId)
+                .ProjectTo<GetAllOffersForOrderDto>(mapper.ConfigurationProvider)
+                .OrderByDescending(o => o.CreatedAt)
+                .ToListAsync(cts);
+
+            // تحديث حالة العروض المنتهية للعرض فقط (دون تعديل قاعدة البيانات)
             var now = SystemClock.UtcNow;
             foreach (var offer in offers)
             {

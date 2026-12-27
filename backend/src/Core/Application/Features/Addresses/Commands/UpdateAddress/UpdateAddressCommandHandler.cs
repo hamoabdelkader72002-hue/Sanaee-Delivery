@@ -1,4 +1,5 @@
 ﻿
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Domain.Entities;
@@ -6,7 +7,7 @@ using MediatR;
 
 namespace Core.Application.Features.Addresses.Commands.UpdateAddress
 {
-    public sealed class UpdateAddressCommandHandler(IUnitOfWork unitOfWork)
+    public sealed class UpdateAddressCommandHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         : IRequestHandler<UpdateAddressCommand>
     {
         public async Task Handle(UpdateAddressCommand request, CancellationToken cts)
@@ -15,7 +16,7 @@ namespace Core.Application.Features.Addresses.Commands.UpdateAddress
             var address = await unitOfWork.Repository<Address>().GetByIdAsync(request.AddressId, cts);
 
             // 2. التحقق من وجود العنصر
-            if (address == null)
+            if (address == null || address.UserId != currentUser.GetRequiredUserId())
             {
                 throw new NotFoundException(nameof(Address), request.AddressId);
             }

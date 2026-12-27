@@ -524,8 +524,8 @@ public class AdminApiClient
     public Task<bool> RequestOrderAmendmentAsync(int orderId, decimal laborCost, decimal? materialCost, string reason, string? photos, int requestedByUserId, AmendmentRequesterRole role)
         => SendAsync(HttpMethod.Post, $"api/Orders/{orderId}/amendments", new { laborCost, materialCost, reason, photos, requestedByUserId, requestedByRole = role });
 
-    public Task<bool> RespondOrderAmendmentAsync(int amendmentId, int responderUserId, bool approve, string? note)
-        => SendAsync(HttpMethod.Post, approve ? $"api/Orders/amendments/{amendmentId}/approve" : $"api/Orders/amendments/{amendmentId}/reject", new { responderUserId, note });
+    public Task<bool> RespondOrderAmendmentAsync(int amendmentId, bool approve, string? note)
+        => SendAsync(HttpMethod.Post, approve ? $"api/Orders/amendments/{amendmentId}/approve" : $"api/Orders/amendments/{amendmentId}/reject", new { note });
 
     public Task<List<CancelationReasonDto>> GetCancelReasonsAsync() => GetListAsync<CancelationReasonDto>("api/CancelationReason");
 

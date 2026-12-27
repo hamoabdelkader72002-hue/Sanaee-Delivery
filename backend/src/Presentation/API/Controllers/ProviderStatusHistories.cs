@@ -4,6 +4,9 @@ using Core.Application.Features.ProviderStatusHistories.Queries.GetProviderStatu
 using Core.Application.Features.ProviderStatusHistories.Dto;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;
+using Application.Common.Contracts;
+using Microsoft.AspNetCore.Authorization;
+using API.Authorization;
 
 namespace API.Controllers
 {
@@ -13,17 +16,22 @@ namespace API.Controllers
     public class ProviderStatusHistories : ControllerBase
     {
         private readonly ISender _mediator;
-        public ProviderStatusHistories(ISender mediator)
+        private readonly ICurrentUserService _currentUser;
+        public ProviderStatusHistories(ISender mediator, ICurrentUserService currentUser)
         {
             _mediator = mediator;
+            _currentUser = currentUser;
         }
 
 
         // Auditing the changes in Provider Stauts by Admin
-        [HttpPost("{AdminId}")]
-        public async Task<ActionResult> CreateProviderStatusHistory(ProviderStatusHistoryDto dto, int AdminId)
+        [HttpPost]
+        [Authorize(AuthPolicies.AdminOnly)]
+        public async Task<ActionResult> CreateProviderStatusHistory(ProviderStatusHistoryDto dto)
         {
-            var command = new CreateProviderStatusHistoryCommand(dto, AdminId);
+            var adminId = _currentUser.GetRequiredUserId();
+
+            var command = new CreateProviderStatusHistoryCommand(dto, adminId);
 
             int historyId = await _mediator.Send(command);
             return Created(string.Empty, new { Id = historyId, Message = UserMessages.ProviderStatusHistoryCreated });
@@ -32,6 +40,7 @@ namespace API.Controllers
 
         // Get all Status Histories for a Provider to show it to Admin
         [HttpGet("{ProviderId}")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<IReadOnlyList<GetProviderStatusHistoriesDto>>> GetProviderStatusHistories(int ProviderId)
         {
             var query = new GetProviderStatusHistoriesQuery(ProviderId);

@@ -8,6 +8,8 @@ namespace Core.Application.Common.Behaviors
     /// <summary>
     /// يسجل كل طلب MediatR مع المستخدم وCorrelationId.
     /// أوامر الكتابة تُسجّل Information، والاستعلامات تُسجّل Debug لتقليل الضوضاء.
+    /// ملاحظة أمنية: لا يُسجَّل محتوى الطلب أبدًا لأنه قد يحتوي كلمات مرور،
+    /// رموز Refresh، أو أكواد OTP.
     /// </summary>
     internal sealed class LoggingBehavior<TRequest>(
         ILogger<TRequest> logger,
@@ -26,11 +28,10 @@ namespace Core.Application.Common.Behaviors
             if (requestName.EndsWith("Command", StringComparison.Ordinal))
             {
                 logger.LogInformation(
-                    "Processing Command: {RequestName} | UserId: {UserId} | CorrelationId: {CorrelationId} | Data: {@Request}",
+                    "Processing Command: {RequestName} | UserId: {UserId} | CorrelationId: {CorrelationId}",
                     requestName,
                     userId,
-                    correlationId,
-                    request);
+                    correlationId);
             }
             else
             {

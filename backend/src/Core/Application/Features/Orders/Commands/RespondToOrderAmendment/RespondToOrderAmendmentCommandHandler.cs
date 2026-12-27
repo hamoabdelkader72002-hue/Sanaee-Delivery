@@ -7,12 +7,14 @@ using Core.Domain.Enums;
 using Core.Domain.Exceptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Orders.Commands.RespondToOrderAmendment
 {
     public sealed class RespondToOrderAmendmentCommandHandler(
         IUnitOfWork unitOfWork,
-        INotificationService notificationService) : IRequestHandler<RespondToOrderAmendmentCommand>
+        INotificationService notificationService,
+        ICurrentUserService currentUser) : IRequestHandler<RespondToOrderAmendmentCommand>
     {
         public async Task Handle(RespondToOrderAmendmentCommand request, CancellationToken cts)
         {
@@ -25,22 +27,24 @@ namespace Core.Application.Features.Orders.Commands.RespondToOrderAmendment
             var order = await unitOfWork.Repository<Order>().GetByIdAsync(amendment.OrderId, cts)
                         ?? throw new NotFoundException(nameof(Order), amendment.OrderId);
 
+            var actorId = currentUser.GetRequiredUserId();
+
             var providerUserId = await ResolveProviderUserIdAsync(order, cts);
             var expectedResponderId = amendment.RequestedByRole == AmendmentRequesterRole.Provider
                 ? order.UserId
                 : providerUserId;
 
-            if (request.ResponderUserId != expectedResponderId)
+            if (actorId != expectedResponderId && !currentUser.IsInRole(nameof(UserType.Admin)))
                 throw new ForbiddenAccessException("الموافقة على التعديل متاحة للطرف الآخر في الطلب فقط.");
 
             if (request.Approve)
             {
-                amendment.Approve(request.ResponderUserId, request.Note);
+                amendment.Approve(actorId, request.Note);
                 order.ApplyAmendment(amendment.NewAmount);
             }
             else
             {
-                amendment.Reject(request.ResponderUserId, request.Note);
+                amendment.Reject(actorId, request.Note);
             }
 
             await unitOfWork.Repository<AuditLog>().AddAsync(new AuditLog
@@ -51,7 +55,7 @@ namespace Core.Application.Features.Orders.Commands.RespondToOrderAmendment
                 Reason = request.Approve
                     ? $"الموافقة على تعديل اتفاق الطلب #{order.Id} إلى {amendment.NewAmount:N2}"
                     : $"رفض تعديل اتفاق الطلب #{order.Id}",
-                PerformedById = request.ResponderUserId,
+                PerformedById = actorId,
                 IsSelfAction = true,
                 CreatedDate = SystemClock.UtcNow
             }, cts);

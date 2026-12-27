@@ -1,5 +1,7 @@
 using Asp.Versioning;
 using API.Contracts;
+using API.Authorization;
+using Application.Common.Contracts;
 using Core.Application.Common.Models;
 using Core.Application.Features.Orders.Commands.CancelOrderByAdmin;
 using Core.Application.Features.Orders.Commands.CancelOrderByCustomer;
@@ -15,8 +17,10 @@ using Core.Application.Features.Orders.Queries.GetAllOrdersByCustomer;
 using Core.Application.Features.Orders.Queries.GetAllOrdersForAdmin;
 using Core.Application.Features.Orders.Queries.GetOrderAmendments;
 using Core.Application.Features.Orders.Queries.GetOrderById;
+using Core.Application.Features.Orders.Queries.GetProviderOrders;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace API.Controllers
 {
@@ -26,26 +30,42 @@ namespace API.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly ISender _mediator;
+        private readonly ICurrentUserService _currentUser;
 
-        public OrdersController(ISender mediator)
+        public OrdersController(ISender mediator, ICurrentUserService currentUser)
         {
             _mediator = mediator;
+            _currentUser = currentUser;
         }
 
 
-
-        [HttpPost("{UserId}")]
-        public async Task<ActionResult> CreateOrder([FromBody] CreateOrderDto dto, int UserId)
+        [HttpPost]
+        [Authorize(AuthPolicies.CustomerOnly)]
+        public async Task<ActionResult> CreateOrder([FromBody] CreateOrderDto dto)
         {
-            var command = new CreatedOrderCommand(dto, UserId);
+            var userId = _currentUser.GetRequiredUserId();
+
+            var command = new CreatedOrderCommand(dto, userId);
 
             var result = await _mediator.Send(command);
-            return CreatedAtAction(nameof(GetOrderById), new {OrderId = result}, new { OrderId = result, message = UserMessages.OrderCreated });
+            return CreatedAtAction(nameof(GetOrderById), new { OrderId = result }, new { OrderId = result, message = UserMessages.OrderCreated });
         }
 
+
+        /// <summary>طلبات المزوّد: المتاحة (Pending) + الطلبات التي فاز بعرضها.</summary>
+        [HttpGet("provider")]
+        [Authorize(AuthPolicies.ProviderOnly)]
+        public async Task<ActionResult<PagedResult<GetAllOrdersDto>>> GetProviderOrders(
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 100)
+        {
+            var result = await _mediator.Send(new GetProviderOrdersQuery(pageNumber, pageSize));
+            return Ok(result);
+        }
 
 
         [HttpGet("{OrderId}")]
+        [Authorize]
         public async Task<ActionResult<GetOrderDto>> GetOrderById(int OrderId)
         {
             var query = new GetOrderByIdQuery(OrderId);
@@ -56,6 +76,7 @@ namespace API.Controllers
 
 
         [HttpGet("customer/{CustomerId}")]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyList<GetAllOrdersForCustomerDto>>> GetAllOrdersByCustomer(
             int CustomerId,
             [FromQuery] string? searchTerm = null,
@@ -77,8 +98,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpPatch("customer-cancel")]
+        [Authorize(AuthPolicies.CustomerOnly)]
         public async Task<ActionResult> CancelOrderByCustomer([FromBody] CancelOrderByCustomerCommand command)
         {
             await _mediator.Send(command);
@@ -86,8 +107,8 @@ namespace API.Controllers
         }
 
 
-
         [HttpPatch("provider-cancel")]
+        [Authorize(AuthPolicies.ProviderOnly)]
         public async Task<ActionResult> CancelOrderByProvider([FromBody] CancelOrderByProviderCommand command)
         {
             await _mediator.Send(command);
@@ -95,30 +116,28 @@ namespace API.Controllers
         }
 
 
-
         [HttpPatch("admin-cancel")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult> CancelOrderByAdmin([FromBody] CancelOrderByAdminCommand command)
         {
-
             await _mediator.Send(command);
             return NoContent();
         }
-
 
 
         [HttpPatch("inprogress/{OrderId}")]
-        public async Task<ActionResult> InProgressOrder( int OrderId)
+        [Authorize(AuthPolicies.ProviderOnly)]
+        public async Task<ActionResult> InProgressOrder(int OrderId)
         {
             var command = new InProgressOrderCommand(OrderId);
-
 
             await _mediator.Send(command);
             return NoContent();
         }
 
 
-
         [HttpPatch("complete/{OrderId}")]
+        [Authorize(AuthPolicies.ProviderOnly)]
         public async Task<ActionResult> CompleteOrder(int OrderId)
         {
             var command = new CompleteOrderCommand(OrderId);
@@ -129,6 +148,7 @@ namespace API.Controllers
 
 
         [HttpGet("admin")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<PagedResult<GetAllOrdersDto>>> GetAllOrdersForAdminQuery([FromQuery] GetAllOrdersForAdminQuery query)
         {
             var result = await _mediator.Send(query);
@@ -136,9 +156,10 @@ namespace API.Controllers
         }
 
 
-        // ===== تعديل اتفاق الطلب =====
+        // ===== التعديلات على الطلب =====
 
         [HttpGet("{orderId}/amendments")]
+        [Authorize]
         public async Task<ActionResult> GetOrderAmendments(int orderId)
         {
             var result = await _mediator.Send(new GetOrderAmendmentsQuery(orderId));
@@ -147,6 +168,7 @@ namespace API.Controllers
 
 
         [HttpPost("{orderId}/amendments")]
+        [Authorize]
         public async Task<ActionResult> RequestAmendment(int orderId, [FromBody] RequestAmendmentRequest request)
         {
             var command = new RequestOrderAmendmentCommand(
@@ -155,7 +177,6 @@ namespace API.Controllers
                 request.MaterialCost,
                 request.Reason,
                 request.Photos,
-                request.RequestedByUserId,
                 request.RequestedByRole);
 
             var id = await _mediator.Send(command);
@@ -164,11 +185,11 @@ namespace API.Controllers
 
 
         [HttpPost("amendments/{amendmentId}/approve")]
+        [Authorize]
         public async Task<ActionResult> ApproveAmendment(int amendmentId, [FromBody] RespondAmendmentRequest request)
         {
             await _mediator.Send(new RespondToOrderAmendmentCommand(
                 amendmentId,
-                request.ResponderUserId,
                 Approve: true,
                 request.Note));
 
@@ -177,11 +198,11 @@ namespace API.Controllers
 
 
         [HttpPost("amendments/{amendmentId}/reject")]
+        [Authorize]
         public async Task<ActionResult> RejectAmendment(int amendmentId, [FromBody] RespondAmendmentRequest request)
         {
             await _mediator.Send(new RespondToOrderAmendmentCommand(
                 amendmentId,
-                request.ResponderUserId,
                 Approve: false,
                 request.Note));
 

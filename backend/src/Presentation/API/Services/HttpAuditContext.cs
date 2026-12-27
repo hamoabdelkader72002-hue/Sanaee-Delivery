@@ -5,7 +5,7 @@ using Core.Domain.Enums;
 namespace API.Services
 {
     /// <summary>
-    /// يقرأ الفاعل وIP وUser-Agent من الطلب الحالي.
+    /// يقرأ الفاعل و IP و User-Agent من الطلب الحالي.
     /// عند تفعيل المصادقة لاحقًا سيُقرأ ActorId/ActorRole من الـ Claims تلقائيًا.
     /// </summary>
     public sealed class HttpAuditContext(IHttpContextAccessor httpContextAccessor) : IAuditContext
@@ -36,19 +36,8 @@ namespace API.Services
             }
         }
 
-        public string? IpAddress
-        {
-            get
-            {
-                var forwarded = HttpContext?.Request.Headers["X-Forwarded-For"].ToString();
-
-                if (!string.IsNullOrWhiteSpace(forwarded))
-                    return forwarded.Split(',', StringSplitOptions.RemoveEmptyEntries)[0].Trim();
-
-                var remoteIp = HttpContext?.Connection.RemoteIpAddress?.ToString();
-                return string.IsNullOrWhiteSpace(remoteIp) ? null : remoteIp;
-            }
-        }
+        public string? IpAddress =>
+            HttpContext?.Connection.RemoteIpAddress is { } ip ? ip.ToString() : null;
 
         public string? UserAgent
         {

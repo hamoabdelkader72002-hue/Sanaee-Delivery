@@ -1,8 +1,10 @@
+using API.Authorization;
 using Asp.Versioning;
 using Core.Application.Common.Models;
 using Core.Application.Features.OrderStatusHistories.Dtos;
 using Core.Application.Features.OrderStatusHistories.Queries.GetAllHistoriesForAdmin;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -21,6 +23,7 @@ namespace API.Controllers
 
 
         [HttpGet("admin")]
+        [Authorize(AuthPolicies.AdminOnly)]
         public async Task<ActionResult<PagedResult<GetHistoryDto>>> GetAllHistories([FromQuery] GetAllHistoriesForAdminQuery query)
         {
             var result = await _mediator.Send(query);

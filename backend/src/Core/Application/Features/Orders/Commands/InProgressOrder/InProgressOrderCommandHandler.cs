@@ -1,31 +1,30 @@
 using Core.Domain.Time;
-
-
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Application.Common.Services;
 using Core.Domain.Entities;
+using Core.Domain.Enums;
 using MediatR;
+using Application.Common.Contracts;
 
 namespace Core.Application.Features.Orders.Commands.InProgressOrder
 {
-    public sealed class InProgressOrderCommandHandler(IUnitOfWork unitOfWork) : IRequestHandler<InProgressOrderCommand>
+    public sealed class InProgressOrderCommandHandler(
+        IUnitOfWork unitOfWork,
+        ICurrentUserService currentUser) : IRequestHandler<InProgressOrderCommand>
     {
         public async Task Handle(InProgressOrderCommand request, CancellationToken cts)
         {
-            var order =
-                await unitOfWork.Repository<Order>().GetByIdAsync(request.OrderId, cts);
+            var order = await unitOfWork.Repository<Order>().GetByIdAsync(request.OrderId, cts);
 
             if (order is null)
                 throw new NotFoundException(nameof(Order), request.OrderId);
 
-            // بدء العمل فعل يقوم به المزوّد، وليس صاحب الطلب.
+            // تحديد المزوّد صاحب العرض المقبول، ثم التأكد أنه المستخدم الحالي
             var providerActor = await OrderActorResolver.ResolveProviderAsync(unitOfWork, order, cts);
-            var (actorId, actorRole) = OrderActorResolver.PickActor(
-                request.ActorId,
-                request.ActorRole,
-                providerActor.ActorId,
-                providerActor.ActorRole);
+
+            if (providerActor.ActorId != currentUser.GetRequiredUserId())
+                throw new ForbiddenAccessException("لا تملك صلاحية تنفيذ هذه العملية على هذا الطلب.");
 
             order.StartWork();
 
@@ -33,8 +32,8 @@ namespace Core.Application.Features.Orders.Commands.InProgressOrder
             {
                 Status = order.Status,
                 CreatedAt = SystemClock.UtcNow,
-                UserId = actorId,
-                PerformedByType = actorRole,
+                UserId = providerActor.ActorId,
+                PerformedByType = UserType.Provider,
                 OrderId = request.OrderId,
             };
 

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor.Services;
 using SanaeeAdmin.Components;
 using SanaeeAdmin.Services;
@@ -8,34 +10,84 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// مخطط Cookie يستخدم فقط لتوجيه الطلبات الكاملة غير المصادَق عليها إلى /login.
+// لا تُصدر أي كوكي: جلسة المصادقة الحقيقية محفوظة في Circuit عبر AuthSession + JWT.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/login";
+        options.AccessDeniedPath = "/login";
+    });
+builder.Services.AddAuthorization();
+
 builder.Services.AddMudServices();
 
 builder.Services.AddScoped<PhotoResolver>();
 
-// عميل الـ API (يعمل من جهة الخادم، لذا لا حاجة إلى CORS على الواجهة الخلفية).
+// عميل الـAPI (يُستدعى من الخادم فقط، لذا لا حاجة إلى CORS على الواجهة).
 var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5270/";
-builder.Services.AddHttpClient<AdminApiClient>(client =>
+if (!apiBaseUrl.EndsWith('/')) apiBaseUrl += "/";
+
+// ===== المصادقة (تخزين التوكن server-side داخل Circuit) =====
+builder.Services.AddScoped<AuthSession>();
+builder.Services.AddScoped<AuthStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<AuthStateProvider>());
+builder.Services.AddScoped<AuthApiClient>(_ => new AuthApiClient(new HttpClient
 {
-    client.BaseAddress = new Uri(apiBaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(30);
+    BaseAddress = new Uri(apiBaseUrl),
+    Timeout = TimeSpan.FromSeconds(30)
+}));
+builder.Services.AddScoped<AuthMessageHandler>();
+builder.Services.AddScoped<AdminApiClient>(sp =>
+{
+    var handler = sp.GetRequiredService<AuthMessageHandler>();
+    handler.InnerHandler = new HttpClientHandler();
+
+    var http = new HttpClient(handler)
+    {
+        BaseAddress = new Uri(apiBaseUrl),
+        Timeout = TimeSpan.FromSeconds(30)
+    };
+
+    return new AdminApiClient(http);
 });
 
 var app = builder.Build();
+
+// ترويسات أمان موحّدة لكل الاستجابات (صفحات، ملفات ثابتة، أخطاء).
+app.Use((context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers["X-Content-Type-Options"] = "nosniff";
+        headers["X-Frame-Options"] = "DENY";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()";
+        headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+        return Task.CompletedTask;
+    });
+
+    return next();
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseAntiforgery();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-// أيقونة فئة مخزّنة كمسار ملف على قرص الخادم (مثل E:\icons\plumbing.png).
-// تُقرأ الأيقونة من بيانات الفئة نفسها وليس من الرابط، حتى لا يمكن طلب أي ملف من الجهاز.
+// تقديم أيقونات التصنيفات المحلية من الخادم (مثل E:\icons\plumbing.png).
+// الخدمة لا تحتاج توكن لأن endpoint التصنيفات عام (AllowAnonymous).
 app.MapGet("/category-icon/{id:int}", async (int id, HttpContext context, AdminApiClient api) =>
 {
     var category = await api.GetAdminCategoryAsync(id);
@@ -43,7 +95,6 @@ app.MapGet("/category-icon/{id:int}", async (int id, HttpContext context, AdminA
 
     if (string.IsNullOrWhiteSpace(icon)) return Results.NotFound();
 
-    // روابط الويب تُحمَّل في المتصفح مباشرة، وهذه الحالة احتياطية فقط.
     if (CategoryIconResolver.IsWebUrl(icon)) return Results.Redirect(icon);
 
     if (!CategoryIconResolver.LocalFileIsUsable(icon)) return Results.NotFound();

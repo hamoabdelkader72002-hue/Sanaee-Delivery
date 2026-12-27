@@ -1,5 +1,6 @@
 ﻿
 
+using Application.Common.Contracts;
 using Core.Application.Common.Contracts.Persistence;
 using Core.Application.Common.Exceptions;
 using Core.Application.Common.Services;
@@ -12,7 +13,8 @@ namespace Core.Application.Features.ProviderDocuments.Commands.CreateDocument
 {
     public sealed class CreateDocumentCommandHandler(
         IUnitOfWork unitOfWork,
-        ProviderApplicationWorkflowService applicationWorkflow) : IRequestHandler<CreateDocumentCommand, int>
+        ProviderApplicationWorkflowService applicationWorkflow,
+        ICurrentUserService currentUser) : IRequestHandler<CreateDocumentCommand, int>
     {
         public async Task<int> Handle(CreateDocumentCommand request, CancellationToken cts)
         {
@@ -35,6 +37,9 @@ namespace Core.Application.Features.ProviderDocuments.Commands.CreateDocument
                             .Include(p => p.ProviderDocuments)
                             .FirstOrDefaultAsync(p => p.ProviderId == request.ProviderId, cts)
                             ?? throw new NotFoundException(nameof(Provider), request.ProviderId);
+
+            if (provider.UserId != currentUser.GetRequiredUserId())
+                throw new ForbiddenAccessException("لا تملك صلاحية إضافة مستند لمزوّد آخر.");
 
             if (request.dto.CategoryId is int categoryId)
             {

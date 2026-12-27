@@ -77,6 +77,7 @@
                               AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
                               OnAdornmentClick="TogglePasswordVisibility"
                               AdornmentAriaLabel="@(_showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور")"
+                              Class="no-paste-field"
                               Disabled="_busy" />
             </MudItem>
             <MudItem xs="6">
@@ -89,6 +90,7 @@
                               AdornmentIcon="@(_showConfirmPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
                               OnAdornmentClick="ToggleConfirmPasswordVisibility"
                               AdornmentAriaLabel="@(_showConfirmPassword ? "إخفاء تأكيد كلمة المرور" : "إظهار تأكيد كلمة المرور")"
+                              Class="no-paste-field"
                               Disabled="_busy" />
             </MudItem>
             <MudItem xs="12">

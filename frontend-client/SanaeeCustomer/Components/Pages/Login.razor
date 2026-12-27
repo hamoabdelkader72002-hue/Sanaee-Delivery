@@ -36,7 +36,11 @@
                       Label="كلمة المرور"
                       Variant="Variant.Outlined"
                       Margin="Margin.Dense"
-                      InputType="InputType.Password"
+                      InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                      Adornment="Adornment.End"
+                      AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                      OnAdornmentClick="TogglePasswordVisibility"
+                      AdornmentAriaLabel="@(_showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور")"
                       Class="mb-5"
                       Disabled="_busy" />
 
@@ -66,6 +70,9 @@
     private string? _password;
     private string? _error;
     private bool _busy;
+    private bool _showPassword;
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
 
     private async Task LoginAsync()
     {

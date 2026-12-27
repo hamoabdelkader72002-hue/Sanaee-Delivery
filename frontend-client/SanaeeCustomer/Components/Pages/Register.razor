@@ -68,10 +68,28 @@
                               Disabled="_busy" />
             </MudItem>
             <MudItem xs="6">
-                <MudTextField @bind-Value="_password" Label="كلمة المرور" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password" Disabled="_busy" />
+                <MudTextField @bind-Value="_password"
+                              Label="كلمة المرور"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                              OnAdornmentClick="TogglePasswordVisibility"
+                              AdornmentAriaLabel="@(_showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور")"
+                              Disabled="_busy" />
             </MudItem>
             <MudItem xs="6">
-                <MudTextField @bind-Value="_confirmPassword" Label="تأكيد كلمة المرور" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password" Disabled="_busy" />
+                <MudTextField @bind-Value="_confirmPassword"
+                              Label="تأكيد كلمة المرور"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              InputType="@(_showConfirmPassword ? InputType.Text : InputType.Password)"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@(_showConfirmPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                              OnAdornmentClick="ToggleConfirmPasswordVisibility"
+                              AdornmentAriaLabel="@(_showConfirmPassword ? "إخفاء تأكيد كلمة المرور" : "إظهار تأكيد كلمة المرور")"
+                              Disabled="_busy" />
             </MudItem>
             <MudItem xs="12">
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">
@@ -135,6 +153,11 @@
     private string? _otpCode;
     private string? _password;
     private string? _confirmPassword;
+    private bool _showPassword;
+    private bool _showConfirmPassword;
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+    private void ToggleConfirmPasswordVisibility() => _showConfirmPassword = !_showConfirmPassword;
 
     private bool _addAddress;
     private string? _addrTitle;
